@@ -44,12 +44,13 @@ final class ShieldActionExtension: ShieldActionDelegate {
         case .primaryButtonPressed:
             ShieldActionExtension.recordDismissal()
             completionHandler(ShieldActionResponse.close)
-        case .secondaryButtonPressed:
-            // No secondary button is ever configured. If iOS reports one
-            // anyway, leave the shield exactly where it is.
+        default:
+            // Nothing else is ever configured: no secondary button, and none
+            // of the secondary submenu items that newer SDKs can report. A
+            // plain `default` is deliberate - those newer cases cannot be
+            // named while the deployment target is iOS 17. Whatever arrives
+            // here, the shield stays exactly where it is.
             completionHandler(ShieldActionResponse.none)
-        @unknown default:
-            completionHandler(ShieldActionResponse.close)
         }
     }
 

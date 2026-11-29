@@ -11,7 +11,7 @@ ScrollVow is a free, open-source iPhone app that blocks the apps and websites yo
 Everything stays on the device. There is no account, no server, no analytics, no advertising and no subscription.
 
 > [!IMPORTANT]
-> **Project status: written, not yet built.** The code in this repository was written on a Windows machine without Flutter, Xcode or an iPhone available. As of this commit none of it has been compiled, no test has been run, and nothing has been tried on a device. [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) says exactly what exists, what has been checked and what still has to be proven. Do not rely on ScrollVow to block anything until the acceptance tests in [docs/acceptance-tests.md](docs/acceptance-tests.md) have passed on a real iPhone.
+> **Project status: not yet built.** The code in this repository was written on a Windows machine without Flutter, Xcode or an iPhone available. So far only parts of it have met a compiler: in CI, the Swift rule engine passes its 133 tests and the Dart domain logic passes 197. The iOS app itself has not been built yet, and nothing has been tried on a device. [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) says exactly what exists, what has been checked and what still has to be proven. Do not rely on ScrollVow to block anything until the acceptance tests in [docs/acceptance-tests.md](docs/acceptance-tests.md) have passed on a real iPhone.
 
 ## How it works
 

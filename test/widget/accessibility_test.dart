@@ -100,11 +100,11 @@ void main() {
 
       expect(
         tester.getSemantics(find.bySemanticsLabel('Monday')),
-        containsSemantics(label: 'Monday', isButton: true, isSelected: true, hasTapAction: true),
+        isSemantics(label: 'Monday', isButton: true, isSelected: true, hasTapAction: true),
       );
       expect(
         tester.getSemantics(find.bySemanticsLabel('Saturday')),
-        containsSemantics(label: 'Saturday', isButton: true, isSelected: false, hasTapAction: true),
+        isSemantics(label: 'Saturday', isButton: true, isSelected: false, hasTapAction: true),
       );
 
       await tester.tap(find.byKey(const Key('weekday-5')));
@@ -118,7 +118,7 @@ void main() {
       await harness.pumpWidget(tester, TimeField(label: 'Bedtime', minute: 1380, onChanged: (_) {}));
       expect(
         tester.getSemantics(find.bySemanticsLabel('Bedtime, 11:00 PM')),
-        containsSemantics(isButton: true, hasTapAction: true),
+        isSemantics(isButton: true, hasTapAction: true),
       );
       handle.dispose();
     });

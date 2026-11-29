@@ -150,7 +150,9 @@ enum WeekClock {
     /// plus `minutes`". Calendar arithmetic keeps this correct across
     /// daylight-saving changes, where a wall-clock day is 23 or 25 hours long.
     static func date(byAddingWallMinutes minutes: Int, to instant: EvaluationInstant) -> Date {
-        let calendar = calendar(in: instant.timeZone)
+        // Qualified on purpose: a local named `calendar` would otherwise shadow
+        // the function in its own initializer.
+        let calendar = WeekClock.calendar(in: instant.timeZone)
         var components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: instant.date)
         // Work in whole wall-clock days plus a minute of day, so the only
         // field left for the calendar to roll over is the day.

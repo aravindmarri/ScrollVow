@@ -2,7 +2,7 @@
 
 ScrollVow was written on Windows and is meant to be workable from Windows. Apple only allows iOS apps to be compiled on macOS, so the work splits in two: what you run locally, and what GitHub's macOS runners run for you.
 
-> None of this has been exercised against this code base yet. See [DEVELOPMENT_STATUS.md](../DEVELOPMENT_STATUS.md).
+> The local half of this page has not been exercised yet: no one has run the project with a Flutter SDK on Windows. The CI half has, since 29 November 2026. See [DEVELOPMENT_STATUS.md](../DEVELOPMENT_STATUS.md).
 
 ## What works where
 
@@ -59,6 +59,8 @@ dart format .
 ```
 
 The code was written without a formatter available, so the first formatting pass will touch many files. Commit it on its own.
+
+No local SDK? The formatter can be run for you on GitHub: Actions → **Apply dart format (manual)** → Run workflow. It formats every committed Dart file, records `pubspec.lock`, pushes the result as one commit in your name to the branch you start it on, and starts CI for it. Pull afterwards.
 
 ## Seeing the UI
 

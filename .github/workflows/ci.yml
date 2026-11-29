@@ -156,8 +156,29 @@ jobs:
 
       # Compiles the app and all four extensions for a device. Nothing is
       # signed, so no entitlement (Family Controls, App Group) is embedded.
+      #
+      # The build runs verbosely into a file: without --verbose, Flutter only
+      # prints its own guess at what went wrong, which for a project with
+      # extensions is often the wrong one. On failure the real compiler and
+      # Xcode errors are pulled out of the file into the job log.
       - name: Build without code signing
-        run: flutter build ios --release --no-codesign
+        run: |
+          log="$RUNNER_TEMP/ios-build.log"
+          if flutter build ios --release --no-codesign --verbose > "$log" 2>&1; then
+            tail -n 12 "$log" | cut -c1-400
+          else
+            bash tool/ci/explain_build_failure.sh "$log"
+            exit 1
+          fi
+
+      - name: Keep the full build log
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-build-log
+          path: ${{ runner.temp }}/ios-build.log
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Verify the app bundle
         run: bash tool/ci/verify_app_bundle.sh build/ios/iphoneos/Runner.app
@@ -218,4 +239,11 @@ jobs:
       # in-memory engine. It exercises navigation, state and the database.
       # It does not, and on a simulator cannot, exercise blocking.
       - name: Integration test
-        run: flutter test integration_test -d "$SIMULATOR_UDID"
+        run: |
+          log="$RUNNER_TEMP/ios-integration.log"
+          if flutter test integration_test -d "$SIMULATOR_UDID" --verbose > "$log" 2>&1; then
+            grep -E "All tests passed|^[0-9:]+ \+[0-9]+" "$log" | tail -n 5 | cut -c1-400 || true
+          else
+            bash tool/ci/explain_build_failure.sh "$log"
+            exit 1
+          fi

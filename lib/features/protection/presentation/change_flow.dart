@@ -57,6 +57,7 @@ Future<PolicyChangeResult?> runPolicyChange(
   String? pinError;
   while (true) {
     if (preview.requiresPin || pinError != null) {
+      if (!context.mounted) return null;
       final pin = await showPinEntrySheet(
         context,
         reason: 'Ask your accountability partner to enter their PIN to request this change.',

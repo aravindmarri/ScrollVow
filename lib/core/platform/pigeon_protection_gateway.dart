@@ -1,4 +1,4 @@
-import 'package:flutter/services.dart';
+import 'package:flutter/services.dart' show MissingPluginException, PlatformException;
 
 import '../../features/schedules/domain/schedule_models.dart';
 import 'generated/protection_api.g.dart' as pg;

@@ -33,7 +33,7 @@ class AppDependencies {
   static Future<AppDependencies> create({ProtectionGateway? gateway}) async {
     final resolved = gateway ?? selectGateway();
     final environment = await resolved.getEnvironmentInfo();
-    final opened = await DatabaseOpener.open(environment.protectedDataDirectory);
+    final opened = await AppDatabaseOpener.open(environment.protectedDataDirectory);
     return AppDependencies(
       gateway: resolved,
       database: opened.database,

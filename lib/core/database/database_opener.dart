@@ -26,7 +26,7 @@ class OpenedDatabase {
 /// it can be inspected) and a fresh database is created. The policy mirror is
 /// then rebuilt from the native engine on the next sync. The only thing lost
 /// is locally recorded history, and nothing about enforcement changes.
-abstract final class DatabaseOpener {
+abstract final class AppDatabaseOpener {
   static const String fileName = 'scrollvow.sqlite';
 
   /// [directory] is the backup-excluded folder supplied by the native side.

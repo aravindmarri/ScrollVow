@@ -20,7 +20,7 @@ class FakeProtectionGateway implements ProtectionGateway {
   FakeProtectionGateway({
     DateTime Function()? now,
     AuthorizationStatus? authorization,
-    SelectionSummary selection = SelectionSummary.empty,
+    this._selection = SelectionSummary.empty,
     this.aiAvailability = const AIAvailability(
       state: AIAvailabilityState.unsupportedOS,
       detail: 'Apple Intelligence features need iOS 26 or later. Everything else works without them.',
@@ -28,8 +28,7 @@ class FakeProtectionGateway implements ProtectionGateway {
   }) : _now = now ?? DateTime.now,
        authorization =
            authorization ??
-           const AuthorizationStatus(state: AuthorizationState.notDetermined, canRequest: true),
-       _selection = selection;
+           const AuthorizationStatus(state: AuthorizationState.notDetermined, canRequest: true);
 
   final DateTime Function() _now;
 

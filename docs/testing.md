@@ -2,7 +2,7 @@
 
 ScrollVow is tested in layers, because the thing that matters most — whether iOS really shields an app — cannot be tested by any automated means available to this project.
 
-> **No test in this repository has been executed yet.** The suites below were written without a Dart or Swift toolchain. Expect some to fail for reasons that are the test's fault. See [DEVELOPMENT_STATUS.md](../DEVELOPMENT_STATUS.md).
+> The suites below were written without a Dart or Swift toolchain. In the first CI run (29 November 2026) all 133 Swift tests passed and 197 Dart tests passed; nine Dart test files had not yet compiled, and the integration test had not run. Expect some of those to fail for reasons that are the test's fault. [DEVELOPMENT_STATUS.md](../DEVELOPMENT_STATUS.md) has the current state.
 
 ## The layers
 

@@ -1,6 +1,7 @@
 import 'dart:io';
 
-import 'package:drift/drift.dart';
+// drift has query helpers named isNull and isNotNull; the matchers are meant here.
+import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -113,7 +114,7 @@ void main() {
     });
   });
 
-  group('DatabaseOpener', () {
+  group('AppDatabaseOpener', () {
     late Directory directory;
 
     setUp(() => directory = Directory.systemTemp.createTempSync('scrollvow-db-test'));
@@ -122,7 +123,7 @@ void main() {
     });
 
     test('opens in memory when no directory is available', () async {
-      final opened = await DatabaseOpener.open('');
+      final opened = await AppDatabaseOpener.open('');
       addTearDown(opened.database.close);
       expect(opened.inMemory, isTrue);
       expect(opened.recoveredFromCorruption, isFalse);
@@ -130,21 +131,21 @@ void main() {
     });
 
     test('creates and reopens a file database', () async {
-      final first = await DatabaseOpener.open(directory.path);
+      final first = await AppDatabaseOpener.open(directory.path);
       await first.database.writeConfiguration('marker', 'kept');
       await first.database.close();
 
-      final second = await DatabaseOpener.open(directory.path);
+      final second = await AppDatabaseOpener.open(directory.path);
       addTearDown(second.database.close);
       expect(second.recoveredFromCorruption, isFalse);
       expect(await second.database.readConfiguration('marker'), 'kept');
     });
 
     test('a damaged file is set aside and replaced', () async {
-      final file = File(p.join(directory.path, DatabaseOpener.fileName));
+      final file = File(p.join(directory.path, AppDatabaseOpener.fileName));
       file.writeAsBytesSync(List<int>.filled(4096, 0x5A));
 
-      final opened = await DatabaseOpener.open(directory.path);
+      final opened = await AppDatabaseOpener.open(directory.path);
       addTearDown(opened.database.close);
 
       expect(opened.recoveredFromCorruption, isTrue);

@@ -7,10 +7,14 @@ import 'package:flutter_test/flutter_test.dart';
 // pin down its shape: there is no call that lifts shields, and the calls that
 // change policy are exactly the ones the native strict-mode engine validates.
 
+/// Runs while the test file is being loaded, where `expect` is not allowed, so
+/// a missing definition is reported by throwing.
 List<String> _hostApiMethods() {
   final source = File('pigeons/protection_api.dart').readAsStringSync();
   final start = source.indexOf('abstract class ProtectionHostApi');
-  expect(start, isNonNegative, reason: 'ProtectionHostApi not found in the Pigeon definition');
+  if (start < 0) {
+    throw StateError('ProtectionHostApi not found in the Pigeon definition');
+  }
   final body = source.substring(start);
   final pattern = RegExp(r'^\s+[A-Za-z<>?, ]+\s+(\w+)\(', multiLine: true);
   return [for (final match in pattern.allMatches(body)) match.group(1)!];

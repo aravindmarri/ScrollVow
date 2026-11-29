@@ -1,0 +1,76 @@
+name: Apply dart format (manual)
+
+# Formats every committed Dart file with the pinned SDK, records pubspec.lock,
+# pushes the result as one commit to the branch the workflow was started on,
+# and then starts CI for that commit.
+#
+# Why this exists: ScrollVow is developed on Windows machines that may not have
+# a Dart SDK. This is how the formatter's output (and the resolved lock file)
+# gets into the repository without one. It only ever runs when someone with
+# write access starts it by hand, and what it changes is layout plus the lock
+# file; review the commit like any other.
+#
+# The commit is made in the name of the person who started the workflow, using
+# their GitHub no-reply address.
+#
+# A push made with the workflow token does not start CI on its own, which is
+# why the last step starts it explicitly.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  FLUTTER_VERSION: "3.50.1"
+
+jobs:
+  format:
+    name: Format, lock and commit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Fetch packages
+        run: flutter pub get
+
+      # Only committed files: generated code is formatted by its generator.
+      - name: Format
+        run: git ls-files -z -- '*.dart' | xargs -0 dart format
+
+      - name: Commit and push if anything changed
+        id: commit
+        run: |
+          git add --update
+          if [ -f pubspec.lock ]; then
+            git add pubspec.lock
+          fi
+          if git diff --cached --quiet; then
+            echo "Already formatted and locked. Nothing to commit."
+            exit 0
+          fi
+          git diff --cached --stat | tail -n 5
+          git config user.name "$GITHUB_ACTOR"
+          git config user.email "${GITHUB_ACTOR_ID}+${GITHUB_ACTOR}@users.noreply.github.com"
+          git commit --quiet \
+            --message "Apply dart format and record pubspec.lock" \
+            --message "Produced by 'dart format' and 'flutter pub get' with Flutter ${FLUTTER_VERSION}. Layout and lock file only."
+          git push
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Start CI for the new commit
+        if: ${{ steps.commit.outputs.pushed == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref "$GITHUB_REF_NAME"
