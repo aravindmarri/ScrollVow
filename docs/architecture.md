@@ -1,6 +1,6 @@
 # Architecture
 
-This document describes how ScrollVow is put together and why. It describes the design as written; see [DEVELOPMENT_STATUS.md](../DEVELOPMENT_STATUS.md) for what has been compiled, tested and observed on a device (at the time of writing: parts are compiled and tested in CI, the app has not been built, and nothing has run on a device).
+This document describes how ScrollVow is put together and why. It describes the design as written; see [DEVELOPMENT_STATUS.md](../DEVELOPMENT_STATUS.md) for what has been compiled, tested and observed on a device (at the time of writing: it builds unsigned in CI and most automated tests pass, but nothing has run on a device).
 
 ## The one idea to keep in mind
 

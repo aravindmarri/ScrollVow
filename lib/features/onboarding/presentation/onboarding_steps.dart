@@ -469,7 +469,7 @@ class SelectionStep extends ConsumerWidget {
                 const SizedBox(height: SvSpacing.md),
                 FilledButton.tonalIcon(
                   key: const Key('choose-apps-button'),
-                  onPressed: () => runSelectionChange(context, ref),
+                  onPressed: () => runSelectionChange(context, ref, announce: false),
                   icon: const Icon(SvIcons.apps),
                   label: Text(value.isEmpty ? 'Choose apps and websites' : 'Change selection'),
                 ),

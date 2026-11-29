@@ -550,8 +550,9 @@ class FakeProtectionGateway implements ProtectionGateway {
 
   bool _requiresPin(StrictOperation operation, ChangeAssessment assessment) {
     if (_pin == null) return false;
-    if (operation.kind == StrictOperationKind.removeAccountabilityPin)
+    if (operation.kind == StrictOperationKind.removeAccountabilityPin) {
       return !operation.isPinRecovery;
+    }
     return _rules.activated && assessment.isReduction;
   }
 

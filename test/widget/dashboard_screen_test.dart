@@ -18,6 +18,14 @@ class _UnreachableStatusGateway extends FakeProtectionGateway {
       throw const BridgeFailure('channel-error', 'The native engine is not available.');
 }
 
+/// Brings a row of the Home list on screen. Rows just below the fold are built
+/// but not "on stage", and finders skip those.
+Future<void> _scrollTo(WidgetTester tester, Finder finder) async {
+  final list = find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable));
+  await tester.scrollUntilVisible(finder, 200, scrollable: list.first);
+  await settle(tester);
+}
+
 void main() {
   late TestHarness harness;
 
@@ -34,6 +42,8 @@ void main() {
     expect(find.text('Protected'), findsOneWidget);
     expect(find.text('Office hours until 5:00 PM.'), findsOneWidget);
     expect(find.textContaining('There is no override'), findsOneWidget);
+
+    await _scrollTo(tester, find.text('Screen Time access'));
     expect(find.text('Granted'), findsOneWidget);
   });
 
@@ -59,6 +69,8 @@ void main() {
     expect(find.text('Access needed'), findsOneWidget);
     expect(find.text('Protected'), findsNothing);
     expect(find.text('Allow Screen Time access'), findsOneWidget);
+
+    await _scrollTo(tester, find.text('Screen Time access'));
     expect(find.text('Not granted'), findsOneWidget);
   });
 

@@ -6,7 +6,7 @@ The reasoning behind the design, and the limits iOS places on it, are in [docs/t
 
 ## Supported versions
 
-The project is pre-release and has not yet been built or run on a device ([DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md)). Only the latest state of the default branch is supported. There are no released versions to patch.
+The project is pre-release and has never been signed or run on a device ([DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md)). Only the latest state of the default branch is supported. There are no released versions to patch.
 
 ## Reporting a vulnerability
 

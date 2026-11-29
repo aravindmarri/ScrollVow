@@ -37,8 +37,9 @@ Future<PolicyChangeResult?> runPolicyChange(
     preview = await controller.preview(request);
   } on Object catch (error) {
     logger.failure('policy', 'preview', error);
-    if (context.mounted)
+    if (context.mounted) {
       await _showMessage(context, 'Could not check this change', SvFailure.describe(error));
+    }
     return null;
   }
   if (!context.mounted) return null;
@@ -77,8 +78,9 @@ Future<PolicyChangeResult?> runPolicyChange(
       result = await controller.submit(submitted);
     } on Object catch (error) {
       logger.failure('policy', 'submit', error);
-      if (context.mounted)
+      if (context.mounted) {
         await _showMessage(context, 'The change was not saved', SvFailure.describe(error));
+      }
       return null;
     }
     if (!context.mounted) return result;
@@ -193,7 +195,15 @@ Future<void> _showMessage(BuildContext context, String title, String message) =>
 );
 
 /// Presents Apple's picker and explains what the engine did with the choice.
-Future<SelectionSummary?> runSelectionChange(BuildContext context, WidgetRef ref) async {
+///
+/// [announce] controls the brief "Blocked list updated." confirmation. A screen
+/// that shows the selection itself, such as onboarding, turns it off: there the
+/// snack bar would sit on top of the Continue button until it timed out.
+Future<SelectionSummary?> runSelectionChange(
+  BuildContext context,
+  WidgetRef ref, {
+  bool announce = true,
+}) async {
   final logger = ref.read(loggerProvider);
   final clock = ref.read(clockProvider);
 
@@ -202,8 +212,9 @@ Future<SelectionSummary?> runSelectionChange(BuildContext context, WidgetRef ref
     summary = await ref.read(selectionProvider.notifier).pick();
   } on Object catch (error) {
     logger.failure('selection', 'picker', error);
-    if (context.mounted)
+    if (context.mounted) {
       await _showMessage(context, 'Could not open the picker', SvFailure.describe(error));
+    }
     return null;
   }
   if (!context.mounted) return summary;
@@ -213,7 +224,7 @@ Future<SelectionSummary?> runSelectionChange(BuildContext context, WidgetRef ref
     case SelectionOutcome.cancelled:
       break;
     case SelectionOutcome.applied:
-      showSvSnack(context, 'Blocked list updated.');
+      if (announce) showSvSnack(context, 'Blocked list updated.');
     case SelectionOutcome.reductionScheduled:
       final when = summary.pendingEffectiveAt;
       await _showMessage(

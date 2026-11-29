@@ -9,11 +9,12 @@ The whole application has been **written**: the Flutter app, the Swift protectio
 It was written on a Windows machine that had no Flutter SDK, no Dart SDK, no Swift toolchain and no Xcode, with no Apple developer account and no iPhone. The first compilers to see it were GitHub's, on 29 November 2026:
 
 - **The Swift rule engine compiles and its 133 tests pass** (`swift test`, Xcode 26.6, Swift 6.3.3).
-- **The Dart domain logic runs: 197 tests pass**, including all 104 shared vectors. The analyzer then found three name clashes that stop nine other test files, and the app itself, from compiling.
-- **The iOS app has not been built yet.** Both iOS jobs stopped at the Dart compile step, before the app target's own Swift code was reached.
-- **Nothing has run on a device**, and nothing can until there is a signed build.
+- **The iOS app builds.** `flutter build ios --release --no-codesign` succeeds: the Flutter code, the Swift engine, the Pigeon bridge, the Foundation Models integration and all four extensions compile and link, and the bundle check passes. The build is unsigned, so it carries no entitlements and cannot be installed.
+- **The Dart code is analyzer-clean and formatted, and 343 of its 345 tests pass.** The two failures were tests looking for a row just below the visible part of the Home screen; they are corrected but not yet re-run.
+- **The app launches on an iOS simulator** (iPhone 17 Pro, iOS 26.5) and the integration test runs against it. That test has not passed yet: it exposed a snack bar covering the Continue button during onboarding, which is fixed but not yet re-run.
+- **Nothing has run on a device**, and nothing can until there is a signed build. Whether iOS actually blocks anything is still unproven.
 
-Treat every statement about behaviour below as a description of what the code is meant to do until the corresponding level says otherwise. Details are in "First CI run".
+Treat every statement about behaviour below as a description of what the code is meant to do until the corresponding level says otherwise. Details are in "First CI run" and "Second CI run".
 
 This document is the single place where that distinction is kept. Update it whenever a level changes, and only on the basis of something that was actually run.
 
@@ -27,7 +28,7 @@ This document is the single place where that distinction is kept. Update it when
 | **Tested** | Automated tests executed and passed. |
 | **Device-verified** | Observed on a physical iPhone with a signed build carrying the Family Controls entitlement. |
 
-Current state of the repository as a whole: **Written and Checked. Partly Compiled and partly Tested (see "First CI run"). The iOS app is not yet built. Not Device-verified.**
+Current state of the repository as a whole: **Written, Checked and Compiled (the unsigned iOS app builds in CI). Mostly Tested: the Swift tests pass, two Dart widget tests and the simulator integration test have not passed yet. Not signed. Not Device-verified.**
 
 ## What stood in the way
 
@@ -61,7 +62,29 @@ What the failures were:
 - **One Swift warning, no Swift errors, before the build stopped.** The iOS 26 SDK added three secondary-submenu cases to `ShieldAction` that the shield-action extension's `switch` did not name. The app target's Swift sources come after the Dart step in the build, so the Pigeon bridge and the Foundation Models code have **not** been compiled yet.
 - **The unsigned device build's real error was hidden.** Without `--verbose`, Flutter reports its own guess, which for this project was "select a development team". The simulator job shows the Dart errors were the cause there; for the device build that is an inference.
 
-All of these were fixed in the commit after this run (the class is now `AppDatabaseOpener`; the Flutter imports are narrowed; the switch has a plain `default`), and the iOS jobs now capture the verbose log and print the real errors. **None of the fixes has been confirmed by a second run yet.**
+All of these were fixed in the commit after this run (the class is now `AppDatabaseOpener`; the Flutter imports are narrowed; the switch has a plain `default`), and the iOS jobs now capture the verbose log and print the real errors. The second run confirmed the fixes.
+
+## Second CI run
+
+CI run #4, 29 November 2026, on commit `84dad62` (the fixes above, then `dart format` applied by the manual formatting workflow). Runs #2 and #3 were superseded before they finished.
+
+| Job | Result | What was observed |
+| --- | --- | --- |
+| Structure, bridge, vectors, project file, offline guard | Passed | |
+| Swift core (`swift test`) | Passed | 133 tests, 0 failures |
+| Dart formatting | **Passed** | |
+| Dart analysis and tests (Ubuntu, Windows) | Failed | `flutter analyze`: no errors or warnings, 5 style hints. `flutter test`: **343 passed, 2 failed**, the same two on both systems. Every test file now compiles and runs |
+| iOS app (unsigned build) | **Passed** | `flutter build ios --release --no-codesign` exited 0. The bundle check found all four extensions embedded with the right identifiers and extension points, minimum iOS 17.0, and FoundationModels weak-linked. A 9.4 MB unsigned artifact was produced |
+| Flutter UI on an iOS simulator | Failed | The app built for the simulator, installed and launched on iPhone 17 Pro (iOS 26.5), and the test connected to it. The test then failed part-way through onboarding |
+
+What this run established:
+
+- **The whole iOS app compiles and links**, including the code no compiler had seen before this run: the Swift side of the Pigeon bridge, `AppEngine`, the Screen Time services and the Foundation Models integration with its `@Generable` types. The project file written by `tool/xcodeproj/generate.py` works in Xcode 26.6, with both ways of embedding extensions.
+- **Apple Intelligence is weak-linked automatically**, so the binary does not require the framework to exist. That it therefore launches on iOS 17 and 18 is still an inference: only an iOS 26.5 simulator has run it.
+- **The two failing Dart tests were wrong, not the app.** They looked for the "Screen Time access" row, which is built but sits just below the visible part of the Home list at the test's screen size; finders skip such rows. The tests now scroll to it.
+- **The integration test found a real flaw.** After apps were chosen during onboarding, a "Blocked list updated." snack bar covered the Continue button until it timed out, so the next tap landed on the snack bar. Onboarding no longer shows that snack bar (the step already displays the selection), a widget test covers it, and the integration test now waits for snack bars properly.
+
+The last two fixes have not been confirmed by a run yet.
 
 ## What "Checked" covered
 
@@ -81,68 +104,59 @@ API usage was checked against current documentation rather than memory: Flutter 
 
 ## Status by phase
 
-| Phase | Scope | Written | Checked | Compiled | Tested | Device-verified |
-| --- | --- | :-: | :-: | :-: | :-: | :-: |
-| 1. Technical feasibility | Flutter project, Pigeon bridge, five native targets, authorization, picker, ManagedSettings shield | Yes | Partly | No | No | No |
-| 2. Onboarding | Eight screens, privacy disclosure, authorization, hours, selection, review, activation | Yes | Partly | No | No | No |
-| 3. Scheduling | DeviceActivity registration, App Group storage, per-kind shield stores, reconciliation | Yes | Partly | No | No | No |
-| 4. Strict mode | Delayed reductions, monotonic cooldown, clock conservatism, partner PIN, custom shield | Yes | Partly | No | No | No |
-| 5. Website protection | Web-domain tokens from the picker, shielded with the same stores | Yes | Partly | No | No | No |
-| 6. Apple Intelligence | Five on-device features, validation, fallbacks | Yes | Partly | No | No | No |
-| 7. Dashboard and analytics | Six dashboard states, weekly timeline, statistics, charts, report extension | Yes | Partly | No | No | No |
-| 8. Quality and security | Accessibility, logging, offline guard, 133 Swift test functions and about 235 Dart test declarations | Yes | Partly | No | No | No |
-| 9. Distribution readiness | CI workflows, signing workflow template, documentation | Yes | Partly | No | No | No |
+| Phase | Scope | Written | Compiled | Tested | Device-verified |
+| --- | --- | :-: | :-: | --- | :-: |
+| 1. Technical feasibility | Flutter project, Pigeon bridge, five native targets, authorization, picker, ManagedSettings shield | Yes | Yes | Bridge contract only. Authorization, the picker and the shield applier have no automated tests | No |
+| 2. Onboarding | Eight screens, privacy disclosure, authorization, hours, selection, review, activation | Yes | Yes | Widget tests pass. The simulator integration test has not passed yet | No |
+| 3. Scheduling | DeviceActivity registration, App Group storage, per-kind shield stores, reconciliation | Yes | Yes | Rules, persistence and reconciliation pass (Swift). Registration with iOS is untested | No |
+| 4. Strict mode | Delayed reductions, monotonic cooldown, clock conservatism, partner PIN, custom shield | Yes | Yes | Rules, clock, PIN and shield wording pass (Swift), mirrored rules pass (Dart). The Keychain store is untested | No |
+| 5. Website protection | Web-domain tokens from the picker, shielded with the same stores | Yes | Yes | Nothing specific: tokens are opaque, so only a device can test it | No |
+| 6. Apple Intelligence | Five on-device features, validation, fallbacks | Yes | Yes | Output validation (Swift) and availability handling (Dart) pass. The model itself has never been called | No |
+| 7. Dashboard and analytics | Six dashboard states, weekly timeline, statistics, charts, report extension | Yes | Yes | Statistics and state tests pass; two dashboard widget tests corrected, not yet re-run | No |
+| 8. Quality and security | Accessibility, logging, offline guard, 133 Swift test functions and about 236 Dart test declarations | Yes | Yes | Accessibility tests and all guards pass | No |
+| 9. Distribution readiness | CI workflows, signing workflow template, documentation | Yes | Yes | CI runs. The signing workflow has never run | No |
 
-"Partly" means the Python checks, nothing more. No phase is compiled or tested as a whole yet. The parts that are (the Swift rule engine behind phases 3 and 4, and the Dart domain logic) are described under "First CI run".
+"Compiled" means the unsigned iOS build and `flutter analyze` succeed in CI (second run). "Tested" names what the automated suites cover; anything not named there is untested. Nothing is device-verified.
 
 ## Definition of done
 
 | Criterion from the specification | State |
 | --- | --- |
-| A user can complete onboarding | Written; covered by widget and integration tests that have not run |
-| A user can authorize Screen Time access | Written; needs a signed build on a device |
-| A user can select distracting applications | Written; needs a signed build on a device |
-| A user can configure office and sleeping hours | Written; covered by tests that have not run |
-| Selected applications are shielded during protected periods | Written; **unproven** until acceptance tests 1 and 2 pass |
+| A user can complete onboarding | The onboarding widget tests pass in CI. The simulator integration test has not passed yet. Not tried on a device |
+| A user can authorize Screen Time access | Compiles; needs a signed build on a device |
+| A user can select distracting applications | Compiles; needs a signed build on a device |
+| A user can configure office and sleeping hours | Covered by widget tests that pass in CI |
+| Selected applications are shielded during protected periods | Compiles; **unproven** until acceptance tests 1 and 2 pass |
 | Restrictions continue without the main app running | Designed for (iOS holds the shields; the monitor extension handles boundaries); **unproven** until acceptance tests 3 and 5 pass |
-| No instant override through normal controls | Written; the bridge exposes no clear-shields call and `bridge_surface_test.dart` guards that. Not run |
-| Overlapping schedules are handled correctly | Written; covered by shared vectors and reconciler tests that have not run |
-| Core features operate offline | Written; enforced statically by the offline guard. Runtime behaviour unproven |
-| Apple Intelligence works locally on supported devices | Written; **unproven**. Needs iOS 26 on supported hardware |
-| Unsupported AI devices retain full core functionality | Written; every AI feature has a deterministic fallback. Not run |
-| Authorization failures are visible | Written; covered by widget tests that have not run |
-| Local data is protected | Written: file protection, backup exclusion, Keychain for the PIN record. Not inspected on a device |
-| Automated tests pass | **Partly.** In CI, 133 Swift tests and 197 Dart tests pass. Nine Dart test files (widgets, controllers, repository, database, simulated engine, AI availability, bridge surface) have not yet compiled, and the integration test has not run |
+| No instant override through normal controls | The bridge exposes no clear-shields call; `bridge_surface_test.dart` and the strict-mode tests pass in CI. Not checked by hand on a device |
+| Overlapping schedules are handled correctly | Shared vectors and reconciler tests pass in CI, in Swift and in Dart. Not observed on a device |
+| Core features operate offline | Enforced statically by the offline guard, which passes in CI. Runtime behaviour unproven |
+| Apple Intelligence works locally on supported devices | Compiles and is weak-linked; **unproven**. The model has never been called. Needs iOS 26 on supported hardware |
+| Unsupported AI devices retain full core functionality | Every AI feature has a deterministic fallback, and the availability tests pass in CI. Not launched on iOS 17 or 18 yet |
+| Authorization failures are visible | Covered by widget tests that pass in CI, apart from one corrected dashboard test that has not been re-run |
+| Local data is protected | File protection, backup exclusion, Keychain for the PIN record. Compiles; not inspected on a device |
+| Automated tests pass | **Nearly.** In the second CI run all 133 Swift tests and 343 of 345 Dart tests passed. The two failing widget tests and the simulator integration test are corrected but have not been re-run |
 | Physical-device acceptance tests are documented | Done: `docs/acceptance-tests.md`, all twenty marked "not executed" |
 | Platform limitations are disclosed | Done: in the app, `docs/known-limitations.md`, `docs/threat-model.md` |
-| The repository is ready for open-source contribution | Documentation, licence, CI and contribution rules exist. It is not ready in the sense that matters until it builds |
+| The repository is ready for open-source contribution | Published on GitHub with documentation, licence, CI and contribution rules, and it builds in CI. It has never run on a device |
 
-## Where the first failures are most likely
+## Risks retired by CI, and risks that remain
 
-Listed so that whoever runs the toolchain first knows where to look.
+**Retired by the second CI run**
 
-**Dart**
+- The code generators run, and the two hand-written adapters match what they emit: `pigeon_protection_gateway.dart` against the generated Pigeon classes, `app_database.dart` against the generated Drift code.
+- The Swift side of the bridge matches the protocol Pigeon generates, including the `Int64` and optional conversions.
+- The Foundation Models integration compiles, `@Generable` and `@Guide` macros included, and the framework is weak-linked without any extra linker flag.
+- `project.pbxproj`, written by a Python script on Windows, builds in Xcode 26.6 with both ways of embedding extensions (`PlugIns/` and ExtensionKit's `Extensions/`).
+- `dart format` has been applied and `pubspec.lock` is committed.
+- Riverpod 3, go_router 18, Drift 2.35 and the split-out Material package are used correctly enough for the analyzer to report no errors or warnings.
 
-- `dart format` has never been applied. The formatting job in CI will fail until `dart format .` is run once and committed.
-- There is no `pubspec.lock`. The pinned versions in `pubspec.yaml` were read from pub.dev on the day of writing; commit the lock file after the first `flutter pub get`.
-- `lib/core/platform/pigeon_protection_gateway.dart` is the only file that touches generated Pigeon code, and `lib/core/database/app_database.dart` the only one that needs generated Drift code. Mismatches with what the generators actually emit will surface there.
-- Widget tests that assert layout (text scale 2.0, tap-target and contrast guidelines, a 320-point-wide screen) were written without being able to render anything.
-- Riverpod 3 and go_router 18 are recent major versions; signatures were taken from their documentation.
+**Still open in automated testing**
 
-**Swift**
-
-- `ios/Runner/Bridge/ProtectionBridge.swift` implements a protocol that Pigeon generates. The generated file has never been produced here, but the shape the bridge relies on was read from the generator's own source for Pigeon 30.0.4: `@async` methods become `@MainActor func … async throws` requirements, the registration entry point is `ProtectionHostApiSetup.setUp(binaryMessenger:api:)`, and data classes become structs with memberwise initializers in declaration order. `tool/check/bridge_consistency.py` checks the hand-written side against the contract. `Int64` conversions and optional handling are still unverified until it compiles.
-- `ios/Runner/AI/AIBackend.swift` uses the `@Generable` and `@Guide` macros and `LanguageModelSession` from FoundationModels. It is guarded by `#if canImport(FoundationModels)` and `#available(iOS 26.0, *)`; the exact macro arguments are the likeliest thing to need adjusting.
-- FoundationModels must be weak-linked for the app to launch on iOS 17 and 18. The project relies on the linker doing that automatically for a framework whose every symbol is newer than the deployment target; `tool/ci/verify_app_bundle.sh` checks the result and fails the build if it is not so.
-- `swift test` runs the core on macOS. `clock_gettime_nsec_np`, CommonCrypto and the Keychain store are expected to behave the same there; the Keychain store itself is not exercised by the tests (an in-memory store is).
-- Swift concurrency: the engine is `@MainActor` and the project uses Swift 5 language mode. Sendability warnings are possible; errors would be surprising.
-
-**Xcode project and build**
-
-- `project.pbxproj` is generated by a Python script and has only ever been read back by that same script.
-- The Device Activity Report extension is an ExtensionKit extension embedded in `Extensions/`; the other three are embedded in `PlugIns/`. Both phases are written from documentation.
-- Flutter's tool may want to migrate the project on first build. The generator keeps the stock template's object identifiers for that reason; if the tool rewrites the file anyway, port the change into `tool/xcodeproj/generate.py`.
-- The `macos-26` runner label and its Xcode version were confirmed to exist; the workflows have never run.
+- Two dashboard widget tests and the simulator integration test have not passed yet. The fixes are written, not yet run.
+- Nothing in `ios/Runner`, `ios/Shared/Enforcement` or the extensions is exercised by a test. It compiles; that is all.
+- The app has only been launched on an iOS 26.5 simulator, under the integration test's simulated engine. Launching on iOS 17 or 18 is untested.
+- The signing workflow has never run.
 
 **Behaviour that only a device can settle**
 
@@ -165,7 +179,7 @@ Listed so that whoever runs the toolchain first knows where to look.
 
 ## Next steps, in order
 
-1. Get CI green. The Swift core already passes. Remaining: confirm the fixes for the first run's Dart errors, see what the nine test files that have never loaded report, apply `dart format` (the manual "Apply dart format" workflow does it without a local SDK), and get `flutter build ios --no-codesign` and the bundle verification through. The app target's Swift code (the Pigeon bridge, the Foundation Models integration) has still never been compiled and is the likeliest source of the next errors.
+1. Get CI fully green. Everything builds; what remains is to confirm the two corrected dashboard tests and to get the simulator integration test through onboarding and the four tabs.
 2. Optionally install the Flutter SDK locally (`tool\bootstrap.ps1`, `tool\check.ps1`): the Dart half can then be checked in seconds instead of one CI run per attempt.
 3. Join the Apple Developer Program, set `ios/Config/Local.xcconfig`, and produce a development-signed build for one registered iPhone (`docs/ios-signing.md`).
 4. Run acceptance tests 1 to 3 first: they show whether real blocking works at all. Record results in `docs/acceptance-tests.md`.
@@ -180,3 +194,4 @@ Listed so that whoever runs the toolchain first knows where to look.
 | 28 November 2026 | Initial implementation written across all nine phases. Python checks pass. Nothing compiled, tested or run on a device. No commit, push or release was made |
 | 28 November 2026 | Documentation set completed (contribution guide, security policy, recovery guide, release checklist). Added Dart tests for every Apple Intelligence availability state. Writing them exposed two defects, both fixed in code and neither yet run: the Apple Intelligence opt-in existed only in Settings, so "describe your routine" could never be offered during first-run onboarding (the switch is now also on the privacy step); and a failed call to the model discarded the assistant's plain-code answer (it now keeps it). Still nothing compiled or tested |
 | 29 November 2026 | Published to GitHub as a public repository; first CI run (#1) on the first commit. Swift core: 133 tests pass. Dart: code generation works, 197 tests pass, 15 analyzer errors from three name clashes, nine test files not yet compiling. iOS app not yet built. Fixes written for everything the run reported; not yet confirmed by a second run |
+| 29 November 2026 | Second CI run (#4) on `84dad62`, after the fixes and a first `dart format`. **The unsigned iOS app builds**, with all four extensions embedded and FoundationModels weak-linked. Swift core 133/133. Dart: analyzer clean, formatted, 343 of 345 tests pass. The app launched on an iOS 26.5 simulator; the integration test failed there and exposed a snack bar covering the Continue button in onboarding. That flaw and the two failing dashboard tests are corrected, not yet re-run |

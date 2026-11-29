@@ -10,7 +10,7 @@ The same limits are shown to users inside the app (Settings → What ScrollVow c
 
 ## Project status
 
-At the time of writing the app has not been built or run on a device; only its rule engine and domain logic have been compiled and tested, in CI ([DEVELOPMENT_STATUS.md](../DEVELOPMENT_STATUS.md)). Every statement about behaviour in this document is therefore a statement of design or of Apple's documentation, not of observation.
+At the time of writing the app builds in CI but has never been signed or run on a device ([DEVELOPMENT_STATUS.md](../DEVELOPMENT_STATUS.md)). Every statement about behaviour in this document is therefore a statement of design or of Apple's documentation, not of observation.
 
 ## Platform limits
 

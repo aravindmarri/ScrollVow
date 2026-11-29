@@ -125,6 +125,25 @@ void main() {
     expect(_primaryEnabled(tester), isTrue);
   });
 
+  testWidgets('choosing apps does not put a snack bar over Continue', (tester) async {
+    // Found on the iOS simulator: the confirmation used to cover the button
+    // for four seconds, so the next tap landed on the snack bar instead.
+    usePhoneSurface(tester);
+    await harness.pumpApp(tester);
+    await _toAuthorization(tester);
+    await _tapKey(tester, 'authorize-button');
+    await _next(tester); // -> office hours
+    await _next(tester); // -> sleep
+    await _next(tester); // -> selection
+
+    await _tapKey(tester, 'choose-apps-button');
+
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.text('3 apps, 1 category'), findsOneWidget);
+    await _next(tester); // straight on, with no waiting
+    expect(find.text('Use strict mode'), findsOneWidget);
+  });
+
   testWidgets('the full flow activates protection only after explicit confirmation', (
     tester,
   ) async {

@@ -9,7 +9,7 @@ ScrollVow has two halves with different requirements:
 
 You can do most day-to-day work without a Mac, and let CI do the macOS part. This page covers the common setup; [windows-development.md](windows-development.md) covers the Windows-specific details and [ios-signing.md](ios-signing.md) covers getting a build onto a phone.
 
-> At the time of writing the commands on this page have only been run by CI (`bootstrap`, `flutter analyze`, `flutter test`, `swift test`), never on a developer's machine, and the iOS build has not succeeded yet. See [DEVELOPMENT_STATUS.md](../DEVELOPMENT_STATUS.md). If a step fails, the failure is more likely in the code than in your setup.
+> At the time of writing the commands on this page have only been run by CI (`bootstrap`, `flutter analyze`, `flutter test`, `swift test`), never on a developer's machine. See [DEVELOPMENT_STATUS.md](../DEVELOPMENT_STATUS.md). If a step fails, the failure is more likely in the code than in your setup.
 
 ## Toolchain
 

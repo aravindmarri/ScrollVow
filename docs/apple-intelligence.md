@@ -2,7 +2,7 @@
 
 ScrollVow can use Apple's on-device language model for a few conveniences. This page says what those are, where they work, and what stops them from ever touching your protection.
 
-> Unverified. The integration is written against Apple's FoundationModels documentation and has not been compiled or run. Acceptance tests 17 and 18 in [acceptance-tests.md](acceptance-tests.md) cover it.
+> Unverified. The integration is written against Apple's FoundationModels documentation. It compiles in CI and is weak-linked, but the model has never been called. Acceptance tests 17 and 18 in [acceptance-tests.md](acceptance-tests.md) cover it.
 
 ## In one paragraph
 

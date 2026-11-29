@@ -262,8 +262,9 @@ class PendingChangeCard extends ConsumerWidget {
               TextButton(
                 onPressed: () async {
                   await ref.read(policyProvider.notifier).cancelPending(change.id);
-                  if (context.mounted)
+                  if (context.mounted) {
                     showSvSnack(context, 'Request cancelled. Nothing was changed.');
+                  }
                 },
                 child: const Text('Cancel request'),
               ),

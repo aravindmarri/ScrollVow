@@ -38,6 +38,15 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
+/// Waits for any snack bar to time out and leave. Under the live binding an
+/// animation only advances on pumped frames, so one long pump is not enough,
+/// and a snack bar that is still on screen swallows taps on what is under it.
+Future<void> _waitForSnackBars(WidgetTester tester) async {
+  for (var frame = 0; frame < 100 && find.byType(SnackBar).evaluate().isNotEmpty; frame++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 Future<void> _tap(WidgetTester tester, String key) async {
   final finder = find.byKey(Key(key));
   await tester.ensureVisible(finder);
@@ -75,7 +84,7 @@ void main() {
     await _tap(tester, 'onboarding-primary'); // sleeping hours
     await _tap(tester, 'onboarding-primary'); // what to block
     await _tap(tester, 'choose-apps-button');
-    await tester.pump(const Duration(seconds: 6)); // let the snack bar go
+    await _waitForSnackBars(tester);
     await _tap(tester, 'onboarding-primary'); // strict mode
     await _tap(tester, 'onboarding-primary'); // review
     await _tap(tester, 'confirm-activation');
