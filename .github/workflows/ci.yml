@@ -227,6 +227,8 @@ jobs:
                   continue
               for device in devices[runtime]:
                   if device["name"].startswith("iPhone"):
+                      # To the job log, not to the captured output.
+                      print("Simulator: " + device["name"] + ", " + runtime.rsplit(".", 1)[-1], file=sys.stderr)
                       print(device["udid"])
                       sys.exit(0)
           sys.exit("no iPhone simulator is installed on this runner")
@@ -242,7 +244,17 @@ jobs:
         run: |
           log="$RUNNER_TEMP/ios-integration.log"
           if flutter test integration_test -d "$SIMULATOR_UDID" --verbose > "$log" 2>&1; then
-            grep -E "All tests passed|^[0-9:]+ \+[0-9]+" "$log" | tail -n 5 | cut -c1-400 || true
+            # The job log should say how many tests ran, not only that the
+            # command succeeded. On GitHub the test runner chooses its
+            # "github" reporter, which ends with "N tests passed."; elsewhere
+            # it prints "All tests passed!".
+            summary="$(grep -E "tests? passed|All tests passed" "$log" | tail -n 3 | cut -c1-400 || true)"
+            if [ -n "$summary" ]; then
+              echo "$summary"
+            else
+              echo "The run succeeded but printed no summary line. The end of its log:"
+              tail -n 15 "$log" | cut -c1-400
+            fi
           else
             bash tool/ci/explain_build_failure.sh "$log"
             exit 1
