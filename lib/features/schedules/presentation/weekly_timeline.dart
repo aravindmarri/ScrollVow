@@ -105,7 +105,9 @@ class _DayRow extends StatelessWidget {
                 child: Text(
                   Weekdays.shortNames[day],
                   style: theme.textTheme.labelMedium?.copyWith(
-                    color: highlighted ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant,
+                    color: highlighted
+                        ? theme.colorScheme.primary
+                        : theme.colorScheme.onSurfaceVariant,
                     fontWeight: highlighted ? FontWeight.w700 : FontWeight.w500,
                   ),
                 ),
@@ -140,10 +142,7 @@ class _TimelinePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final radius = Radius.circular(size.height / 2);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(Offset.zero & size, radius),
-      Paint()..color = track,
-    );
+    canvas.drawRRect(RRect.fromRectAndRadius(Offset.zero & size, radius), Paint()..color = track);
     final paint = Paint()..color = fill;
     for (final (start, end) in segments) {
       final left = size.width * start / 1440;

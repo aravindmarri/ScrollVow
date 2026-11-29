@@ -175,7 +175,14 @@ abstract final class DeterministicInsights {
   static String? answer(String question, InsightsData data) {
     final text = question.toLowerCase();
 
-    if (_mentions(text, ['unlock', 'disable', 'turn off', 'bypass', 'remove the block', 'stop blocking'])) {
+    if (_mentions(text, [
+      'unlock',
+      'disable',
+      'turn off',
+      'bypass',
+      'remove the block',
+      'stop blocking',
+    ])) {
       return 'I can only describe your setup - I cannot change or lift protection. Changes are made '
           'in the Schedule and Settings tabs, and anything that reduces protection waits '
           '${TimeFormat.delay(data.cooldownMinutes)} before it applies'
@@ -206,7 +213,12 @@ abstract final class DeterministicInsights {
           '${TimeFormat.minutes(perDay[least])}.';
     }
 
-    if (_mentions(text, ['how many hours', 'how much', 'protected this week', 'protect this week'])) {
+    if (_mentions(text, [
+      'how many hours',
+      'how much',
+      'protected this week',
+      'protect this week',
+    ])) {
       final configured = TimeFormat.hours(data.configuredMinutesPerWeek);
       final buffer = StringBuffer(
         'Your schedule protects $configured ${_hours(data.configuredMinutesPerWeek)} per week.',

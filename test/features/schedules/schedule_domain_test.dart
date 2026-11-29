@@ -9,7 +9,11 @@ import '../../support/fixtures.dart';
 void main() {
   group('ScheduleWindow', () {
     test('duration of a same-day window', () {
-      const window = ScheduleWindow(weekdayMask: Weekdays.workdays, startMinute: 540, endMinute: 1020);
+      const window = ScheduleWindow(
+        weekdayMask: Weekdays.workdays,
+        startMinute: 540,
+        endMinute: 1020,
+      );
       expect(window.durationMinutes, 480);
       expect(window.crossesMidnight, isFalse);
     });
@@ -140,8 +144,14 @@ void main() {
     });
 
     test('explains each problem', () {
-      expect(ScheduleValidator.problemWith(Fixtures.office.copyWith(name: '  '))?.code, 'empty_name');
-      expect(ScheduleValidator.problemWith(Fixtures.office.copyWith(windows: []))?.code, 'no_windows');
+      expect(
+        ScheduleValidator.problemWith(Fixtures.office.copyWith(name: '  '))?.code,
+        'empty_name',
+      );
+      expect(
+        ScheduleValidator.problemWith(Fixtures.office.copyWith(windows: []))?.code,
+        'no_windows',
+      );
       expect(
         ScheduleValidator.problemWith(
           Fixtures.office.copyWith(
@@ -170,14 +180,22 @@ void main() {
             isEnabled: true,
             windows: [
               ScheduleWindow(weekdayMask: 1, startMinute: index * 60, endMinute: index * 60 + 20),
-              ScheduleWindow(weekdayMask: 2, startMinute: index * 60 + 30, endMinute: index * 60 + 50),
+              ScheduleWindow(
+                weekdayMask: 2,
+                startMinute: index * 60 + 30,
+                endMinute: index * 60 + 50,
+              ),
             ],
           ),
       ];
       expect(
         () => ScheduleValidator.validatePolicy(schedules, cooldownMinutes: 1440),
         throwsA(
-          isA<ScheduleValidationException>().having((error) => error.code, 'code', 'too_many_activities'),
+          isA<ScheduleValidationException>().having(
+            (error) => error.code,
+            'code',
+            'too_many_activities',
+          ),
         ),
       );
     });

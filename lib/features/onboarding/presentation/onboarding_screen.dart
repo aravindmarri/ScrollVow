@@ -145,7 +145,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             Expanded(
               child: SingleChildScrollView(
                 key: ValueKey<int>(_step),
-                padding: const EdgeInsets.fromLTRB(SvSpacing.lg, SvSpacing.lg, SvSpacing.lg, SvSpacing.md),
+                padding: const EdgeInsets.fromLTRB(
+                  SvSpacing.lg,
+                  SvSpacing.lg,
+                  SvSpacing.lg,
+                  SvSpacing.md,
+                ),
                 child: body,
               ),
             ),

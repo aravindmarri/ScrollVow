@@ -287,7 +287,9 @@ class _ShieldMessagesSectionState extends ConsumerState<_ShieldMessagesSection> 
     setState(() {
       _suggesting = false;
       _suggestions = suggestions;
-      _note = suggestions.isEmpty ? 'No suggestions could be generated. You can write your own.' : null;
+      _note = suggestions.isEmpty
+          ? 'No suggestions could be generated. You can write your own.'
+          : null;
     });
   }
 
@@ -453,9 +455,7 @@ class _GeneralSection extends ConsumerWidget {
             children: [
               const ExcludeSemantics(child: Icon(SvIcons.theme)),
               const SizedBox(width: SvSpacing.md),
-              Expanded(
-                child: Text('Appearance', style: Theme.of(context).textTheme.titleSmall),
-              ),
+              Expanded(child: Text('Appearance', style: Theme.of(context).textTheme.titleSmall)),
             ],
           ),
           const SizedBox(height: SvSpacing.sm),

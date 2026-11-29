@@ -62,12 +62,7 @@ Future<int?> showMinuteOfDayPicker(
 
 /// A tappable field showing a time; opens the wheel picker.
 class TimeField extends StatelessWidget {
-  const TimeField({
-    super.key,
-    required this.label,
-    required this.minute,
-    required this.onChanged,
-  });
+  const TimeField({super.key, required this.label, required this.minute, required this.onChanged});
 
   final String label;
   final int minute;
@@ -212,7 +207,9 @@ class WindowEditor extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  window.weekdayMask == 0 ? 'No days selected' : Weekdays.describe(window.weekdayMask),
+                  window.weekdayMask == 0
+                      ? 'No days selected'
+                      : Weekdays.describe(window.weekdayMask),
                   style: theme.textTheme.titleSmall,
                 ),
               ),

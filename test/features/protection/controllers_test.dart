@@ -61,7 +61,9 @@ void main() {
       final container = harness.container();
       await _loaded(() => container.read(policyProvider));
       final controller = container.read(policyProvider.notifier);
-      final result = await controller.submit(const PolicyChangeRequest.setStrictMode(enabled: false));
+      final result = await controller.submit(
+        const PolicyChangeRequest.setStrictMode(enabled: false),
+      );
 
       await controller.cancelPending(result.policy.pendingChanges.single.id);
 
@@ -169,7 +171,10 @@ void main() {
   group('authorization', () {
     test('requesting access updates the state', () async {
       final container = harness.container();
-      expect((await _loaded(() => container.read(authorizationProvider))).value?.isApproved, isFalse);
+      expect(
+        (await _loaded(() => container.read(authorizationProvider))).value?.isApproved,
+        isFalse,
+      );
 
       final status = await container.read(authorizationProvider.notifier).request();
 
@@ -256,7 +261,10 @@ void main() {
     test('starts with office and sleep hours and strict mode on', () {
       final container = harness.container();
       final draft = container.read(onboardingDraftProvider);
-      expect(draft.schedules.map((schedule) => schedule.kind), [ScheduleKind.office, ScheduleKind.sleep]);
+      expect(draft.schedules.map((schedule) => schedule.kind), [
+        ScheduleKind.office,
+        ScheduleKind.sleep,
+      ]);
       expect(draft.strictMode, isTrue);
       expect(draft.cooldownMinutes, 1440);
       expect(draft.problem, isNull);
@@ -323,7 +331,10 @@ void main() {
       expect(failed.generated, isNull);
       expect(failed.generationNote, isNotNull);
 
-      harness.gateway.nextGeneratedText = const GeneratedText(success: true, text: 'A steady week.');
+      harness.gateway.nextGeneratedText = const GeneratedText(
+        success: true,
+        text: 'A steady week.',
+      );
       await container.read(weeklySummaryProvider.notifier).generate();
       final succeeded = container.read(weeklySummaryProvider).value!;
       expect(succeeded.generated, 'A steady week.');

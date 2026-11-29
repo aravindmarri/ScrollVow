@@ -23,7 +23,8 @@ class FakeProtectionGateway implements ProtectionGateway {
     this._selection = SelectionSummary.empty,
     this.aiAvailability = const AIAvailability(
       state: AIAvailabilityState.unsupportedOS,
-      detail: 'Apple Intelligence features need iOS 26 or later. Everything else works without them.',
+      detail:
+          'Apple Intelligence features need iOS 26 or later. Everything else works without them.',
     ),
   }) : _now = now ?? DateTime.now,
        authorization =
@@ -154,8 +155,13 @@ class FakeProtectionGateway implements ProtectionGateway {
   }
 
   // --- Selection ------------------------------------------------------------
-  SelectionSummary _summary({SelectionOutcome outcome = SelectionOutcome.unchanged, String? message}) {
-    final pending = _pending.where((change) => change.operation.kind == StrictOperationKind.replaceSelection);
+  SelectionSummary _summary({
+    SelectionOutcome outcome = SelectionOutcome.unchanged,
+    String? message,
+  }) {
+    final pending = _pending.where(
+      (change) => change.operation.kind == StrictOperationKind.replaceSelection,
+    );
     return SelectionSummary(
       applicationCount: _selection.applicationCount,
       categoryCount: _selection.categoryCount,
@@ -182,7 +188,9 @@ class FakeProtectionGateway implements ProtectionGateway {
     }
     final proposed = nextPickerSelection;
     if (proposed == null) return _summary(outcome: SelectionOutcome.cancelled);
-    if (proposed.applicationCount > 50 || proposed.categoryCount > 50 || proposed.webDomainCount > 50) {
+    if (proposed.applicationCount > 50 ||
+        proposed.categoryCount > 50 ||
+        proposed.webDomainCount > 50) {
       return _summary(
         outcome: SelectionOutcome.limitExceeded,
         message: 'iOS can shield at most 50 apps, 50 categories and 50 websites at once.',
@@ -203,7 +211,9 @@ class FakeProtectionGateway implements ProtectionGateway {
       if (unchanged && _selectionDraft == null) return _summary();
       _selection = proposed;
       _selectionDraft = null;
-      _pending.removeWhere((change) => change.operation.kind == StrictOperationKind.replaceSelection);
+      _pending.removeWhere(
+        (change) => change.operation.kind == StrictOperationKind.replaceSelection,
+      );
       _version++;
       return _summary(outcome: SelectionOutcome.applied);
     }
@@ -232,7 +242,14 @@ class FakeProtectionGateway implements ProtectionGateway {
       _version++;
       return _summary(outcome: SelectionOutcome.applied);
     }
-    _pending.add(_makePending(operation, assessment, PolicyOperationKind.commitSelectionDraft, selection: proposed));
+    _pending.add(
+      _makePending(
+        operation,
+        assessment,
+        PolicyOperationKind.commitSelectionDraft,
+        selection: proposed,
+      ),
+    );
     _version++;
     return _summary(outcome: SelectionOutcome.reductionScheduled);
   }
@@ -394,7 +411,9 @@ class FakeProtectionGateway implements ProtectionGateway {
       strictMode: request.strictMode,
       cooldownMinutes: request.cooldownMinutes,
       denyAppRemoval: request.denyAppRemoval,
-      schedules: [for (final schedule in request.schedules) schedule.copyWith(name: schedule.name.trim())],
+      schedules: [
+        for (final schedule in request.schedules) schedule.copyWith(name: schedule.name.trim()),
+      ],
     );
     _pending.clear();
     _activatedAt = _now();
@@ -505,7 +524,9 @@ class FakeProtectionGateway implements ProtectionGateway {
         for (final kind in ScheduleKind.values)
           if (applied.contains(kind)) kind,
       ],
-      activeScheduleNames: state == ProtectionState.active ? evaluation.activeScheduleNames : const [],
+      activeScheduleNames: state == ProtectionState.active
+          ? evaluation.activeScheduleNames
+          : const [],
       isContinuous: evaluation.isContinuous,
       issues: issues,
       policyVersion: _version,
@@ -529,7 +550,8 @@ class FakeProtectionGateway implements ProtectionGateway {
 
   bool _requiresPin(StrictOperation operation, ChangeAssessment assessment) {
     if (_pin == null) return false;
-    if (operation.kind == StrictOperationKind.removeAccountabilityPin) return !operation.isPinRecovery;
+    if (operation.kind == StrictOperationKind.removeAccountabilityPin)
+      return !operation.isPinRecovery;
     return _rules.activated && assessment.isReduction;
   }
 
@@ -620,7 +642,12 @@ class FakeProtectionGateway implements ProtectionGateway {
     final draft = _selectionDraft;
     _pending.removeWhere((pending) => pending.operation.targetKey == operation.targetKey);
     if (assessment.willBeDelayed) {
-      final pending = _makePending(operation, assessment, request.kind, selection: isSelection ? draft : null);
+      final pending = _makePending(
+        operation,
+        assessment,
+        request.kind,
+        selection: isSelection ? draft : null,
+      );
       _pending.add(pending);
       if (isSelection) _selectionDraft = null;
       _version++;

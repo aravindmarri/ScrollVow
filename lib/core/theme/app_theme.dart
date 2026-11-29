@@ -297,8 +297,9 @@ abstract final class AppTheme {
           (states) => states.contains(WidgetState.selected) ? scheme.onPrimary : scheme.outline,
         ),
         trackColor: WidgetStateProperty.resolveWith(
-          (states) =>
-              states.contains(WidgetState.selected) ? scheme.primary : scheme.surfaceContainerHighest,
+          (states) => states.contains(WidgetState.selected)
+              ? scheme.primary
+              : scheme.surfaceContainerHighest,
         ),
       ),
       bottomSheetTheme: BottomSheetThemeData(

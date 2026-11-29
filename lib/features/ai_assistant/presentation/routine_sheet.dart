@@ -124,7 +124,9 @@ class _RoutineSheetState extends ConsumerState<_RoutineSheet> {
               if (!suggestion.success)
                 SvNotice(
                   tone: SvNoticeTone.caution,
-                  message: suggestion.message ?? 'No suggestion could be made. Enter your hours by hand.',
+                  message:
+                      suggestion.message ??
+                      'No suggestion could be made. Enter your hours by hand.',
                 )
               else if (proposals.isEmpty)
                 const SvNotice(

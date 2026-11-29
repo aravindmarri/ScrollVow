@@ -73,7 +73,11 @@ void main() {
   group('wording', () {
     test('active with a release time', () {
       final presentation = _present(
-        _status(ProtectionState.active, names: ['Office hours'], releaseAt: DateTime(2026, 3, 2, 17)),
+        _status(
+          ProtectionState.active,
+          names: ['Office hours'],
+          releaseAt: DateTime(2026, 3, 2, 17),
+        ),
       );
       expect(presentation.title, 'Protected');
       expect(presentation.detail, 'Office hours until 5:00 PM.');
@@ -93,7 +97,9 @@ void main() {
     });
 
     test('active around the clock', () {
-      final presentation = _present(_status(ProtectionState.active, names: ['Always'], continuous: true));
+      final presentation = _present(
+        _status(ProtectionState.active, names: ['Always'], continuous: true),
+      );
       expect(presentation.detail, 'Always, around the clock.');
     });
 
@@ -104,14 +110,23 @@ void main() {
 
     test('a single blocked item is singular', () {
       final presentation = _present(
-        _status(ProtectionState.active, names: ['Sleep'], releaseAt: DateTime(2026, 3, 2, 12), blocked: 1),
+        _status(
+          ProtectionState.active,
+          names: ['Sleep'],
+          releaseAt: DateTime(2026, 3, 2, 12),
+          blocked: 1,
+        ),
       );
       expect(presentation.footnote, contains('1 item is blocked'));
     });
 
     test('scheduled names the next window', () {
       final presentation = _present(
-        _status(ProtectionState.scheduled, nextStartAt: DateTime(2026, 3, 2, 23), nextName: 'Sleep'),
+        _status(
+          ProtectionState.scheduled,
+          nextStartAt: DateTime(2026, 3, 2, 23),
+          nextName: 'Sleep',
+        ),
       );
       expect(presentation.detail, 'Sleep starts 11:00 PM (in 13 h).');
       expect(presentation.footnote, 'Nothing is blocked right now.');
@@ -126,7 +141,11 @@ void main() {
           issues: ['time_zone_grace', 'selection_empty', 'monitoring_failed'],
         ),
       );
-      expect(issues.map((issue) => issue.code), ['selection_empty', 'monitoring_failed', 'time_zone_grace']);
+      expect(issues.map((issue) => issue.code), [
+        'selection_empty',
+        'monitoring_failed',
+        'time_zone_grace',
+      ]);
       expect(issues[0].action, IssueAction.chooseApps);
       expect(issues[1].action, IssueAction.reregister);
       expect(issues[2].blocking, isFalse);

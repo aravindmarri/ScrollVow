@@ -109,9 +109,11 @@ class ProtectionRepository {
 
       // Pending changes: whatever the engine no longer lists has resolved.
       final listed = policy.pendingChanges.map((change) => change.id).toList();
-      await (database.update(database.pendingScheduleChanges)
-            ..where((row) => row.status.equals('pending') & row.id.isNotIn(listed)))
-          .write(PendingScheduleChangesCompanion(status: const Value('resolved'), resolvedAt: Value(now)));
+      await (database.update(
+        database.pendingScheduleChanges,
+      )..where((row) => row.status.equals('pending') & row.id.isNotIn(listed))).write(
+        PendingScheduleChangesCompanion(status: const Value('resolved'), resolvedAt: Value(now)),
+      );
       for (final change in policy.pendingChanges) {
         await database
             .into(database.pendingScheduleChanges)
@@ -265,14 +267,16 @@ class ProtectionRepository {
   Future<List<ObservedSession>> sessionsSince(DateTime since) async {
     final rows =
         await (database.select(database.protectionSessions)
-              ..where(
-                (table) => table.endedAt.isNull() | table.endedAt.isBiggerOrEqualValue(since),
-              )
+              ..where((table) => table.endedAt.isNull() | table.endedAt.isBiggerOrEqualValue(since))
               ..orderBy([(table) => OrderingTerm.asc(table.startedAt)]))
             .get();
     return [
       for (final row in rows)
-        ObservedSession(kind: ScheduleKind.fromName(row.kind), start: row.startedAt, end: row.endedAt),
+        ObservedSession(
+          kind: ScheduleKind.fromName(row.kind),
+          start: row.startedAt,
+          end: row.endedAt,
+        ),
     ];
   }
 
@@ -281,7 +285,10 @@ class ProtectionRepository {
   /// Recomputes the summaries for today and yesterday. Older days are left
   /// exactly as they were recorded, so the history stays true to the schedule
   /// that was in force at the time even after the schedule changes.
-  Future<void> refreshRecentSummaries(List<FocusSchedule> schedules, {required bool activated}) async {
+  Future<void> refreshRecentSummaries(
+    List<FocusSchedule> schedules, {
+    required bool activated,
+  }) async {
     final now = clock.now();
     final today = Statistics.startOfDay(now);
     final yesterday = DateTime(today.year, today.month, today.day - 1);

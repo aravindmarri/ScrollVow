@@ -38,7 +38,12 @@ class DashboardScreen extends ConsumerWidget {
       body: RefreshIndicator.adaptive(
         onRefresh: () => ref.read(protectionStatusProvider.notifier).refresh(),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(SvSpacing.md, SvSpacing.sm, SvSpacing.md, SvSpacing.xl),
+          padding: const EdgeInsets.fromLTRB(
+            SvSpacing.md,
+            SvSpacing.sm,
+            SvSpacing.md,
+            SvSpacing.xl,
+          ),
           children: switch (status) {
             AsyncData(:final value) => _content(context, ref, value),
             AsyncError(:final error) => [
@@ -266,7 +271,10 @@ class StatusHero extends StatelessWidget {
               Container(
                 width: 52,
                 height: 52,
-                decoration: BoxDecoration(color: color.withValues(alpha: 0.16), shape: BoxShape.circle),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.16),
+                  shape: BoxShape.circle,
+                ),
                 child: Icon(icon, color: color, size: 26),
               ),
               const SizedBox(height: SvSpacing.md),

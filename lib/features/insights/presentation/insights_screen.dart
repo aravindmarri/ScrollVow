@@ -124,7 +124,8 @@ class _InsightsBody extends ConsumerWidget {
                 _FigureRow(
                   icon: SvIcons.verified,
                   label: 'Intact days this week',
-                  value: '${data.intactDaysThisWeek} of ${week.where((day) => day.hadScheduledProtection).length}',
+                  value:
+                      '${data.intactDaysThisWeek} of ${week.where((day) => day.hadScheduledProtection).length}',
                 ),
                 const Divider(indent: SvSpacing.md),
                 _FigureRow(

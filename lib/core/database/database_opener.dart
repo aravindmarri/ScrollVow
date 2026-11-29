@@ -8,7 +8,11 @@ import 'app_database.dart';
 
 /// How the database came to be open.
 class OpenedDatabase {
-  const OpenedDatabase(this.database, {this.recoveredFromCorruption = false, this.inMemory = false});
+  const OpenedDatabase(
+    this.database, {
+    this.recoveredFromCorruption = false,
+    this.inMemory = false,
+  });
 
   final AppDatabase database;
 

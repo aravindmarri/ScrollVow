@@ -124,7 +124,9 @@ void main() {
 
   testWidgets('pending changes are surfaced on Home', (tester) async {
     usePhoneSurface(tester);
-    await harness.gateway.requestPolicyChange(const PolicyChangeRequest.setStrictMode(enabled: false));
+    await harness.gateway.requestPolicyChange(
+      const PolicyChangeRequest.setStrictMode(enabled: false),
+    );
     await harness.pumpApp(tester);
 
     expect(find.text('1 change is waiting to take effect'), findsOneWidget);

@@ -116,16 +116,12 @@ class SvPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[
-            Icon(icon, size: 14, color: color),
-            const SizedBox(width: 5),
-          ],
+          if (icon != null) ...[Icon(icon, size: 14, color: color), const SizedBox(width: 5)],
           Flexible(
             child: Text(
               label,
-              style: Theme.of(
-                context,
-              ).textTheme.labelMedium?.copyWith(color: color, fontWeight: FontWeight.w600),
+              style: Theme.of(context).textTheme.labelMedium
+                  ?.copyWith(color: color, fontWeight: FontWeight.w600),
             ),
           ),
         ],
@@ -278,7 +274,9 @@ class SvFailure extends StatelessWidget {
       tone: SvNoticeTone.problem,
       title: 'ScrollVow could not check its protection engine',
       message: describe(error),
-      action: onRetry == null ? null : TextButton(onPressed: onRetry, child: const Text('Try again')),
+      action: onRetry == null
+          ? null
+          : TextButton(onPressed: onRetry, child: const Text('Try again')),
     );
   }
 }
@@ -299,10 +297,8 @@ class SvPreviewBanner extends StatelessWidget {
         child: Text(
           'Preview build: the protection engine is simulated. Nothing is being blocked.',
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-            color: SvPalette.obsidian,
-            fontWeight: FontWeight.w700,
-          ),
+          style: Theme.of(context).textTheme.labelMedium
+              ?.copyWith(color: SvPalette.obsidian, fontWeight: FontWeight.w700),
         ),
       ),
     );

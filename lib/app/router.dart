@@ -60,7 +60,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, navigationShell) => _HomeShell(navigationShell: navigationShell),
         branches: [
           StatefulShellBranch(
-            routes: [GoRoute(path: Routes.home, builder: (context, state) => const DashboardScreen())],
+            routes: [
+              GoRoute(path: Routes.home, builder: (context, state) => const DashboardScreen()),
+            ],
           ),
           StatefulShellBranch(
             routes: [

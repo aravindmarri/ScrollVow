@@ -200,7 +200,10 @@ void main() {
     });
 
     test('generated text is shown alongside the computed summary, never instead of it', () async {
-      harness.gateway.nextGeneratedText = const GeneratedText(success: true, text: 'A steady week.');
+      harness.gateway.nextGeneratedText = const GeneratedText(
+        success: true,
+        text: 'A steady week.',
+      );
       final container = harness.container();
       final before = await _settledSummary(container);
 
@@ -216,7 +219,8 @@ void main() {
       harness.gateway.nextGeneratedText = const GeneratedText(
         success: false,
         errorCode: 'ungrounded_output',
-        message: 'The generated text mentioned a figure the app could not verify, so it was discarded.',
+        message:
+            'The generated text mentioned a figure the app could not verify, so it was discarded.',
       );
       final container = harness.container();
       final before = await _settledSummary(container);
@@ -261,7 +265,9 @@ void main() {
       harness.gateway.seedActivePolicy(schedules: const [Fixtures.office, Fixtures.sleep]);
     });
 
-    testWidgets('without a model it shows the computed summary and offers nothing more', (tester) async {
+    testWidgets('without a model it shows the computed summary and offers nothing more', (
+      tester,
+    ) async {
       usePhoneSurface(tester);
       await harness.pumpWidget(tester, const InsightsScreen());
 
@@ -274,7 +280,10 @@ void main() {
     ) async {
       usePhoneSurface(tester);
       await _makeModelUsable(harness.gateway);
-      harness.gateway.nextGeneratedText = const GeneratedText(success: true, text: 'A steady week.');
+      harness.gateway.nextGeneratedText = const GeneratedText(
+        success: true,
+        text: 'A steady week.',
+      );
       await harness.pumpWidget(tester, const InsightsScreen());
 
       await tester.tap(find.text('Write a summary on device'));
@@ -307,7 +316,9 @@ void main() {
       expect(find.text('Apple Intelligence, on device'), findsNothing);
     });
 
-    testWidgets('uses the on-device answer when the model is usable, and labels it', (tester) async {
+    testWidgets('uses the on-device answer when the model is usable, and labels it', (
+      tester,
+    ) async {
       usePhoneSurface(tester);
       await _makeModelUsable(harness.gateway);
       harness.gateway.nextGeneratedText = const GeneratedText(
@@ -411,7 +422,9 @@ void main() {
       expect(find.text('Protect my working hours'), findsOneWidget);
     });
 
-    testWidgets('a suggested routine only fills in the draft; nothing is activated', (tester) async {
+    testWidgets('a suggested routine only fills in the draft; nothing is activated', (
+      tester,
+    ) async {
       usePhoneSurface(tester);
       harness.gateway
         ..aiAvailability = _available

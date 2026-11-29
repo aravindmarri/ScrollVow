@@ -175,7 +175,11 @@ class PigeonProtectionGateway implements ProtectionGateway {
     String? goal,
   }) => _call(() async {
     final text = await _api.generateLocalInsights(
-      pg.InsightRequestDto(facts: facts.map(_factDto).toList(), periodLabel: periodLabel, goal: goal),
+      pg.InsightRequestDto(
+        facts: facts.map(_factDto).toList(),
+        periodLabel: periodLabel,
+        goal: goal,
+      ),
     );
     return _generated(text);
   });
@@ -243,11 +247,12 @@ class PigeonProtectionGateway implements ProtectionGateway {
   static ReductionReason _reason(pg.ReductionReasonDto reason) =>
       ReductionReason.values[reason.index];
 
-  static AuthorizationStatus _authorization(pg.AuthorizationStatusDto status) => AuthorizationStatus(
-    state: AuthorizationState.values[status.state.index],
-    canRequest: status.canRequest,
-    detail: status.detail,
-  );
+  static AuthorizationStatus _authorization(pg.AuthorizationStatusDto status) =>
+      AuthorizationStatus(
+        state: AuthorizationState.values[status.state.index],
+        canRequest: status.canRequest,
+        detail: status.detail,
+      );
 
   static SelectionSummary _selection(pg.SelectionSummaryDto summary) => SelectionSummary(
     applicationCount: summary.applicationCount,

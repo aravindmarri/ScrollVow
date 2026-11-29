@@ -5,20 +5,27 @@ import 'package:scrollvow/features/schedules/domain/schedule_validator.dart';
 
 import '../../support/fixtures.dart';
 
-PolicyRules _policy({bool activated = true, bool strict = true, int cooldown = 1440, bool deny = false}) =>
-    PolicyRules(
-      activated: activated,
-      strictMode: strict,
-      cooldownMinutes: cooldown,
-      denyAppRemoval: deny,
-      schedules: const [Fixtures.office, Fixtures.sleep],
-    );
+PolicyRules _policy({
+  bool activated = true,
+  bool strict = true,
+  int cooldown = 1440,
+  bool deny = false,
+}) => PolicyRules(
+  activated: activated,
+  strictMode: strict,
+  cooldownMinutes: cooldown,
+  denyAppRemoval: deny,
+  schedules: const [Fixtures.office, Fixtures.sleep],
+);
 
 void main() {
   group('StrictPolicy.assess', () {
     test('adding protected time is never delayed', () {
       final assessment = StrictPolicy.assess(
-        const StrictOperation(kind: StrictOperationKind.upsertSchedule, schedule: Fixtures.longerOffice),
+        const StrictOperation(
+          kind: StrictOperationKind.upsertSchedule,
+          schedule: Fixtures.longerOffice,
+        ),
         _policy(),
       );
       expect(assessment.isReduction, isFalse);
@@ -27,7 +34,10 @@ void main() {
 
     test('removing protected time waits for the change delay', () {
       final assessment = StrictPolicy.assess(
-        const StrictOperation(kind: StrictOperationKind.upsertSchedule, schedule: Fixtures.shorterOffice),
+        const StrictOperation(
+          kind: StrictOperationKind.upsertSchedule,
+          schedule: Fixtures.shorterOffice,
+        ),
         _policy(),
       );
       expect(assessment.reasons, [ReductionReason.coverageReduced]);
@@ -37,7 +47,10 @@ void main() {
 
     test('every kind of weakening is delayed under strict mode', () {
       final weakening = <StrictOperation>[
-        const StrictOperation(kind: StrictOperationKind.upsertSchedule, schedule: Fixtures.shorterOffice),
+        const StrictOperation(
+          kind: StrictOperationKind.upsertSchedule,
+          schedule: Fixtures.shorterOffice,
+        ),
         const StrictOperation(kind: StrictOperationKind.deleteSchedule, scheduleId: 'office'),
         const StrictOperation(kind: StrictOperationKind.setStrictMode, boolValue: false),
         const StrictOperation(kind: StrictOperationKind.setCooldownMinutes, intValue: 60),
@@ -47,7 +60,11 @@ void main() {
       for (final operation in weakening) {
         final assessment = StrictPolicy.assess(operation, _policy());
         expect(assessment.willBeDelayed, isTrue, reason: operation.kind.name);
-        expect(assessment.delaySeconds, greaterThanOrEqualTo(24 * 3600), reason: operation.kind.name);
+        expect(
+          assessment.delaySeconds,
+          greaterThanOrEqualTo(24 * 3600),
+          reason: operation.kind.name,
+        );
       }
 
       expect(
@@ -74,7 +91,11 @@ void main() {
         StrictOperation(kind: StrictOperationKind.setDenyAppRemoval, boolValue: true),
         StrictOperation(kind: StrictOperationKind.replaceSelection),
       ]) {
-        expect(StrictPolicy.assess(operation, _policy()).willBeDelayed, isFalse, reason: operation.kind.name);
+        expect(
+          StrictPolicy.assess(operation, _policy()).willBeDelayed,
+          isFalse,
+          reason: operation.kind.name,
+        );
       }
     });
 
@@ -105,7 +126,10 @@ void main() {
     });
 
     test('PIN recovery uses the longer of 72 hours and the change delay', () {
-      const recovery = StrictOperation(kind: StrictOperationKind.removeAccountabilityPin, boolValue: true);
+      const recovery = StrictOperation(
+        kind: StrictOperationKind.removeAccountabilityPin,
+        boolValue: true,
+      );
       expect(StrictPolicy.assess(recovery, _policy()).delaySeconds, 72 * 3600);
       expect(StrictPolicy.assess(recovery, _policy(cooldown: 10080)).delaySeconds, 7 * 24 * 3600);
     });
@@ -131,14 +155,26 @@ void main() {
           const StrictOperation(kind: StrictOperationKind.deleteSchedule, scheduleId: 'missing'),
           _policy(),
         ),
-        throwsA(isA<ScheduleValidationException>().having((error) => error.code, 'code', 'schedule_not_found')),
+        throwsA(
+          isA<ScheduleValidationException>().having(
+            (error) => error.code,
+            'code',
+            'schedule_not_found',
+          ),
+        ),
       );
       expect(
         () => StrictPolicy.assess(
           const StrictOperation(kind: StrictOperationKind.setCooldownMinutes, intValue: 5),
           _policy(),
         ),
-        throwsA(isA<ScheduleValidationException>().having((error) => error.code, 'code', 'cooldown_out_of_range')),
+        throwsA(
+          isA<ScheduleValidationException>().having(
+            (error) => error.code,
+            'code',
+            'cooldown_out_of_range',
+          ),
+        ),
       );
     });
   });
@@ -146,15 +182,27 @@ void main() {
   group('target keys', () {
     test('one pending change per target', () {
       expect(
-        const StrictOperation(kind: StrictOperationKind.upsertSchedule, schedule: Fixtures.office).targetKey,
+        const StrictOperation(
+          kind: StrictOperationKind.upsertSchedule,
+          schedule: Fixtures.office,
+        ).targetKey,
         'schedule:office',
       );
       expect(
-        const StrictOperation(kind: StrictOperationKind.deleteSchedule, scheduleId: 'office').targetKey,
+        const StrictOperation(
+          kind: StrictOperationKind.deleteSchedule,
+          scheduleId: 'office',
+        ).targetKey,
         'schedule:office',
       );
-      expect(const StrictOperation(kind: StrictOperationKind.setStrictMode).targetKey, 'strictMode');
-      expect(const StrictOperation(kind: StrictOperationKind.replaceSelection).targetKey, 'selection');
+      expect(
+        const StrictOperation(kind: StrictOperationKind.setStrictMode).targetKey,
+        'strictMode',
+      );
+      expect(
+        const StrictOperation(kind: StrictOperationKind.replaceSelection).targetKey,
+        'selection',
+      );
     });
   });
 
@@ -164,8 +212,14 @@ void main() {
         const PolicyChangeRequest.commitSelectionDraft().strictOperation.kind,
         StrictOperationKind.replaceSelection,
       );
-      expect(const PolicyChangeRequest.resetAccountabilityPin().strictOperation.isPinRecovery, isTrue);
-      expect(const PolicyChangeRequest.removeAccountabilityPin().strictOperation.isPinRecovery, isFalse);
+      expect(
+        const PolicyChangeRequest.resetAccountabilityPin().strictOperation.isPinRecovery,
+        isTrue,
+      );
+      expect(
+        const PolicyChangeRequest.removeAccountabilityPin().strictOperation.isPinRecovery,
+        isFalse,
+      );
       expect(
         const PolicyChangeRequest.upsertSchedule(Fixtures.office).strictOperation.scheduleId,
         'office',

@@ -239,11 +239,7 @@ class PendingChangeDto {
 }
 
 class MonitoringFailureDto {
-  MonitoringFailureDto({
-    required this.activityName,
-    required this.code,
-    required this.message,
-  });
+  MonitoringFailureDto({required this.activityName, required this.code, required this.message});
 
   String activityName;
   String code;

@@ -17,8 +17,10 @@ enum ScheduleKind {
     ScheduleKind.custom => 'Focus',
   };
 
-  static ScheduleKind fromName(String name) =>
-      ScheduleKind.values.firstWhere((kind) => kind.name == name, orElse: () => ScheduleKind.custom);
+  static ScheduleKind fromName(String name) => ScheduleKind.values.firstWhere(
+    (kind) => kind.name == name,
+    orElse: () => ScheduleKind.custom,
+  );
 }
 
 /// Weekday helpers. Index 0 is Monday, 6 is Sunday; masks use one bit per day.

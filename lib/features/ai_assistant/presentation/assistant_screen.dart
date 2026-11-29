@@ -233,7 +233,9 @@ class _Bubble extends StatelessWidget {
               Text(
                 message.text,
                 style: theme.textTheme.bodyLarge?.copyWith(
-                  color: isUser ? theme.colorScheme.onPrimaryContainer : theme.colorScheme.onSurface,
+                  color: isUser
+                      ? theme.colorScheme.onPrimaryContainer
+                      : theme.colorScheme.onSurface,
                 ),
               ),
               if (message.generated)

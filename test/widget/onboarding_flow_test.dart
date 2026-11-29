@@ -125,7 +125,9 @@ void main() {
     expect(_primaryEnabled(tester), isTrue);
   });
 
-  testWidgets('the full flow activates protection only after explicit confirmation', (tester) async {
+  testWidgets('the full flow activates protection only after explicit confirmation', (
+    tester,
+  ) async {
     usePhoneSurface(tester);
     await harness.pumpApp(tester);
     await _toAuthorization(tester);
@@ -147,14 +149,21 @@ void main() {
 
     await _tapKey(tester, 'confirm-activation');
     expect(_primaryEnabled(tester), isTrue);
-    expect((await harness.gateway.getPolicy()).isActivated, isFalse, reason: 'ticking is not activating');
+    expect(
+      (await harness.gateway.getPolicy()).isActivated,
+      isFalse,
+      reason: 'ticking is not activating',
+    );
 
     await _next(tester);
 
     final policy = await harness.gateway.getPolicy();
     expect(policy.isActivated, isTrue);
     expect(policy.strictMode, isTrue);
-    expect(policy.schedules.map((schedule) => schedule.kind), [ScheduleKind.office, ScheduleKind.sleep]);
+    expect(policy.schedules.map((schedule) => schedule.kind), [
+      ScheduleKind.office,
+      ScheduleKind.sleep,
+    ]);
     // Onboarding is left for the tabbed app, on the Home tab.
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.text('Protected'), findsOneWidget);
@@ -183,7 +192,9 @@ void main() {
           name: 'Office hours',
           kind: ScheduleKind.office,
           isEnabled: true,
-          windows: [ScheduleWindow(weekdayMask: Weekdays.workdays, startMinute: 540, endMinute: 1020)],
+          windows: [
+            ScheduleWindow(weekdayMask: Weekdays.workdays, startMinute: 540, endMinute: 1020),
+          ],
         ),
       ],
     );

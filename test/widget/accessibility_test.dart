@@ -77,10 +77,7 @@ void main() {
       final handle = tester.ensureSemantics();
       await harness.pumpWidget(tester, const WeeklyTimeline(schedules: [Fixtures.office]));
 
-      expect(
-        find.bySemanticsLabel('Monday, 8 h protected: 9:00 AM to 5:00 PM'),
-        findsOneWidget,
-      );
+      expect(find.bySemanticsLabel('Monday, 8 h protected: 9:00 AM to 5:00 PM'), findsOneWidget);
       expect(find.bySemanticsLabel('Saturday, no protected time'), findsOneWidget);
       handle.dispose();
     });
@@ -91,10 +88,8 @@ void main() {
       await harness.pumpWidget(
         tester,
         StatefulBuilder(
-          builder: (context, setState) => WeekdaySelector(
-            mask: mask,
-            onChanged: (value) => setState(() => mask = value),
-          ),
+          builder: (context, setState) =>
+              WeekdaySelector(mask: mask, onChanged: (value) => setState(() => mask = value)),
         ),
       );
 
@@ -115,7 +110,10 @@ void main() {
 
     testWidgets('a time field reads out its label and value', (tester) async {
       final handle = tester.ensureSemantics();
-      await harness.pumpWidget(tester, TimeField(label: 'Bedtime', minute: 1380, onChanged: (_) {}));
+      await harness.pumpWidget(
+        tester,
+        TimeField(label: 'Bedtime', minute: 1380, onChanged: (_) {}),
+      );
       expect(
         tester.getSemantics(find.bySemanticsLabel('Bedtime, 11:00 PM')),
         isSemantics(isButton: true, hasTapAction: true),
@@ -135,8 +133,16 @@ void main() {
       );
       for (var index = 0; index < 7; index++) {
         final size = tester.getSize(find.byKey(Key('weekday-$index')));
-        expect(size.width, greaterThanOrEqualTo(SvSpacing.minTouchTarget), reason: 'day $index width');
-        expect(size.height, greaterThanOrEqualTo(SvSpacing.minTouchTarget), reason: 'day $index height');
+        expect(
+          size.width,
+          greaterThanOrEqualTo(SvSpacing.minTouchTarget),
+          reason: 'day $index width',
+        );
+        expect(
+          size.height,
+          greaterThanOrEqualTo(SvSpacing.minTouchTarget),
+          reason: 'day $index height',
+        );
       }
     });
 

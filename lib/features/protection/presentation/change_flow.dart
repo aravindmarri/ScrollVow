@@ -37,13 +37,18 @@ Future<PolicyChangeResult?> runPolicyChange(
     preview = await controller.preview(request);
   } on Object catch (error) {
     logger.failure('policy', 'preview', error);
-    if (context.mounted) await _showMessage(context, 'Could not check this change', SvFailure.describe(error));
+    if (context.mounted)
+      await _showMessage(context, 'Could not check this change', SvFailure.describe(error));
     return null;
   }
   if (!context.mounted) return null;
 
   if (!preview.isValid) {
-    await _showMessage(context, 'This change is not possible', preview.message ?? 'The change is not valid.');
+    await _showMessage(
+      context,
+      'This change is not possible',
+      preview.message ?? 'The change is not valid.',
+    );
     return null;
   }
 
@@ -72,7 +77,8 @@ Future<PolicyChangeResult?> runPolicyChange(
       result = await controller.submit(submitted);
     } on Object catch (error) {
       logger.failure('policy', 'submit', error);
-      if (context.mounted) await _showMessage(context, 'The change was not saved', SvFailure.describe(error));
+      if (context.mounted)
+        await _showMessage(context, 'The change was not saved', SvFailure.describe(error));
       return null;
     }
     if (!context.mounted) return result;
@@ -196,7 +202,8 @@ Future<SelectionSummary?> runSelectionChange(BuildContext context, WidgetRef ref
     summary = await ref.read(selectionProvider.notifier).pick();
   } on Object catch (error) {
     logger.failure('selection', 'picker', error);
-    if (context.mounted) await _showMessage(context, 'Could not open the picker', SvFailure.describe(error));
+    if (context.mounted)
+      await _showMessage(context, 'Could not open the picker', SvFailure.describe(error));
     return null;
   }
   if (!context.mounted) return summary;

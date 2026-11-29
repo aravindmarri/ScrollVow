@@ -56,7 +56,9 @@ class StrictOperation {
     kind: StrictOperationKind.fromName(json['kind']! as String),
     schedule: json['schedule'] == null
         ? null
-        : FocusSchedule.fromJson((json['schedule']! as Map<Object?, Object?>).cast<String, Object?>()),
+        : FocusSchedule.fromJson(
+            (json['schedule']! as Map<Object?, Object?>).cast<String, Object?>(),
+          ),
     scheduleId: json['scheduleId'] as String?,
     boolValue: json['boolValue'] as bool?,
     intValue: json['intValue'] as int?,
@@ -69,7 +71,8 @@ class StrictOperation {
   final int? intValue;
 
   /// Forgotten-PIN recovery: no PIN needed, always delayed.
-  bool get isPinRecovery => kind == StrictOperationKind.removeAccountabilityPin && boolValue == true;
+  bool get isPinRecovery =>
+      kind == StrictOperationKind.removeAccountabilityPin && boolValue == true;
 
   /// At most one change may wait per target.
   String get targetKey => switch (kind) {
@@ -227,9 +230,8 @@ abstract final class StrictPolicy {
     switch (operation.kind) {
       case StrictOperationKind.upsertSchedule:
       case StrictOperationKind.deleteSchedule:
-        removedMinutes = WeekCoverage.ofSchedules(
-          next.schedules,
-        ).minutesMissingFrom(WeekCoverage.ofSchedules(policy.schedules));
+        removedMinutes = WeekCoverage.ofSchedules(next.schedules)
+            .minutesMissingFrom(WeekCoverage.ofSchedules(policy.schedules));
         if (removedMinutes > 0) reasons.add(ReductionReason.coverageReduced);
       case StrictOperationKind.setStrictMode:
         if (policy.strictMode && !next.strictMode) reasons.add(ReductionReason.strictModeDisabled);

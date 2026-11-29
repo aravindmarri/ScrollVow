@@ -14,10 +14,7 @@ import 'protection_gateway.dart';
 ///   the UI on Windows, for example) the in-memory gateway is used, and the UI
 ///   shows a permanent "nothing is being blocked" banner because
 ///   [ProtectionGateway.enforcesProtection] is false.
-ProtectionGateway selectGateway({
-  bool isReleaseMode = kReleaseMode,
-  TargetPlatform? platform,
-}) {
+ProtectionGateway selectGateway({bool isReleaseMode = kReleaseMode, TargetPlatform? platform}) {
   final target = platform ?? defaultTargetPlatform;
   if (isReleaseMode || target == TargetPlatform.iOS) {
     return PigeonProtectionGateway();

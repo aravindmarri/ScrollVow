@@ -42,7 +42,10 @@ InsightsData _data({
 void main() {
   group('configured protection', () {
     test('per weekday, overlapping schedules counted once', () {
-      final perDay = Statistics.configuredMinutesPerWeekday(const [Fixtures.office, Fixtures.sleep]);
+      final perDay = Statistics.configuredMinutesPerWeekday(const [
+        Fixtures.office,
+        Fixtures.sleep,
+      ]);
       expect(perDay, [960, 960, 960, 960, 960, 480, 480]);
       expect(Statistics.configuredMinutesPerWeek(const [Fixtures.office, Fixtures.sleep]), 5760);
     });
@@ -203,12 +206,20 @@ void main() {
 
     test('weekly summary before any history', () {
       expect(DeterministicInsights.weeklySummary(_data()), contains('History will appear'));
-      expect(DeterministicInsights.weeklySummary(_data(activated: false)), contains('not active yet'));
+      expect(
+        DeterministicInsights.weeklySummary(_data(activated: false)),
+        contains('not active yet'),
+      );
     });
 
     test('suggests covering unprotected days', () {
-      final suggestions = DeterministicInsights.suggestions(_data(schedules: const [Fixtures.office]));
-      expect(suggestions.map((suggestion) => suggestion.title), contains('Some days have no protected time'));
+      final suggestions = DeterministicInsights.suggestions(
+        _data(schedules: const [Fixtures.office]),
+      );
+      expect(
+        suggestions.map((suggestion) => suggestion.title),
+        contains('Some days have no protected time'),
+      );
       expect(suggestions.map((suggestion) => suggestion.title), contains('Protect your sleep'));
     });
 
@@ -229,13 +240,19 @@ void main() {
     });
 
     test('describes the schedule', () {
-      final answer = DeterministicInsights.answer('What does my current schedule look like?', _data());
+      final answer = DeterministicInsights.answer(
+        'What does my current schedule look like?',
+        _data(),
+      );
       expect(answer, contains('Office hours: Weekdays 9:00 AM'));
       expect(answer, contains('Sleep: Every day 11:00 PM'));
     });
 
     test('names the lightest day', () {
-      final answer = DeterministicInsights.answer('Which days have the fewest protected hours?', _data());
+      final answer = DeterministicInsights.answer(
+        'Which days have the fewest protected hours?',
+        _data(),
+      );
       expect(answer, contains('Saturday'));
     });
 

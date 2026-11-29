@@ -159,9 +159,7 @@ abstract final class ActivityPlanner {
     }
     final sorted = pairs.toList()
       ..sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2));
-    return [
-      for (final (start, end) in sorted) '$activityPrefix${_pad(start)}.${_pad(end)}',
-    ];
+    return [for (final (start, end) in sorted) '$activityPrefix${_pad(start)}.${_pad(end)}'];
   }
 
   static (int, int) _monitoredPair(ScheduleWindow window) {

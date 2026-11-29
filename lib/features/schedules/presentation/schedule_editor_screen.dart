@@ -46,7 +46,11 @@ class _ScheduleEditorScreenState extends ConsumerState<ScheduleEditorScreen> {
     _windows = [
       ...?existing?.windows,
       if (existing == null)
-        const ScheduleWindow(weekdayMask: Weekdays.workdays, startMinute: 18 * 60, endMinute: 20 * 60),
+        const ScheduleWindow(
+          weekdayMask: Weekdays.workdays,
+          startMinute: 18 * 60,
+          endMinute: 20 * 60,
+        ),
     ];
     _name = TextEditingController(text: existing?.name ?? _kind.displayName);
     _nameEdited = existing != null;

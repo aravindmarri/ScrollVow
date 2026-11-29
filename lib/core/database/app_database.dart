@@ -45,7 +45,8 @@ class FocusSchedules extends Table {
 @DataClassName('ScheduleWindowRow')
 class ScheduleWindows extends Table {
   IntColumn get id => integer().autoIncrement()();
-  TextColumn get scheduleId => text().references(FocusSchedules, #id, onDelete: KeyAction.cascade)();
+  TextColumn get scheduleId =>
+      text().references(FocusSchedules, #id, onDelete: KeyAction.cascade)();
   IntColumn get weekdayMask => integer()();
   IntColumn get startMinute => integer()();
   IntColumn get endMinute => integer()();
@@ -268,12 +269,13 @@ class AppDatabase extends _$AppDatabase {
 
   // --- Key/value helpers -----------------------------------------------------
   Future<String?> readConfiguration(String key) async {
-    final row = await (select(appConfigurations)..where((table) => table.key.equals(key)))
-        .getSingleOrNull();
+    final row = await (select(
+      appConfigurations,
+    )..where((table) => table.key.equals(key))).getSingleOrNull();
     return row?.value;
   }
 
-  Future<void> writeConfiguration(String key, String value) => into(
-    appConfigurations,
-  ).insertOnConflictUpdate(AppConfigurationsCompanion.insert(key: key, value: value));
+  Future<void> writeConfiguration(String key, String value) =>
+      into(appConfigurations)
+          .insertOnConflictUpdate(AppConfigurationsCompanion.insert(key: key, value: value));
 }

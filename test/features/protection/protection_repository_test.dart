@@ -49,7 +49,9 @@ void main() {
 
     test('a later sync replaces the mirror rather than adding to it', () async {
       await repository.syncPolicy();
-      await gateway.requestPolicyChange(const PolicyChangeRequest.upsertSchedule(Fixtures.longerOffice));
+      await gateway.requestPolicyChange(
+        const PolicyChangeRequest.upsertSchedule(Fixtures.longerOffice),
+      );
       await repository.syncPolicy();
 
       expect(await repository.mirroredSchedules(), [Fixtures.longerOffice, Fixtures.sleep]);
@@ -97,11 +99,21 @@ void main() {
     test('events are stored, turned into sessions and acknowledged', () async {
       gateway
         ..addEvent(
-          event('1', ProtectionEventType.sessionStarted, DateTime(2026, 3, 2, 9), kind: ScheduleKind.office),
+          event(
+            '1',
+            ProtectionEventType.sessionStarted,
+            DateTime(2026, 3, 2, 9),
+            kind: ScheduleKind.office,
+          ),
         )
         ..addEvent(event('2', ProtectionEventType.shieldDismissed, DateTime(2026, 3, 2, 9, 30)))
         ..addEvent(
-          event('3', ProtectionEventType.sessionEnded, DateTime(2026, 3, 2, 17), kind: ScheduleKind.office),
+          event(
+            '3',
+            ProtectionEventType.sessionEnded,
+            DateTime(2026, 3, 2, 17),
+            kind: ScheduleKind.office,
+          ),
         );
 
       expect(await repository.importEvents(), 3);
@@ -112,7 +124,11 @@ void main() {
       expect(sessions.single.kind, ScheduleKind.office);
       expect(sessions.single.start, DateTime(2026, 3, 2, 9));
       expect(sessions.single.end, DateTime(2026, 3, 2, 17));
-      expect(await gateway.getProtectionEvents(), isEmpty, reason: 'acknowledged events are dropped');
+      expect(
+        await gateway.getProtectionEvents(),
+        isEmpty,
+        reason: 'acknowledged events are dropped',
+      );
     });
 
     test('importing twice does not duplicate anything', () async {
@@ -135,7 +151,12 @@ void main() {
 
     test('a session without an end stays open', () async {
       gateway.addEvent(
-        event('1', ProtectionEventType.sessionStarted, DateTime(2026, 3, 2, 9), kind: ScheduleKind.office),
+        event(
+          '1',
+          ProtectionEventType.sessionStarted,
+          DateTime(2026, 3, 2, 9),
+          kind: ScheduleKind.office,
+        ),
       );
       await repository.importEvents();
       final sessions = await repository.sessionsSince(DateTime(2026, 3, 1));
@@ -144,10 +165,38 @@ void main() {
 
     test('overlapping sessions of different kinds are kept apart', () async {
       gateway
-        ..addEvent(event('1', ProtectionEventType.sessionStarted, DateTime(2026, 3, 2, 22), kind: ScheduleKind.office))
-        ..addEvent(event('2', ProtectionEventType.sessionStarted, DateTime(2026, 3, 2, 23), kind: ScheduleKind.sleep))
-        ..addEvent(event('3', ProtectionEventType.sessionEnded, DateTime(2026, 3, 3, 6), kind: ScheduleKind.office))
-        ..addEvent(event('4', ProtectionEventType.sessionEnded, DateTime(2026, 3, 3, 7), kind: ScheduleKind.sleep));
+        ..addEvent(
+          event(
+            '1',
+            ProtectionEventType.sessionStarted,
+            DateTime(2026, 3, 2, 22),
+            kind: ScheduleKind.office,
+          ),
+        )
+        ..addEvent(
+          event(
+            '2',
+            ProtectionEventType.sessionStarted,
+            DateTime(2026, 3, 2, 23),
+            kind: ScheduleKind.sleep,
+          ),
+        )
+        ..addEvent(
+          event(
+            '3',
+            ProtectionEventType.sessionEnded,
+            DateTime(2026, 3, 3, 6),
+            kind: ScheduleKind.office,
+          ),
+        )
+        ..addEvent(
+          event(
+            '4',
+            ProtectionEventType.sessionEnded,
+            DateTime(2026, 3, 3, 7),
+            kind: ScheduleKind.sleep,
+          ),
+        );
       await repository.importEvents();
 
       final sessions = await repository.sessionsSince(DateTime(2026, 3, 1));
@@ -163,12 +212,29 @@ void main() {
     test('today is summarised from the schedule and observed events', () async {
       clock.set(DateTime(2026, 3, 2, 18));
       gateway
-        ..addEvent(event('1', ProtectionEventType.sessionStarted, DateTime(2026, 3, 2, 9), kind: ScheduleKind.office))
+        ..addEvent(
+          event(
+            '1',
+            ProtectionEventType.sessionStarted,
+            DateTime(2026, 3, 2, 9),
+            kind: ScheduleKind.office,
+          ),
+        )
         ..addEvent(event('2', ProtectionEventType.shieldDismissed, DateTime(2026, 3, 2, 10)))
         ..addEvent(event('3', ProtectionEventType.shieldDismissed, DateTime(2026, 3, 2, 11)))
-        ..addEvent(event('4', ProtectionEventType.sessionEnded, DateTime(2026, 3, 2, 17), kind: ScheduleKind.office));
+        ..addEvent(
+          event(
+            '4',
+            ProtectionEventType.sessionEnded,
+            DateTime(2026, 3, 2, 17),
+            kind: ScheduleKind.office,
+          ),
+        );
       await repository.importEvents();
-      await repository.refreshRecentSummaries(const [Fixtures.office, Fixtures.sleep], activated: true);
+      await repository.refreshRecentSummaries(const [
+        Fixtures.office,
+        Fixtures.sleep,
+      ], activated: true);
 
       final today = (await repository.recentSummaries()).single;
       expect(today.day, DateTime(2026, 3, 2));
@@ -180,7 +246,9 @@ void main() {
     });
 
     test('losing authorization marks the day as not intact', () async {
-      gateway.addEvent(event('1', ProtectionEventType.authorizationLost, DateTime(2026, 3, 2, 9, 30)));
+      gateway.addEvent(
+        event('1', ProtectionEventType.authorizationLost, DateTime(2026, 3, 2, 9, 30)),
+      );
       await repository.importEvents();
       await repository.refreshRecentSummaries(const [Fixtures.office], activated: true);
 
@@ -188,7 +256,9 @@ void main() {
     });
 
     test('a day stays not intact while authorization remains lost', () async {
-      gateway.addEvent(event('1', ProtectionEventType.authorizationLost, DateTime(2026, 3, 2, 9, 30)));
+      gateway.addEvent(
+        event('1', ProtectionEventType.authorizationLost, DateTime(2026, 3, 2, 9, 30)),
+      );
       await repository.importEvents();
       await repository.refreshRecentSummaries(const [Fixtures.office], activated: true);
 
@@ -198,7 +268,9 @@ void main() {
       expect(days.first.day, DateTime(2026, 3, 3));
       expect(days.first.intact, isFalse);
 
-      gateway.addEvent(event('2', ProtectionEventType.authorizationRestored, DateTime(2026, 3, 4, 8)));
+      gateway.addEvent(
+        event('2', ProtectionEventType.authorizationRestored, DateTime(2026, 3, 4, 8)),
+      );
       await repository.importEvents();
       clock.set(DateTime(2026, 3, 5, 12));
       await repository.refreshRecentSummaries(const [Fixtures.office], activated: true);

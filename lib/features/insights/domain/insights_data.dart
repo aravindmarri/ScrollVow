@@ -35,7 +35,8 @@ class InsightsData {
   /// Recorded days, newest first.
   final List<DaySummary> recentDays;
 
-  int get configuredMinutesPerWeek => configuredMinutesPerWeekday.fold(0, (sum, value) => sum + value);
+  int get configuredMinutesPerWeek =>
+      configuredMinutesPerWeekday.fold(0, (sum, value) => sum + value);
 
   int get configuredMinutesToday => configuredMinutesPerWeekday[now.weekday - 1];
 
@@ -55,7 +56,8 @@ class InsightsData {
       .toList();
 
   int get observedMinutesThisWeek => thisWeek.fold(0, (sum, day) => sum + day.observedMinutes);
-  int get scheduledMinutesThisWeekSoFar => thisWeek.fold(0, (sum, day) => sum + day.scheduledMinutes);
+  int get scheduledMinutesThisWeekSoFar =>
+      thisWeek.fold(0, (sum, day) => sum + day.scheduledMinutes);
   int get sessionsThisWeek => thisWeek.fold(0, (sum, day) => sum + day.sessionCount);
   int get shieldDismissalsThisWeek => thisWeek.fold(0, (sum, day) => sum + day.shieldDismissals);
   int get intactDaysThisWeek => Statistics.intactDays(thisWeek);
@@ -95,10 +97,7 @@ class InsightsData {
           'Configured protected hours on ${Weekdays.longNames[index]}',
           TimeFormat.hours(configuredMinutesPerWeekday[index]),
         ),
-      InsightFact(
-        'Day with the fewest configured protected hours',
-        Weekdays.longNames[leastIndex],
-      ),
+      InsightFact('Day with the fewest configured protected hours', Weekdays.longNames[leastIndex]),
       if (hasHistory) ...[
         InsightFact('Days this week with protection intact', '$intactDaysThisWeek'),
         InsightFact('Days this month with protection intact', '$intactDaysThisMonth'),
@@ -107,7 +106,10 @@ class InsightsData {
           'Hours a shield was observed applied this week',
           TimeFormat.hours(observedMinutesThisWeek),
         ),
-        InsightFact('Times Go Back was tapped on the shield this week', '$shieldDismissalsThisWeek'),
+        InsightFact(
+          'Times Go Back was tapped on the shield this week',
+          '$shieldDismissalsThisWeek',
+        ),
       ],
     ];
   }

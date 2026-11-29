@@ -38,7 +38,9 @@ void main() {
     });
 
     test('it takes effect only after the delay has passed', () async {
-      await gateway.requestPolicyChange(const PolicyChangeRequest.upsertSchedule(Fixtures.shorterOffice));
+      await gateway.requestPolicyChange(
+        const PolicyChangeRequest.upsertSchedule(Fixtures.shorterOffice),
+      );
 
       clock.advance(const Duration(hours: 23));
       await gateway.reconcileProtection();
@@ -77,9 +79,13 @@ void main() {
     });
 
     test('a newer request for the same target replaces the older one', () async {
-      await gateway.requestPolicyChange(const PolicyChangeRequest.upsertSchedule(Fixtures.shorterOffice));
+      await gateway.requestPolicyChange(
+        const PolicyChangeRequest.upsertSchedule(Fixtures.shorterOffice),
+      );
       clock.advance(const Duration(hours: 1));
-      final second = await gateway.requestPolicyChange(const PolicyChangeRequest.deleteSchedule('office'));
+      final second = await gateway.requestPolicyChange(
+        const PolicyChangeRequest.deleteSchedule('office'),
+      );
 
       expect(second.policy.pendingChanges, hasLength(1));
       expect(second.policy.pendingChanges.single.kind, PolicyOperationKind.deleteSchedule);
@@ -105,7 +111,9 @@ void main() {
     });
 
     test('invalid requests are refused', () async {
-      final result = await gateway.requestPolicyChange(const PolicyChangeRequest.deleteSchedule('missing'));
+      final result = await gateway.requestPolicyChange(
+        const PolicyChangeRequest.deleteSchedule('missing'),
+      );
       expect(result.outcome, PolicyChangeOutcome.rejected);
       expect(result.errorCode, 'schedule_not_found');
     });
@@ -158,7 +166,9 @@ void main() {
     });
 
     test('forgotten-PIN recovery needs no PIN and waits 72 hours', () async {
-      final result = await gateway.requestPolicyChange(const PolicyChangeRequest.resetAccountabilityPin());
+      final result = await gateway.requestPolicyChange(
+        const PolicyChangeRequest.resetAccountabilityPin(),
+      );
       expect(result.outcome, PolicyChangeOutcome.scheduled);
       expect(result.effectiveAt, clock.now().add(const Duration(hours: 72)));
 
@@ -177,7 +187,10 @@ void main() {
         (await gateway.setAccountabilityPin('907351', currentPin: '000001')).result,
         PinResult.incorrect,
       );
-      expect((await gateway.setAccountabilityPin('907351', currentPin: '482193')).isSuccess, isTrue);
+      expect(
+        (await gateway.setAccountabilityPin('907351', currentPin: '482193')).isSuccess,
+        isTrue,
+      );
       expect((await gateway.verifyAccountabilityPin('907351')).isSuccess, isTrue);
     });
   });
@@ -299,7 +312,10 @@ void main() {
 
   group('bridge failures', () {
     test('a failing call surfaces as BridgeFailure', () async {
-      gateway.failNextCallWith = const BridgeFailure('channel-error', 'Unable to establish connection');
+      gateway.failNextCallWith = const BridgeFailure(
+        'channel-error',
+        'Unable to establish connection',
+      );
       expect(gateway.getPolicy, throwsA(isA<BridgeFailure>()));
     });
   });
@@ -331,7 +347,10 @@ void main() {
     test('a release build off iOS is reported as unsupported', () {
       expect(isUnsupportedPlatform(isReleaseMode: true, platform: TargetPlatform.windows), isTrue);
       expect(isUnsupportedPlatform(isReleaseMode: true, platform: TargetPlatform.iOS), isFalse);
-      expect(isUnsupportedPlatform(isReleaseMode: false, platform: TargetPlatform.windows), isFalse);
+      expect(
+        isUnsupportedPlatform(isReleaseMode: false, platform: TargetPlatform.windows),
+        isFalse,
+      );
     });
   });
 }

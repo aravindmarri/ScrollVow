@@ -36,7 +36,9 @@ abstract final class TimeFormat {
   static String hours(int totalMinutes) {
     final value = totalMinutes / 60;
     final rounded = (value * 10).round() / 10;
-    return rounded == rounded.roundToDouble() ? rounded.round().toString() : rounded.toStringAsFixed(1);
+    return rounded == rounded.roundToDouble()
+        ? rounded.round().toString()
+        : rounded.toStringAsFixed(1);
   }
 
   /// "1 hour", "4 hours", "1 day", "3 days", "90 minutes".
@@ -89,15 +91,18 @@ abstract final class TimeFormat {
     final time = minuteOfDay(moment.hour * 60 + moment.minute, use24Hour: use24Hour);
     final sameDay = moment.year == now.year && moment.month == now.month && moment.day == now.day;
     if (sameDay) return time;
-    final days = DateTime(moment.year, moment.month, moment.day)
-        .difference(DateTime(now.year, now.month, now.day))
-        .inHours;
+    final days = DateTime(
+      moment.year,
+      moment.month,
+      moment.day,
+    ).difference(DateTime(now.year, now.month, now.day)).inHours;
     if (days.abs() < 24 * 7) return '${_weekdays[moment.weekday - 1]} $time';
     return '${moment.day} ${_months[moment.month - 1]}, $time';
   }
 
   /// "12 Mar 2026".
-  static String date(DateTime moment) => '${moment.day} ${_months[moment.month - 1]} ${moment.year}';
+  static String date(DateTime moment) =>
+      '${moment.day} ${_months[moment.month - 1]} ${moment.year}';
 
   /// "Mon 2 Mar".
   static String shortDate(DateTime moment) =>

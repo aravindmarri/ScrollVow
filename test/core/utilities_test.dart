@@ -106,11 +106,19 @@ void main() {
     test('selection descriptions', () {
       expect(SelectionSummary.empty.description, 'Nothing selected');
       expect(
-        const SelectionSummary(applicationCount: 1, categoryCount: 0, webDomainCount: 0).description,
+        const SelectionSummary(
+          applicationCount: 1,
+          categoryCount: 0,
+          webDomainCount: 0,
+        ).description,
         '1 app',
       );
       expect(
-        const SelectionSummary(applicationCount: 3, categoryCount: 2, webDomainCount: 1).description,
+        const SelectionSummary(
+          applicationCount: 3,
+          categoryCount: 2,
+          webDomainCount: 1,
+        ).description,
         '3 apps, 2 categories, 1 website',
       );
     });
@@ -134,8 +142,18 @@ void main() {
     });
 
     test('monitoring health', () {
-      final healthy = MonitoringReport(requested: 2, registered: 2, failures: const [], at: DateTime(2026));
-      final partial = MonitoringReport(requested: 2, registered: 1, failures: const [], at: DateTime(2026));
+      final healthy = MonitoringReport(
+        requested: 2,
+        registered: 2,
+        failures: const [],
+        at: DateTime(2026),
+      );
+      final partial = MonitoringReport(
+        requested: 2,
+        registered: 1,
+        failures: const [],
+        at: DateTime(2026),
+      );
       expect(healthy.isHealthy, isTrue);
       expect(partial.isHealthy, isFalse);
     });

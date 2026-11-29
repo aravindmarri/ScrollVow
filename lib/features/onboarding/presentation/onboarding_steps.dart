@@ -131,7 +131,8 @@ class PrivacyStep extends StatelessWidget {
         SvBullet(
           icon: SvIcons.privacy,
           title: 'Your information stays on this device',
-          text: 'No analytics, no advertising, no tracking. ScrollVow cannot even see which apps '
+          text:
+              'No analytics, no advertising, no tracking. ScrollVow cannot even see which apps '
               'you choose to block - iOS keeps that private.',
         ),
         SvBullet(
@@ -142,7 +143,8 @@ class PrivacyStep extends StatelessWidget {
         SvBullet(
           icon: SvIcons.sparkle,
           title: 'Apple Intelligence is optional',
-          text: 'If your iPhone supports it you can turn on on-device suggestions, such as '
+          text:
+              'If your iPhone supports it you can turn on on-device suggestions, such as '
               'describing your routine in a sentence instead of entering hours. The app works '
               'fully without it, and you can change this later in Settings.',
         ),
@@ -160,48 +162,50 @@ class PrivacyStep extends StatelessWidget {
 class AuthorizationStep extends ConsumerWidget {
   const AuthorizationStep({super.key});
 
-  static (String, String, SvNoticeTone) describe(AuthorizationStatus status) => switch (status.state) {
-    AuthorizationState.approved => (
-      'Screen Time access granted',
-      'ScrollVow can now block the apps you choose.',
-      SvNoticeTone.positive,
-    ),
-    AuthorizationState.notDetermined => (
-      'Not granted yet',
-      'iOS will ask you to confirm with Face ID, Touch ID or your passcode.',
-      SvNoticeTone.info,
-    ),
-    AuthorizationState.denied => (
-      'Access was not granted',
-      status.detail ?? 'ScrollVow cannot block anything without Screen Time access.',
-      SvNoticeTone.caution,
-    ),
-    AuthorizationState.revoked => (
-      'Access was turned off',
-      status.detail ?? 'Screen Time access was turned off for ScrollVow. Nothing is being blocked.',
-      SvNoticeTone.problem,
-    ),
-    AuthorizationState.restricted => (
-      'Screen Time is restricted',
-      status.detail ?? 'Screen Time is restricted on this device.',
-      SvNoticeTone.problem,
-    ),
-    AuthorizationState.unavailable => (
-      'Screen Time access is unavailable',
-      status.detail ?? 'iOS could not grant Screen Time access right now.',
-      SvNoticeTone.problem,
-    ),
-    AuthorizationState.missingEntitlement => (
-      'This build cannot use Screen Time',
-      status.detail ?? 'The app was signed without the Family Controls entitlement.',
-      SvNoticeTone.problem,
-    ),
-    AuthorizationState.unsupportedEnvironment => (
-      'Not supported here',
-      status.detail ?? 'This environment cannot enforce Screen Time shields.',
-      SvNoticeTone.problem,
-    ),
-  };
+  static (String, String, SvNoticeTone) describe(AuthorizationStatus status) =>
+      switch (status.state) {
+        AuthorizationState.approved => (
+          'Screen Time access granted',
+          'ScrollVow can now block the apps you choose.',
+          SvNoticeTone.positive,
+        ),
+        AuthorizationState.notDetermined => (
+          'Not granted yet',
+          'iOS will ask you to confirm with Face ID, Touch ID or your passcode.',
+          SvNoticeTone.info,
+        ),
+        AuthorizationState.denied => (
+          'Access was not granted',
+          status.detail ?? 'ScrollVow cannot block anything without Screen Time access.',
+          SvNoticeTone.caution,
+        ),
+        AuthorizationState.revoked => (
+          'Access was turned off',
+          status.detail ??
+              'Screen Time access was turned off for ScrollVow. Nothing is being blocked.',
+          SvNoticeTone.problem,
+        ),
+        AuthorizationState.restricted => (
+          'Screen Time is restricted',
+          status.detail ?? 'Screen Time is restricted on this device.',
+          SvNoticeTone.problem,
+        ),
+        AuthorizationState.unavailable => (
+          'Screen Time access is unavailable',
+          status.detail ?? 'iOS could not grant Screen Time access right now.',
+          SvNoticeTone.problem,
+        ),
+        AuthorizationState.missingEntitlement => (
+          'This build cannot use Screen Time',
+          status.detail ?? 'The app was signed without the Family Controls entitlement.',
+          SvNoticeTone.problem,
+        ),
+        AuthorizationState.unsupportedEnvironment => (
+          'Not supported here',
+          status.detail ?? 'This environment cannot enforce Screen Time shields.',
+          SvNoticeTone.problem,
+        ),
+      };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -308,7 +312,8 @@ class OfficeHoursStep extends ConsumerWidget {
           contentPadding: EdgeInsets.zero,
           title: const Text('Protect my working hours'),
           value: draft.officeEnabled,
-          onChanged: (value) => controller.update((current) => current.copyWith(officeEnabled: value)),
+          onChanged: (value) =>
+              controller.update((current) => current.copyWith(officeEnabled: value)),
         ),
         if (draft.officeEnabled) ...[
           const SizedBox(height: SvSpacing.sm),
@@ -385,7 +390,8 @@ class SleepHoursStep extends ConsumerWidget {
           contentPadding: EdgeInsets.zero,
           title: const Text('Protect my sleep'),
           value: draft.sleepEnabled,
-          onChanged: (value) => controller.update((current) => current.copyWith(sleepEnabled: value)),
+          onChanged: (value) =>
+              controller.update((current) => current.copyWith(sleepEnabled: value)),
         ),
         if (draft.sleepEnabled) ...[
           SwitchListTile.adaptive(
@@ -405,9 +411,8 @@ class SleepHoursStep extends ConsumerWidget {
                 startLabel: 'Bedtime',
                 endLabel: 'Wake up',
                 onChanged: (changed) => controller.update(
-                  (current) => current.copyWith(
-                    sleepWindows: [...current.sleepWindows]..[index] = changed,
-                  ),
+                  (current) =>
+                      current.copyWith(sleepWindows: [...current.sleepWindows]..[index] = changed),
                 ),
               ),
             ),
@@ -458,9 +463,7 @@ class SelectionStep extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(width: SvSpacing.md),
-                    Expanded(
-                      child: Text(value.description, style: theme.textTheme.titleMedium),
-                    ),
+                    Expanded(child: Text(value.description, style: theme.textTheme.titleMedium)),
                   ],
                 ),
                 const SizedBox(height: SvSpacing.md),
@@ -530,7 +533,8 @@ class StrictModeStep extends ConsumerWidget {
         ),
         const SvBullet(
           icon: SvIcons.pending,
-          text: 'Making protection stronger takes effect at once. Making it weaker - shorter '
+          text:
+              'Making protection stronger takes effect at once. Making it weaker - shorter '
               'hours, fewer apps, turning this off - only takes effect after a delay.',
         ),
         SwitchListTile.adaptive(
@@ -542,7 +546,10 @@ class StrictModeStep extends ConsumerWidget {
         ),
         if (draft.strictMode) ...[
           const SizedBox(height: SvSpacing.sm),
-          Text('Delay before a weakening change applies', style: Theme.of(context).textTheme.titleSmall),
+          Text(
+            'Delay before a weakening change applies',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
           const SizedBox(height: SvSpacing.sm),
           Wrap(
             spacing: SvSpacing.sm,
@@ -664,8 +671,7 @@ class ReviewStep extends ConsumerWidget {
               ),
             ),
             Expanded(flex: 6, child: Text(value, style: theme.textTheme.bodyMedium)),
-            if (step != null)
-              TextButton(onPressed: () => onEdit(step), child: const Text('Edit')),
+            if (step != null) TextButton(onPressed: () => onEdit(step), child: const Text('Edit')),
           ],
         ),
       ),
@@ -723,7 +729,9 @@ class ReviewStep extends ConsumerWidget {
                 'Apple Intelligence',
                 ai == null
                     ? 'Checking…'
-                    : (ai.isAvailable ? 'Available on this iPhone' : (ai.detail ?? 'Not available')),
+                    : (ai.isAvailable
+                          ? 'Available on this iPhone'
+                          : (ai.detail ?? 'Not available')),
               ),
             ],
           ),

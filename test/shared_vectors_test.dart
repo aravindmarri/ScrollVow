@@ -18,19 +18,19 @@ import 'package:scrollvow/features/schedules/domain/week_coverage.dart';
 List<Map<String, Object?>> _load(String name) {
   final file = File('test_vectors/$name');
   final decoded = jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
-  return [
-    for (final entry in decoded['cases']! as List<Object?>) (entry! as Map<String, Object?>),
-  ];
+  return [for (final entry in decoded['cases']! as List<Object?>) (entry! as Map<String, Object?>)];
 }
 
-Map<String, Object?> _map(Object? value) => (value! as Map<Object?, Object?>).cast<String, Object?>();
+Map<String, Object?> _map(Object? value) =>
+    (value! as Map<Object?, Object?>).cast<String, Object?>();
 
 void main() {
   group('coverage vectors', () {
     for (final vector in _load('coverage_cases.json')) {
       test(vector['name']! as String, () {
         final windows = [
-          for (final window in vector['windows']! as List<Object?>) ScheduleWindow.fromJson(_map(window)),
+          for (final window in vector['windows']! as List<Object?>)
+            ScheduleWindow.fromJson(_map(window)),
         ];
         final coverage = WeekCoverage.ofWindows(windows);
 
@@ -111,7 +111,10 @@ void main() {
         final policy = PolicyRules.fromJson(_map(vector['policy']));
         String? errorCode;
         try {
-          ScheduleValidator.validatePolicy(policy.schedules, cooldownMinutes: policy.cooldownMinutes);
+          ScheduleValidator.validatePolicy(
+            policy.schedules,
+            cooldownMinutes: policy.cooldownMinutes,
+          );
         } on ScheduleValidationException catch (error) {
           errorCode = error.code;
         }
