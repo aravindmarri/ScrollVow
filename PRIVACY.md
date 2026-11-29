@@ -1,0 +1,47 @@
+# Privacy policy
+
+_Last updated: 28 November 2026._
+
+ScrollVow collects nothing. It has no server, no account, no analytics, no advertising, no crash-reporting service and no cloud sync, and it makes no network requests. Everything it stores stays on your iPhone.
+
+This describes the app as written. See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) for what has been verified on a device (at the time of writing: nothing).
+
+## What is stored on your device
+
+| Data | Where | Purpose |
+| --- | --- | --- |
+| Your schedules, strict-mode settings and pending changes | App Group container (files) and the app's database | Deciding what to block and when |
+| The selection you made in Apple's picker | App Group container | Telling iOS what to shield. These are opaque tokens: ScrollVow cannot read which apps or sites they stand for |
+| When ScrollVow's shields were applied, and when the shield button was pressed | The app's database | Your statistics |
+| Shield messages you approved, your goal text, appearance and reminder preferences | The app's database and the App Group container | Showing them back to you |
+| A salted, deliberately slow one-way derivation of the partner PIN, if you set one | iOS Keychain, this device only | Checking the PIN. The PIN itself is never stored or logged |
+| A developer log, only if you turn diagnostics on | App Group container, limited in size | Troubleshooting. It records states and counts, never schedule names or times, tokens, PINs or anything you typed |
+
+The app's files are encrypted at rest by iOS file protection and are excluded from iCloud and computer backups. Short, developer-written status messages (no personal details) are also written to the system log on the device.
+
+## What ScrollVow cannot see
+
+- Which apps or websites you chose to block.
+- How long you use any app, or anything else about your activity. The Screen Time figures shown in the Insights tab are drawn by iOS in a panel the app cannot read.
+
+## What leaves your device
+
+Nothing, unless you send it yourself. The only export is **Share diagnostics**, which opens the iOS share sheet with a text file; you choose where it goes, or cancel.
+
+## Apple services
+
+- **Screen Time.** iOS, not ScrollVow, authorises and enforces blocking. Granting access may involve iOS contacting Apple.
+- **Apple Intelligence** (optional, off by default). Requests are handled by Apple's on-device model. ScrollVow does not use Private Cloud Compute or any remote model, and does not store or log what you type or what the model writes, except shield messages you choose to keep. iOS downloads the model itself.
+- **App Store and TestFlight.** If you install through them, Apple's own terms apply, including any diagnostics you have agreed to share with developers in iOS settings.
+
+## Deleting your data
+
+Delete the app. Its files and database are removed by iOS; the Keychain record is cleared the next time the app is installed, before it is used.
+
+## Children
+
+ScrollVow is a self-control tool for the owner of a device. It requests Screen Time access for an individual only and is not a parental-control product.
+
+## Changes and contact
+
+Changes to this policy are made in this file and are visible in the repository's history. Questions and reports can be raised as an issue in the project's repository.

@@ -1,0 +1,221 @@
+name: CI
+
+# Everything that can be verified without an Apple developer account.
+#
+# ScrollVow is developed on Windows, so the macOS jobs below are the only
+# place where the Swift code is compiled and the iOS app is built. None of
+# them signs anything: the artifact they publish cannot be installed on a
+# phone, and no job here can show that iOS really blocks an app. That needs a
+# signed build on a physical iPhone - see docs/acceptance-tests.md.
+#
+# Third-party actions are pinned to a commit so that a moved tag cannot change
+# what runs here. Update the hash and the version comment together.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  FLUTTER_VERSION: "3.50.1"
+
+jobs:
+  static:
+    name: Structure, bridge, vectors, project file, offline guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Source structure
+        run: python tool/check/lint_structure.py
+
+      - name: Offline guard (sources, direct dependencies, Info.plist files)
+        run: python tool/check/offline_guard.py
+
+      - name: Bridge consistency (Pigeon contract against Swift and Dart)
+        run: python tool/check/bridge_consistency.py
+
+      - name: Xcode project matches its generator
+        run: python tool/xcodeproj/generate.py --check
+
+      - name: Shared test vectors match their generator
+        run: |
+          python tool/vectors/generate_vectors.py
+          git diff --exit-code -- test_vectors
+
+      - name: No signing material or generated code is committed
+        run: |
+          pattern='\.(p12|cer|mobileprovision|provisionprofile|p8|keychain|keychain-db)$|(^|/)Local\.xcconfig$|\.g\.(dart|swift)$'
+          if git ls-files | grep -E "$pattern"; then
+            echo "::error::The files listed above must not be committed."
+            exit 1
+          fi
+
+  format:
+    name: Dart formatting
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Fetch packages
+        run: flutter pub get
+      # Only committed files: generated code is formatted by its generator.
+      - name: dart format
+        run: git ls-files -z -- '*.dart' | xargs -0 dart format --output=none --set-exit-if-changed
+
+  dart:
+    name: Dart analysis and tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Fetch packages
+        run: flutter pub get
+
+      - name: Generate the native bridge and database code
+        id: codegen
+        run: |
+          dart run pigeon --input pigeons/protection_api.dart
+          dart run build_runner build --delete-conflicting-outputs
+
+      - name: Static analysis
+        run: flutter analyze --no-fatal-infos
+
+      # Run the tests even when the analyzer complained, so one run reports both.
+      - name: Unit and widget tests
+        if: ${{ !cancelled() && steps.codegen.outcome == 'success' }}
+        run: flutter test
+
+      # The guard again, this time over every package the app really ships
+      # (transitive ones included, dev dependencies excluded).
+      - name: Offline guard (resolved runtime dependencies)
+        if: ${{ !cancelled() && steps.codegen.outcome == 'success' && runner.os == 'Linux' }}
+        run: dart pub deps --json | python3 tool/check/offline_guard.py --deps-json -
+
+  swift-core:
+    name: Swift core (swift test)
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+      # ScrollVowCore has no dependency on Flutter or on the Screen Time
+      # frameworks, so the policy, schedule, strict-mode, clock and PIN rules
+      # are tested here without a simulator, a signing identity or an
+      # entitlement.
+      - name: swift test
+        run: swift test --package-path ios/Shared
+
+  ios-build:
+    name: iOS app (unsigned build)
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          flutter --version
+
+      - name: Fetch packages and generate code
+        run: bash tool/bootstrap.sh
+
+      # Compiles the app and all four extensions for a device. Nothing is
+      # signed, so no entitlement (Family Controls, App Group) is embedded.
+      - name: Build without code signing
+        run: flutter build ios --release --no-codesign
+
+      - name: Verify the app bundle
+        run: bash tool/ci/verify_app_bundle.sh build/ios/iphoneos/Runner.app
+
+      - name: Package the unsigned app
+        run: |
+          mkdir -p "$RUNNER_TEMP/unsigned"
+          cat > "$RUNNER_TEMP/unsigned/README.txt" <<'EOF'
+          ScrollVow - UNSIGNED build output
+
+          This archive proves that the project compiles. It is not signed and
+          carries no entitlements, so it cannot be installed on an iPhone and
+          it cannot block anything. To produce an installable build, follow
+          docs/ios-signing.md.
+          EOF
+          ditto -c -k --keepParent build/ios/iphoneos/Runner.app "$RUNNER_TEMP/unsigned/Runner.app.zip"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ScrollVow-UNSIGNED-not-installable
+          path: ${{ runner.temp }}/unsigned
+          if-no-files-found: error
+          retention-days: 14
+
+  ios-integration:
+    name: Flutter UI on an iOS simulator (simulated engine)
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Fetch packages and generate code
+        run: bash tool/bootstrap.sh
+
+      - name: Boot an iPhone simulator
+        run: |
+          udid="$(xcrun simctl list devices available --json | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          for runtime in sorted(devices, reverse=True):
+              if "iOS" not in runtime:
+                  continue
+              for device in devices[runtime]:
+                  if device["name"].startswith("iPhone"):
+                      print(device["udid"])
+                      sys.exit(0)
+          sys.exit("no iPhone simulator is installed on this runner")
+          ')"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
+
+      # Drives onboarding and every tab on a real iOS runtime, against the
+      # in-memory engine. It exercises navigation, state and the database.
+      # It does not, and on a simulator cannot, exercise blocking.
+      - name: Integration test
+        run: flutter test integration_test -d "$SIMULATOR_UDID"

@@ -1,0 +1,1074 @@
+{
+ "cases": [
+  {
+   "minutesPerWeekday": [
+    480,
+    480,
+    480,
+    480,
+    480,
+    0,
+    0
+   ],
+   "name": "weekday office hours",
+   "probes": [
+    {
+     "covered": false,
+     "minuteOfWeek": 0
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 1
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 539
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 540
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 1019
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 1020
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 1380
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 2160
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 2820
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 3494
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 3495
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 5759
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 5773
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 5774
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 7679
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 7680
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 9119
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 9120
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 9960
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 10020
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 10079
+    }
+   ],
+   "totalMinutes": 2400,
+   "windows": [
+    {
+     "endMinute": 1020,
+     "startMinute": 540,
+     "weekdayMask": 31
+    }
+   ]
+  },
+  {
+   "minutesPerWeekday": [
+    480,
+    480,
+    480,
+    480,
+    480,
+    480,
+    480
+   ],
+   "name": "sleep crossing midnight every day",
+   "probes": [
+    {
+     "covered": true,
+     "minuteOfWeek": 0
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 1
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 539
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 540
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 1019
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 1020
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 1380
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 2160
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 2820
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 3494
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 3495
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 5759
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 5773
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 5774
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 7679
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 7680
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 9119
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 9120
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 9960
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 10020
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 10079
+    }
+   ],
+   "totalMinutes": 3360,
+   "windows": [
+    {
+     "endMinute": 420,
+     "startMinute": 1380,
+     "weekdayMask": 127
+    }
+   ]
+  },
+  {
+   "minutesPerWeekday": [
+    120,
+    0,
+    0,
+    0,
+    0,
+    0,
+    120
+   ],
+   "name": "sunday night wraps into monday",
+   "probes": [
+    {
+     "covered": true,
+     "minuteOfWeek": 0
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 1
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 539
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 540
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 1019
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 1020
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 1380
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 2160
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 2820
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 3494
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 3495
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 5759
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 5773
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 5774
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 7679
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 7680
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 9119
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 9120
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 9960
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 10020
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 10079
+    }
+   ],
+   "totalMinutes": 240,
+   "windows": [
+    {
+     "endMinute": 120,
+     "startMinute": 1320,
+     "weekdayMask": 64
+    }
+   ]
+  },
+  {
+   "minutesPerWeekday": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    960,
+    480
+   ],
+   "name": "full day on saturday",
+   "probes": [
+    {
+     "covered": false,
+     "minuteOfWeek": 0
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 1
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 539
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 540
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 1019
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 1020
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 1380
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 2160
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 2820
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 3494
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 3495
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 5759
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 5773
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 5774
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 7679
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 7680
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 9119
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 9120
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 9960
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 10020
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 10079
+    }
+   ],
+   "totalMinutes": 1440,
+   "windows": [
+    {
+     "endMinute": 480,
+     "startMinute": 480,
+     "weekdayMask": 32
+    }
+   ]
+  },
+  {
+   "minutesPerWeekday": [
+    1440,
+    1440,
+    1440,
+    1440,
+    1440,
+    1440,
+    1440
+   ],
+   "name": "always on",
+   "probes": [
+    {
+     "covered": true,
+     "minuteOfWeek": 0
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 1
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 539
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 540
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 1019
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 1020
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 1380
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 2160
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 2820
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 3494
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 3495
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 5759
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 5773
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 5774
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 7679
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 7680
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 9119
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 9120
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 9960
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 10020
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 10079
+    }
+   ],
+   "totalMinutes": 10080,
+   "windows": [
+    {
+     "endMinute": 0,
+     "startMinute": 0,
+     "weekdayMask": 127
+    }
+   ]
+  },
+  {
+   "minutesPerWeekday": [
+    300,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "name": "overlapping windows count once",
+   "probes": [
+    {
+     "covered": false,
+     "minuteOfWeek": 0
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 1
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 539
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 540
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 1019
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 1020
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 1380
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 2160
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 2820
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 3494
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 3495
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 5759
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 5773
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 5774
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 7679
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 7680
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 9119
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 9120
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 9960
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 10020
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 10079
+    }
+   ],
+   "totalMinutes": 300,
+   "windows": [
+    {
+     "endMinute": 720,
+     "startMinute": 540,
+     "weekdayMask": 1
+    },
+    {
+     "endMinute": 840,
+     "startMinute": 660,
+     "weekdayMask": 1
+    }
+   ]
+  },
+  {
+   "minutesPerWeekday": [
+    0,
+    360,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "name": "adjacent windows join",
+   "probes": [
+    {
+     "covered": false,
+     "minuteOfWeek": 0
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 1
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 539
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 540
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 1019
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 1020
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 1380
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 2160
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 2820
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 3494
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 3495
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 5759
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 5773
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 5774
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 7679
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 7680
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 9119
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 9120
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 9960
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 10020
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 10079
+    }
+   ],
+   "totalMinutes": 360,
+   "windows": [
+    {
+     "endMinute": 720,
+     "startMinute": 540,
+     "weekdayMask": 2
+    },
+    {
+     "endMinute": 900,
+     "startMinute": 720,
+     "weekdayMask": 2
+    }
+   ]
+  },
+  {
+   "minutesPerWeekday": [
+    0,
+    0,
+    15,
+    0,
+    0,
+    0,
+    0
+   ],
+   "name": "minimum length window",
+   "probes": [
+    {
+     "covered": false,
+     "minuteOfWeek": 0
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 1
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 539
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 540
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 1019
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 1020
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 1380
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 2160
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 2820
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 3494
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 3495
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 5759
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 5773
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 5774
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 7679
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 7680
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 9119
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 9120
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 9960
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 10020
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 10079
+    }
+   ],
+   "totalMinutes": 15,
+   "windows": [
+    {
+     "endMinute": 615,
+     "startMinute": 600,
+     "weekdayMask": 4
+    }
+   ]
+  },
+  {
+   "minutesPerWeekday": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    510,
+    510
+   ],
+   "name": "weekend overnight",
+   "probes": [
+    {
+     "covered": false,
+     "minuteOfWeek": 0
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 1
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 539
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 540
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 1019
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 1020
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 1380
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 2160
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 2820
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 3494
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 3495
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 5759
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 5773
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 5774
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 7679
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 7680
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 9119
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 9120
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 9960
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 10020
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 10079
+    }
+   ],
+   "totalMinutes": 1020,
+   "windows": [
+    {
+     "endMinute": 570,
+     "startMinute": 60,
+     "weekdayMask": 96
+    }
+   ]
+  },
+  {
+   "minutesPerWeekday": [
+    0,
+    0,
+    0,
+    1,
+    14,
+    0,
+    0
+   ],
+   "name": "one minute before midnight to one minute after",
+   "probes": [
+    {
+     "covered": false,
+     "minuteOfWeek": 0
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 1
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 539
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 540
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 1019
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 1020
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 1380
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 2160
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 2820
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 3494
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 3495
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 5759
+    },
+    {
+     "covered": true,
+     "minuteOfWeek": 5773
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 5774
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 7679
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 7680
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 9119
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 9120
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 9960
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 10020
+    },
+    {
+     "covered": false,
+     "minuteOfWeek": 10079
+    }
+   ],
+   "totalMinutes": 15,
+   "windows": [
+    {
+     "endMinute": 14,
+     "startMinute": 1439,
+     "weekdayMask": 8
+    }
+   ]
+  }
+ ]
+}

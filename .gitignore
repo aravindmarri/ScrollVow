@@ -1,0 +1,73 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# VS Code: keep shared launch/tasks if you add them, ignore the rest.
+.vscode/*
+!.vscode/launch.json
+!.vscode/tasks.json
+!.vscode/extensions.json
+
+# Flutter/Dart/Pub related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+
+# Symbolication / obfuscation related
+app.*.symbols
+app.*.map.json
+
+# Widget Preview related
+.widget_preview/
+
+# Generated code. It is produced by `tool/bootstrap` and by CI, never edited by
+# hand, so it is not committed. See docs/development-setup.md.
+lib/**/*.g.dart
+ios/Runner/Bridge/ProtectionApi.g.swift
+
+# Optional local-only preview runners (see docs/windows-development.md).
+/windows/
+/linux/
+/macos/
+/web/
+/android/
+
+# Signing material must never be committed.
+*.p12
+*.cer
+*.mobileprovision
+*.provisionprofile
+*.keychain
+*.keychain-db
+AuthKey_*.p8
+ios/Config/Local.xcconfig
+ExportOptions.local.plist
+
+# Swift package build output for ios/Shared
+ios/Shared/.build/
+ios/Shared/Package.resolved
+
+# Local environment
+.env
+.env.*

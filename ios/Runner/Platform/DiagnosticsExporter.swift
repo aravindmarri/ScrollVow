@@ -1,0 +1,113 @@
+import Foundation
+import UIKit
+
+/// Builds the diagnostics report and hands it to the system share sheet.
+///
+/// Nothing is ever sent anywhere by ScrollVow itself: the user chooses what to
+/// do with the file, or cancels. The report is written to be safe to share. It
+/// contains versions, counts and states - not schedule names or times, not
+/// tokens, not PINs and not anything typed into or produced by the AI
+/// features.
+@MainActor
+enum DiagnosticsExporter {
+    static func report(
+        environment: [String: String],
+        authorization: AuthorizationService.Status,
+        context: EnforcementContext?
+    ) -> String {
+        var lines: [String] = ["ScrollVow diagnostics", "====================="]
+
+        for key in environment.keys.sorted() {
+            lines.append("\(key): \(environment[key] ?? "")")
+        }
+        lines.append("authorization: \(authorization.state)")
+
+        guard let context else {
+            lines.append("app group: unavailable")
+            return lines.joined(separator: "\n")
+        }
+
+        lines.append("")
+        lines.append("Policy")
+        switch context.policyStore.load() {
+        case .loaded(let policy, let recovered):
+            let windowCount = policy.schedules.reduce(0) { $0 + $1.windows.count }
+            lines.append("  version: \(policy.version)")
+            lines.append("  activated: \(policy.isActivated)")
+            lines.append("  strict mode: \(policy.strictMode)")
+            lines.append("  change delay (minutes): \(policy.cooldownMinutes)")
+            lines.append("  removal guard: \(policy.denyAppRemoval)")
+            lines.append("  schedules: \(policy.schedules.count) (\(policy.enabledSchedules.count) enabled, \(windowCount) windows)")
+            lines.append("  monitored activities needed: \(ActivityPlanner.plan(for: policy).count)")
+            lines.append("  pending changes: \(policy.pendingChanges.count)")
+            lines.append("  selection: \(policy.selectionCounts.applications) apps, \(policy.selectionCounts.categories) categories, \(policy.selectionCounts.webDomains) sites")
+            lines.append("  recovered from backup: \(recovered)")
+        case .missing:
+            lines.append("  not configured")
+        case .corrupt(let reason):
+            lines.append("  unreadable: \(reason)")
+        }
+
+        lines.append("")
+        lines.append("Runtime")
+        if let runtime = StateFiles.load(RuntimeState.self, from: context.directory.runtimeURL) {
+            lines.append("  active sources: \(runtime.activeKinds.map(\.rawValue).joined(separator: ", "))")
+            lines.append("  last trigger: \(runtime.lastTrigger ?? "none")")
+            lines.append("  conservative hold: \(runtime.conservativeHold)")
+            lines.append("  selection voided: \(runtime.selectionVoided)")
+            lines.append("  issues: \(runtime.lastIssueCodes.joined(separator: ", "))")
+            if let monitoring = runtime.monitoring {
+                lines.append("  monitoring: \(monitoring.registered)/\(monitoring.requested) registered")
+                for failure in monitoring.failures {
+                    lines.append("    failed: \(failure.code)")
+                }
+            } else {
+                lines.append("  monitoring: never registered")
+            }
+        } else {
+            lines.append("  no runtime state yet")
+        }
+
+        if let ledger = StateFiles.load(TimeLedger.self, from: context.directory.ledgerURL) {
+            lines.append("")
+            lines.append("Clock")
+            lines.append("  suspicious: \(ledger.isClockSuspicious)")
+            lines.append("  restarts observed: \(ledger.rebootCount)")
+            lines.append("  time-zone grace active: \(ledger.previousTimeZoneID != nil)")
+        }
+
+        lines.append("")
+        lines.append("Log")
+        let log = context.log.exportText()
+        lines.append(log.isEmpty ? "  (diagnostics logging is off or empty)" : log)
+        return lines.joined(separator: "\n")
+    }
+
+    /// Returns true when the user completed a share action.
+    static func share(_ text: String) async -> Bool {
+        guard let presenter = ActivityPickerPresenter.topViewController() else { return false }
+
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("scrollvow-diagnostics.txt")
+        do {
+            try text.write(to: url, atomically: true, encoding: .utf8)
+        } catch {
+            return false
+        }
+
+        return await withCheckedContinuation { continuation in
+            let controller = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+            controller.popoverPresentationController?.sourceView = presenter.view
+            controller.popoverPresentationController?.sourceRect = CGRect(
+                x: presenter.view.bounds.midX,
+                y: presenter.view.bounds.midY,
+                width: 1,
+                height: 1
+            )
+            controller.completionWithItemsHandler = { _, completed, _, _ in
+                try? FileManager.default.removeItem(at: url)
+                continuation.resume(returning: completed)
+            }
+            presenter.present(controller, animated: true)
+        }
+    }
+}

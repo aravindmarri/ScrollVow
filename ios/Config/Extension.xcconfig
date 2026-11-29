@@ -1,0 +1,9 @@
+// Base configuration for the native extension targets.
+//
+// The extensions contain no Flutter code. Generated.xcconfig is included only
+// so they share the version numbers of the app (FLUTTER_BUILD_NAME and
+// FLUTTER_BUILD_NUMBER); an extension whose version differs from its host app
+// is rejected at upload. The include is optional so the project still opens
+// before `flutter pub get` has produced the file.
+#include? "../Flutter/Generated.xcconfig"
+#include "Identity.xcconfig"

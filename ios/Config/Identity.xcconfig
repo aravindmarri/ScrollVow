@@ -1,0 +1,26 @@
+// Identity shared by the app and all of its extensions.
+//
+// Screen Time entitlements and App Groups are tied to a developer team and to
+// exact bundle identifiers, so every contributor needs their own values. Do
+// not edit this file for that: create ios/Config/Local.xcconfig (it is ignored
+// by git) and override the settings there, for example:
+//
+//   SV_BUNDLE_ID = com.yourname.scrollvow
+//   SV_DEVELOPMENT_TEAM = ABCDE12345
+//
+// See docs/ios-signing.md.
+
+// Bundle identifier of the app. Extensions append a suffix to it.
+SV_BUNDLE_ID = com.scrollvow.app
+
+// App Group shared by the app and its extensions. It must exist in the
+// developer account and be enabled for every target.
+SV_APP_GROUP = group.$(SV_BUNDLE_ID)
+
+// Apple developer team used for automatic signing. Empty means "unsigned",
+// which is what CI builds use.
+SV_DEVELOPMENT_TEAM =
+
+DEVELOPMENT_TEAM = $(SV_DEVELOPMENT_TEAM)
+
+#include? "Local.xcconfig"

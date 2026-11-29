@@ -1,0 +1,132 @@
+# Known limitations
+
+Three kinds of limit are listed here, and they should not be confused:
+
+- **Platform limits** — what iOS does not allow any third-party app to do. These will not change unless Apple changes iOS.
+- **Design limits** — choices ScrollVow made, usually to stay on the safe side.
+- **Unverified behaviour** — things the code assumes about iOS that nobody has yet watched happen on a device.
+
+The same limits are shown to users inside the app (Settings → What ScrollVow cannot do).
+
+## Project status
+
+At the time of writing the app has not been compiled, tested or run on a device ([DEVELOPMENT_STATUS.md](../DEVELOPMENT_STATUS.md)). Every statement about behaviour in this document is therefore a statement of design or of Apple's documentation, not of observation.
+
+## Platform limits
+
+### The owner can always remove the blocking
+
+ScrollVow uses *individual* Screen Time authorization: the person holding the phone authorises the app for themselves. iOS lets that person
+
+- switch off the app's Screen Time access in the Settings app at any time, which lifts every shield immediately, and
+- delete the app, which removes its shields.
+
+No public API lets an individually authorised app prevent either. ScrollVow does not claim to be impossible to bypass. A barrier the owner cannot remove alone requires a second person to set a Screen Time passcode on the device.
+
+### After access is revoked, the selection is gone
+
+Apple voids the tokens the picker handed out when access is revoked. Granting access again does not bring them back; the user must choose their apps again. ScrollVow detects the revocation, reports "not protected", and asks for a new selection.
+
+### Blocking is all-or-nothing per app or domain
+
+- An app is shielded or it is not. iOS cannot block one feature inside an app — Shorts, Reels, a feed — while leaving the rest usable.
+- A website is shielded by domain. Other domains serving the same content are not covered.
+- Shielded domains apply in Safari and in apps that use the system web view. Browsers and in-app browsers that do not are outside ScrollVow's reach unless the app itself is selected.
+
+### ScrollVow cannot see what you chose, or what you do
+
+- The picker returns opaque tokens. The app cannot read the names of the selected apps, categories or sites; it knows only how many there are. The names and icons on the shield are drawn by iOS.
+- The app receives no usage data. It cannot know how long any app was used, how often it was opened, or whether a block "worked". Its statistics are limited to what it does know: when its own shields were up and when its shield button was pressed. It never estimates "time saved".
+- Real Screen Time figures can be shown in the Insights tab by Apple's report extension. iOS draws that panel; ScrollVow cannot read its contents.
+
+### Quantities
+
+| Limit | Value | Source |
+| --- | --- | --- |
+| Apps that can be shielded at once | 50 | Apple documentation (ManagedSettings) |
+| Categories that can be shielded at once | 50 | Apple documentation |
+| Web domains that can be shielded at once | 50 | Apple documentation |
+| Activities that can be monitored at once | 20 | Apple documentation (DeviceActivity) |
+| Shortest interval that can be monitored | 15 minutes | Apple documentation |
+
+ScrollVow refuses a selection or a schedule that would exceed these, with an explanation, instead of applying part of it. Choosing whole categories keeps you well inside the limits. The 20-activity limit is on *distinct start-and-end pairs*, not on schedules: five schedules that all run 09:00–17:00 on different days need one activity.
+
+### Timing
+
+- iOS delivers the start and end of a monitored interval when the device is next used, not at the exact second. A shield can appear or lift slightly late. In practice the phone must be in use for someone to open a blocked app, which is when the callback is due.
+- Schedules follow the device's clock and time zone. See "The clock" below.
+
+### The shield is Apple's
+
+- The shield's layout is fixed by iOS. An app supplies an icon, a title, a subtitle, colours and up to two buttons. ScrollVow supplies one button.
+- The shield button can close the app or defer. It cannot navigate into ScrollVow.
+
+### Authorization details
+
+- iOS authenticates the user (passcode, Face ID or Touch ID) when access is granted, and may need a network connection the first time. Both are done by iOS.
+- Authorization can fail because Screen Time is restricted on the device, because another app or a family organiser already manages it, or because the Apple Account cannot authorise itself. ScrollVow reports each case in words.
+
+### Apple Intelligence
+
+Requires iOS 26 or later, supported hardware, Apple Intelligence switched on, the model downloaded and a supported language. Entirely optional. See [apple-intelligence.md](apple-intelligence.md).
+
+### Distribution
+
+Apple offers the Family Controls capability to paid Apple Developer Program members only, and requires a separate approval — for the app and for each extension — before the app can be distributed. See [family-controls-entitlement.md](family-controls-entitlement.md).
+
+## Design limits
+
+### Delayed changes apply when the app is next opened
+
+A change that reduces protection waits for the delay, and is then applied **the next time ScrollVow is opened** (a local notification says when it is ready, if notifications are allowed). The background extension never edits the policy. The consequence is that protection can last longer than the nominal delay; it can never be shorter.
+
+### The clock
+
+- The delay on a pending change counts time the phone is **switched on**. It is measured with a monotonic clock, and powered-off time is not credited.
+- If the device clock jumps relative to the monotonic clock, shields are held for up to 24 hours at both the old and the new reading.
+- After a time-zone change, windows are honoured in both zones for 24 hours. Travellers are over-protected for a day, on purpose.
+- **Known gap:** after a restart the monotonic reference is lost. A clock moved forward across a restart cannot be told apart from the phone having been off for that long. Pending changes still need their uptime, but which windows are active follows the device clock.
+- iOS's own interval callbacks follow the device clock. If neither the app nor its extension runs after a clock change, ScrollVow has no opportunity to react.
+
+### Selection changes are judged conservatively
+
+Removing any token counts as a reduction, even when the same edit adds a category that contains it. Tokens of different types cannot be compared.
+
+### Conservative daylight-saving behaviour
+
+Windows are defined in local wall-clock time and evaluated against what the clock shows. On the night clocks go forward, a window that begins in the skipped hour begins as soon as the clock shows a time inside it (a window lying entirely inside the skipped hour does not occur that night), and end times keep their wall-clock meaning. On the night clocks go back, the repeated hour is covered both times.
+
+### No backup, no sync
+
+App data is excluded from iCloud and computer backups, and nothing is synchronised between devices. Reinstalling or moving to a new phone means setting up again. The partner PIN is deliberately not restored either.
+
+### The partner PIN is a speed bump
+
+Four to eight digits, rate limited, stored as a slow salted derivation in the Keychain. It prevents a reduction from being requested without the partner. It is not encryption of anything and does not protect against someone with forensic access to the device.
+
+### English only
+
+The interface and the shield text are in English.
+
+### iPhone only
+
+There is no iPad layout and no Mac build.
+
+## Unverified behaviour
+
+Each of these is an assumption that an acceptance test is meant to settle.
+
+| Assumption | If it is wrong | Test |
+| --- | --- | --- |
+| Shields held in named ManagedSettings stores persist across force-quit and restart | Protection would lapse until the app is opened | 3, 5 |
+| The monitor extension is woken at boundaries while the app is not running, including when the phone is locked | Shields would start or end late | 1, 2, 3 |
+| A daily repeating interval whose end is earlier than its start is accepted as overnight | Overnight windows would need to be split at midnight in the planner | 13 |
+| Starting an activity mid-interval delivers `intervalDidStart` at once | A schedule created during its own window would not start until the app reconciles (which it does immediately anyway) | 1 |
+| `AuthorizationCenter` reports the persisted status on relaunch without prompting | The app might briefly show "authorization required", or prompt | 15, 16 |
+| `denyAppRemoval` is honoured under individual authorization | The optional removal guard does nothing. The app already says it may not | 6 |
+| The shield configuration extension can read the App Group quickly enough to show custom copy | iOS's default shield text would appear | 1 |
+| A build without the entitlement fails authorization with the error the app recognises | The app would show a generic "unavailable" message instead of the specific one | — |
+| FoundationModels behaves as documented, and is weak-linked on older systems | AI features would fail, or the app would not launch on iOS 17–18. CI checks the linking | 17, 18 |
+| Web-domain shields apply in the browsers people actually use | Website protection would be narrower than described | 19 |
+
+When a test settles one of these, move it out of this table: into "Platform limits" if it is a real limit, or delete it if the assumption held.

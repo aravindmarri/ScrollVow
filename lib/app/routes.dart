@@ -1,0 +1,15 @@
+/// Route paths, kept apart from the router so screens can link to each other
+/// without importing the router (and each other) in a circle.
+abstract final class Routes {
+  static const String loading = '/';
+  static const String onboarding = '/onboarding';
+  static const String home = '/home';
+  static const String schedule = '/schedule';
+  static const String scheduleEdit = '/schedule/edit';
+  static const String insights = '/insights';
+  static const String assistant = '/insights/assistant';
+  static const String settings = '/settings';
+  static const String limitations = '/settings/limitations';
+  static const String privacy = '/settings/privacy';
+  static const String recovery = '/settings/recovery';
+}

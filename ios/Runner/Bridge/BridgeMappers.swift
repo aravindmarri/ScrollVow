@@ -1,0 +1,410 @@
+import Foundation
+
+// Conversions between the engine's own types and the Pigeon DTOs declared in
+// pigeons/protection_api.dart (generated into ProtectionApi.g.swift).
+//
+// Nothing in this file can carry an application token: the DTOs only have
+// fields for counts.
+
+func epochMilliseconds(_ date: Date) -> Int64 {
+    Int64((date.timeIntervalSince1970 * 1000).rounded())
+}
+
+// MARK: - Schedules
+
+extension ScheduleKind {
+    var dto: ScheduleKindDto {
+        switch self {
+        case .office: return .office
+        case .sleep: return .sleep
+        case .study: return .study
+        case .gym: return .gym
+        case .custom: return .custom
+        }
+    }
+
+    init(dto: ScheduleKindDto) {
+        switch dto {
+        case .office: self = .office
+        case .sleep: self = .sleep
+        case .study: self = .study
+        case .gym: self = .gym
+        case .custom: self = .custom
+        }
+    }
+}
+
+extension FocusSchedule {
+    var dto: ScheduleDto {
+        ScheduleDto(
+            id: id,
+            name: name,
+            kind: kind.dto,
+            isEnabled: isEnabled,
+            windows: windows.map { window in
+                ScheduleWindowDto(
+                    weekdayMask: Int64(window.weekdayMask),
+                    startMinute: Int64(window.startMinute),
+                    endMinute: Int64(window.endMinute)
+                )
+            }
+        )
+    }
+
+    init(dto: ScheduleDto) {
+        self.init(
+            id: dto.id,
+            name: dto.name,
+            kind: ScheduleKind(dto: dto.kind),
+            isEnabled: dto.isEnabled,
+            windows: dto.windows.map { window in
+                ScheduleWindow(
+                    weekdayMask: Int(clamping: window.weekdayMask),
+                    startMinute: Int(clamping: window.startMinute),
+                    endMinute: Int(clamping: window.endMinute)
+                )
+            }
+        )
+    }
+}
+
+// MARK: - Policy
+
+extension ReductionReason {
+    var dto: ReductionReasonDto {
+        switch self {
+        case .coverageReduced: return .coverageReduced
+        case .strictModeDisabled: return .strictModeDisabled
+        case .cooldownShortened: return .cooldownShortened
+        case .removalGuardDisabled: return .removalGuardDisabled
+        case .selectionReduced: return .selectionReduced
+        case .accountabilityPinRemoved: return .accountabilityPinRemoved
+        }
+    }
+}
+
+extension PolicyOperation {
+    var kindDto: PolicyOperationKindDto {
+        switch kind {
+        case .upsertSchedule: return .upsertSchedule
+        case .deleteSchedule: return .deleteSchedule
+        case .setStrictMode: return .setStrictMode
+        case .setCooldownMinutes: return .setCooldownMinutes
+        case .setDenyAppRemoval: return .setDenyAppRemoval
+        case .replaceSelection: return .commitSelectionDraft
+        case .removeAccountabilityPin: return isPinRecovery ? .resetAccountabilityPin : .removeAccountabilityPin
+        }
+    }
+
+    /// `nil` for `commitSelectionDraft`, which is handled by the selection flow
+    /// rather than as a plain operation.
+    init?(request: PolicyChangeRequestDto) {
+        switch request.kind {
+        case .upsertSchedule:
+            guard let schedule = request.schedule else { return nil }
+            self = .upsertSchedule(FocusSchedule(dto: schedule))
+        case .deleteSchedule:
+            guard let identifier = request.scheduleId else { return nil }
+            self = .deleteSchedule(id: identifier)
+        case .setStrictMode:
+            guard let enabled = request.boolValue else { return nil }
+            self = .setStrictMode(enabled)
+        case .setCooldownMinutes:
+            guard let minutes = request.intValue else { return nil }
+            self = .setCooldownMinutes(Int(clamping: minutes))
+        case .setDenyAppRemoval:
+            guard let enabled = request.boolValue else { return nil }
+            self = .setDenyAppRemoval(enabled)
+        case .commitSelectionDraft:
+            return nil
+        case .removeAccountabilityPin:
+            self = .removeAccountabilityPin(recovery: false)
+        case .resetAccountabilityPin:
+            self = .removeAccountabilityPin(recovery: true)
+        }
+    }
+}
+
+extension PolicyView {
+    func pendingDto(_ change: PendingChange) -> PendingChangeDto {
+        let credited = credits[change.id] ?? 0
+        return PendingChangeDto(
+            id: change.id,
+            kind: change.operation.kindDto,
+            targetKey: change.targetKey,
+            summary: change.summary,
+            createdAtMs: epochMilliseconds(change.createdAt),
+            effectiveAtMs: epochMilliseconds(change.effectiveAt),
+            requiredSeconds: Int64(change.requiredElapsedSeconds.rounded()),
+            creditedSeconds: Int64(credited.rounded()),
+            reasons: change.reasons.map(\.dto),
+            isReady: StrictModeEngine.isDue(change, now: now, creditedSeconds: credited)
+        )
+    }
+
+    var pendingDtos: [PendingChangeDto] {
+        policy.pendingChanges
+            .sorted { $0.effectiveAt < $1.effectiveAt }
+            .map(pendingDto)
+    }
+
+    var dto: PolicySnapshotDto {
+        PolicySnapshotDto(
+            version: Int64(policy.version),
+            isActivated: policy.isActivated,
+            strictMode: policy.strictMode,
+            cooldownMinutes: Int64(policy.cooldownMinutes),
+            denyAppRemoval: policy.denyAppRemoval,
+            schedules: policy.schedules.map(\.dto),
+            pendingChanges: pendingDtos,
+            applicationCount: Int64(policy.selectionCounts.applications),
+            categoryCount: Int64(policy.selectionCounts.categories),
+            webDomainCount: Int64(policy.selectionCounts.webDomains),
+            isReadable: isReadable,
+            activatedAtMs: policy.activatedAt.map(epochMilliseconds),
+            loadIssue: loadIssue
+        )
+    }
+}
+
+extension MonitoringReport {
+    var dto: MonitoringReportDto {
+        MonitoringReportDto(
+            requested: Int64(requested),
+            registered: Int64(registered),
+            failures: failures.map {
+                MonitoringFailureDto(activityName: $0.activityName, code: $0.code, message: $0.message)
+            },
+            atMs: epochMilliseconds(at)
+        )
+    }
+}
+
+extension ChangeResult {
+    var dto: PolicyChangeResultDto {
+        var outcomeDto = PolicyChangeOutcomeDto.applied
+        var message: String?
+        var errorCode: String?
+        var effectiveAt: Int64?
+        var lockout: Int64?
+
+        switch outcome {
+        case .applied:
+            outcomeDto = .applied
+        case .scheduled(let change):
+            outcomeDto = .scheduled
+            effectiveAt = epochMilliseconds(change.effectiveAt)
+            message = change.summary
+        case .rejected(let code, let text):
+            outcomeDto = .rejected
+            errorCode = code
+            message = text
+        case .pinRequired:
+            outcomeDto = .pinRequired
+            message = "The accountability PIN is needed for this change."
+        case .pinInvalid(let attemptsBeforeLockout):
+            outcomeDto = .pinInvalid
+            message = attemptsBeforeLockout > 0
+                ? "That PIN is not correct. \(attemptsBeforeLockout) more tries before a lockout."
+                : "That PIN is not correct."
+        case .pinLockedOut(let seconds):
+            outcomeDto = .pinLockedOut
+            lockout = Int64(seconds.rounded(.up))
+            message = "Too many incorrect attempts. Try again later."
+        case .unauthorized(let text):
+            outcomeDto = .unauthorized
+            message = text
+        }
+
+        return PolicyChangeResultDto(
+            outcome: outcomeDto,
+            reasons: (assessment?.reasons ?? []).map(\.dto),
+            removedMinutesPerWeek: Int64(assessment?.removedMinutesPerWeek ?? 0),
+            policy: policy.dto,
+            message: message,
+            errorCode: errorCode,
+            effectiveAtMs: effectiveAt,
+            lockoutSeconds: lockout,
+            monitoring: monitoring?.dto
+        )
+    }
+}
+
+// MARK: - Status
+
+extension AuthorizationService.Status {
+    var dto: AuthorizationStatusDto {
+        let stateDto: AuthorizationStateDto
+        switch state {
+        case .notDetermined: stateDto = .notDetermined
+        case .approved: stateDto = .approved
+        case .denied: stateDto = .denied
+        case .revoked: stateDto = .revoked
+        case .restricted: stateDto = .restricted
+        case .unavailable: stateDto = .unavailable
+        case .missingEntitlement: stateDto = .missingEntitlement
+        case .unsupportedEnvironment: stateDto = .unsupportedEnvironment
+        }
+        return AuthorizationStatusDto(state: stateDto, canRequest: canRequest, detail: detail)
+    }
+}
+
+extension EngineStatus {
+    var dto: ProtectionStatusDto {
+        let stateDto: ProtectionStateDto
+        switch state {
+        case .active: stateDto = .active
+        case .scheduled: stateDto = .scheduled
+        case .inactive: stateDto = .inactive
+        case .authorizationRequired: stateDto = .authorizationRequired
+        case .degraded: stateDto = .degraded
+        case .configurationError: stateDto = .configurationError
+        }
+        return ProtectionStatusDto(
+            state: stateDto,
+            activeKinds: activeKinds.map(\.dto),
+            activeScheduleNames: activeScheduleNames,
+            isContinuous: isContinuous,
+            issues: issues,
+            conservativeHold: conservativeHold,
+            shieldsVerified: shieldsVerified,
+            policyVersion: Int64(policyVersion),
+            strictMode: strictMode,
+            applicationCount: Int64(selection.applications),
+            categoryCount: Int64(selection.categories),
+            webDomainCount: Int64(selection.webDomains),
+            pendingChangeCount: Int64(pendingChangeCount),
+            evaluatedAtMs: epochMilliseconds(evaluatedAt),
+            releaseAtMs: releaseAt.map(epochMilliseconds),
+            nextStartAtMs: nextStartAt.map(epochMilliseconds),
+            nextScheduleName: nextScheduleName,
+            nextKind: nextKind?.dto
+        )
+    }
+}
+
+extension SelectionSummary {
+    var dto: SelectionSummaryDto {
+        let outcomeDto: SelectionOutcomeDto
+        switch outcome {
+        case .unchanged: outcomeDto = .unchanged
+        case .applied: outcomeDto = .applied
+        case .reductionScheduled: outcomeDto = .reductionScheduled
+        case .pinRequired: outcomeDto = .pinRequired
+        case .cancelled: outcomeDto = .cancelled
+        case .limitExceeded: outcomeDto = .limitExceeded
+        case .unauthorized: outcomeDto = .unauthorized
+        case .failed: outcomeDto = .failed
+        }
+        return SelectionSummaryDto(
+            applicationCount: Int64(counts.applications),
+            categoryCount: Int64(counts.categories),
+            webDomainCount: Int64(counts.webDomains),
+            hasPendingReduction: hasPendingReduction,
+            hasDraft: hasDraft,
+            voidedByRevocation: voidedByRevocation,
+            outcome: outcomeDto,
+            pendingEffectiveAtMs: pendingEffectiveAt.map(epochMilliseconds),
+            message: message
+        )
+    }
+}
+
+// MARK: - History, AI, diagnostics
+
+extension ProtectionEvent {
+    var dto: ProtectionEventDto {
+        let typeDto: ProtectionEventTypeDto
+        switch type {
+        case .sessionStarted: typeDto = .sessionStarted
+        case .sessionEnded: typeDto = .sessionEnded
+        case .shieldDismissed: typeDto = .shieldDismissed
+        case .authorizationLost: typeDto = .authorizationLost
+        case .authorizationRestored: typeDto = .authorizationRestored
+        case .policyChanged: typeDto = .policyChanged
+        case .pendingApplied: typeDto = .pendingApplied
+        case .clockSuspicious: typeDto = .clockSuspicious
+        case .configurationError: typeDto = .configurationError
+        case .monitoringFailed: typeDto = .monitoringFailed
+        }
+        return ProtectionEventDto(id: id, atMs: epochMilliseconds(at), eventType: typeDto, kind: kind?.dto, detail: detail)
+    }
+}
+
+extension AIAvailability {
+    var dto: AIAvailabilityDto {
+        let stateDto: AIAvailabilityStateDto
+        switch self {
+        case .available: stateDto = .available
+        case .disabledByUser: stateDto = .disabledByUser
+        case .unsupportedOS: stateDto = .unsupportedOS
+        case .deviceNotEligible: stateDto = .deviceNotEligible
+        case .appleIntelligenceNotEnabled: stateDto = .appleIntelligenceNotEnabled
+        case .modelNotReady: stateDto = .modelNotReady
+        case .unsupportedLocale: stateDto = .unsupportedLocale
+        case .unavailable: stateDto = .unavailable
+        }
+        return AIAvailabilityDto(state: stateDto, detail: detail)
+    }
+}
+
+extension DiagnosticLevel {
+    init(dto: DiagnosticLevelDto) {
+        switch dto {
+        case .debug: self = .debug
+        case .info: self = .info
+        case .notice: self = .notice
+        case .warning: self = .warning
+        case .error: self = .error
+        }
+    }
+}
+
+extension PinVerification {
+    var dto: PinOperationResultDto {
+        switch self {
+        case .success:
+            return PinOperationResultDto(result: .success, lockoutSeconds: 0, attemptsBeforeLockout: 0, message: nil)
+        case .incorrect(let attemptsBeforeLockout):
+            return PinOperationResultDto(
+                result: .incorrect,
+                lockoutSeconds: 0,
+                attemptsBeforeLockout: Int64(attemptsBeforeLockout),
+                message: "That PIN is not correct."
+            )
+        case .lockedOut(let seconds):
+            return PinOperationResultDto(
+                result: .lockedOut,
+                lockoutSeconds: Int64(seconds.rounded(.up)),
+                attemptsBeforeLockout: 0,
+                message: "Too many incorrect attempts. Try again later."
+            )
+        case .notSet:
+            return PinOperationResultDto(result: .notSet, lockoutSeconds: 0, attemptsBeforeLockout: 0, message: "No PIN has been set.")
+        case .storageFailure:
+            return PinOperationResultDto(result: .failed, lockoutSeconds: 0, attemptsBeforeLockout: 0, message: "The PIN could not be checked.")
+        }
+    }
+}
+
+extension PinSetResult {
+    var dto: PinOperationResultDto {
+        switch self {
+        case .success:
+            return PinOperationResultDto(result: .success, lockoutSeconds: 0, attemptsBeforeLockout: 0, message: nil)
+        case .invalidFormat(let error):
+            return PinOperationResultDto(result: .invalidFormat, lockoutSeconds: 0, attemptsBeforeLockout: 0, message: error.message)
+        case .currentPinRequired:
+            return PinOperationResultDto(
+                result: .currentPinRequired,
+                lockoutSeconds: 0,
+                attemptsBeforeLockout: 0,
+                message: "Enter the current PIN to change it."
+            )
+        case .currentPinRejected(let verification):
+            return verification.dto
+        case .storageFailure:
+            return PinOperationResultDto(result: .failed, lockoutSeconds: 0, attemptsBeforeLockout: 0, message: "The PIN could not be saved.")
+        }
+    }
+}

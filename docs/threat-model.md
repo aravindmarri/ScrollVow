@@ -1,0 +1,94 @@
+# Strict-mode threat model
+
+ScrollVow's adversary is unusual: it is the person who installed it, a few hours later, when they would rather be scrolling. This document sets out what the app does to hold the line against that person, and — just as important — where iOS does not let it.
+
+> This describes the design as written. None of it has been confirmed on a device. See [DEVELOPMENT_STATUS.md](../DEVELOPMENT_STATUS.md).
+
+## What ScrollVow promises
+
+During a protected window, the apps and sites you selected are shielded by iOS, and **the app offers no quick way to undo that**. Any change that would reduce protection has to wait out a delay you chose in advance.
+
+It does **not** promise that blocking cannot be bypassed. On a personal iPhone, with individual Screen Time authorization, the owner can always remove it. The aim is friction and a cooling-off period, not a lock.
+
+## Who and what is in scope
+
+| Actor | Capability | In scope |
+| --- | --- | --- |
+| The user, in the moment | Full control of the phone, knows the device passcode, can use any screen of the app and of iOS Settings | Yes — this is the main case |
+| An accountability partner | Holds the partner PIN; does not have the phone | Trusted |
+| Someone else with the unlocked phone | Could try to weaken or misuse the app | Partly: the PIN and the delays apply to them too |
+| An attacker with file-system access (jailbreak, forensic tools) | Can read and write app data | No. On a compromised device nothing an app does can be trusted |
+| Network attackers | — | Not applicable: the app does not use the network |
+
+## How each attempt is handled
+
+### Inside the app
+
+| Attempt | What happens | Residual risk |
+| --- | --- | --- |
+| Look for an "ignore", "snooze" or "unlock" control | There is none. The shield has one button, "Go Back", which closes the blocked app | — |
+| Delete or disable a schedule | Classified as a reduction; with strict mode on it becomes a pending change that applies after the delay | Strict mode can be switched off *in advance* — but that is itself a delayed change |
+| Shorten a window, remove a weekday | Compared minute by minute across the week; any covered minute lost makes it a reduction | — |
+| Remove an app from the blocked list | Any dropped token is a reduction. Additions made in the same edit apply at once; the removals wait | Swapping an app for its whole category also waits, although it blocks more: tokens cannot be compared across types |
+| Turn off strict mode, shorten the delay, turn off the removal guard | All reductions; all wait for the *current* delay | — |
+| Request the same reduction repeatedly | One pending change per target; a new request replaces the old one and the wait starts again | — |
+| Use the AI assistant to change something | It has no tools and no reference to the engine. A schedule it proposes goes through the same rules as a manual edit | — |
+| Call the bridge directly from Dart | The bridge has no call that clears shields or overwrites the policy; a test fails if one is added | A modified build can do anything. The protection is against impulse, not against recompiling the app |
+| Guess the partner PIN | PBKDF2 with 600,000 iterations; lockouts from the third wrong attempt, up to four hours, counted in monotonic time | A four-digit PIN has 10,000 values. The failure count resets only on a correct entry, so after the first few guesses each further one costs four hours; exhausting four digits would take years. A longer PIN (up to eight digits) is still better |
+| Claim the PIN is forgotten | Recovery never asks for the PIN; it waits at least 72 hours instead, and can be cancelled | Someone who can wait three days can remove the PIN |
+| Enter the right PIN to skip the wait | The PIN only allows a reduction to be *requested*. The delay still applies | — |
+
+### Through the clock
+
+| Attempt | What happens | Residual risk |
+| --- | --- | --- |
+| Move the clock forward so a delay looks finished | A pending change is due only when the wall clock has reached its time **and** enough monotonic time has been credited. Monotonic time cannot be set | — |
+| Move the clock so "now" falls outside the window | The reconciler notices the wall clock disagreeing with monotonic time by more than two minutes. For the next 24 hours of monotonic time it evaluates the schedule at both times and keeps shields up if either is inside a window | iOS's own DeviceActivity scheduling follows the device clock. If the app and its extension are never run after the change, ScrollVow gets no chance to notice. See below |
+| Change the time zone | For 24 hours after a zone change, windows are honoured in both the old and the new zone | Real travellers get up to a day of protection at both sets of hours. That is the intended trade |
+| Restart the phone to reset the monotonic clock | After a restart only time since boot is credited to pending changes, so a restart lengthens a delay | **A clock moved forward across a restart cannot be told apart from the phone having been switched off for that long.** The wall-clock half of the due check can be satisfied this way; the monotonic half still has to be earned with real uptime |
+| Switch the phone off to wait out a delay | Powered-off time is not credited | The delay counts time the phone is on. A phone that is mostly off waits longer than the nominal delay |
+
+### Around the app
+
+| Attempt | What happens | Residual risk |
+| --- | --- | --- |
+| Force-quit ScrollVow | Nothing changes. iOS holds the shields and delivers boundaries to the extension | — |
+| Restart the phone during a window | ManagedSettings stores persist; DeviceActivity monitoring persists | Unverified on a device |
+| Use the app in a browser instead | Works unless the site's domain was also selected. Onboarding asks for websites as well as apps and explains the limits | Mirror domains and in-app browsers that do not use the system web view are not covered |
+| **Turn off ScrollVow's Screen Time access in Settings** | Every shield lifts immediately. iOS does not allow an individually authorized app to prevent this. ScrollVow notices the next time it runs, records it, and shows the state as unprotected | **Not preventable by the app** |
+| **Delete ScrollVow** | Its shields are removed with it. An optional setting asks iOS to refuse app deletion during protected hours | Unverified under individual authorization; iOS may ignore it. Even if honoured, revoking access in Settings removes it |
+| Restore the phone, or use another device | Outside any app's reach | Not preventable |
+
+## The second-person setup
+
+The strongest configuration ScrollVow can be part of uses a feature of iOS, not of the app: **someone you trust sets a Screen Time passcode on your phone and does not tell you.** With that in place iOS asks for the passcode before Screen Time settings can be changed. Combined with the partner PIN (held by the same person) and the removal guard, the remaining exits require their help. ScrollVow recommends this in the app; it cannot set it up for you, and it cannot verify that it is in place.
+
+## Failure behaviour
+
+When something is wrong, the question is which way to fail.
+
+| Situation | Behaviour |
+| --- | --- |
+| The policy file is unreadable while shields are up | **Fail closed**: nothing is cleared. The app reports a configuration error and offers recovery |
+| The policy file is unreadable and the backup is good | The backup is used and the fact is reported |
+| The clock looks tampered with | Shields are held for whichever reading says a window is active |
+| A pending change can no longer be applied (its schedule was deleted) | It is dropped, not forced |
+| Saving after applying a due change fails | The change is found due again next time; its side effects are idempotent |
+| Screen Time access is not approved | No store is touched, no session is recorded, and the dashboard never says "protected" |
+| Monitoring could not be registered | Reported as degraded, with the reason |
+
+## Safety limits the design accepts
+
+Some resistance is deliberately *not* built, because a self-control tool must not become a trap:
+
+- Emergency calls and the Phone app are never affected; the app shields only what the user picked and warns against picking anything needed in an emergency.
+- The owner's route out through iOS Settings is documented in the app itself ([recovery.md](recovery.md)).
+- A forgotten PIN can always be recovered by waiting.
+- Cancelling a pending reduction is always allowed and needs no PIN.
+- The maximum delay is seven days.
+
+## What would change this analysis
+
+- Evidence from a device that any "unverified" entry behaves differently.
+- A change in how iOS treats individual authorization, `denyAppRemoval`, or DeviceActivity callbacks.
+- Any new bridge method, any new writer of the policy file, any new consumer of the PIN. Each of those needs this document updated in the same pull request.

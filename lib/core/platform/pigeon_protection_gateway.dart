@@ -1,0 +1,396 @@
+import 'package:flutter/services.dart';
+
+import '../../features/schedules/domain/schedule_models.dart';
+import 'generated/protection_api.g.dart' as pg;
+import 'protection_gateway.dart';
+import 'protection_models.dart';
+
+/// The real gateway: Pigeon calls into the Swift `ProtectionBridge`.
+///
+/// This is the only file that touches the generated DTOs. Platform exceptions
+/// are converted to [BridgeFailure] so callers have one error type to handle.
+class PigeonProtectionGateway implements ProtectionGateway {
+  PigeonProtectionGateway({pg.ProtectionHostApi? api}) : _api = api ?? pg.ProtectionHostApi();
+
+  final pg.ProtectionHostApi _api;
+
+  @override
+  bool get enforcesProtection => true;
+
+  Future<T> _call<T>(Future<T> Function() body) async {
+    try {
+      return await body();
+    } on PlatformException catch (error) {
+      throw BridgeFailure(error.code, error.message ?? 'The native engine reported an error.');
+    } on MissingPluginException {
+      throw const BridgeFailure('bridge_unavailable', 'The native engine is not available.');
+    }
+  }
+
+  // --- Authorization ------------------------------------------------------
+  @override
+  Future<AuthorizationStatus> requestAuthorization() =>
+      _call(() async => _authorization(await _api.requestAuthorization()));
+
+  @override
+  Future<AuthorizationStatus> getAuthorizationStatus() =>
+      _call(() async => _authorization(await _api.getAuthorizationStatus()));
+
+  // --- Selection ----------------------------------------------------------
+  @override
+  Future<SelectionSummary> presentActivityPicker() =>
+      _call(() async => _selection(await _api.presentActivityPicker()));
+
+  @override
+  Future<SelectionSummary> getSelectionSummary() =>
+      _call(() async => _selection(await _api.getSelectionSummary()));
+
+  // --- Policy -------------------------------------------------------------
+  @override
+  Future<PolicySnapshot> getPolicy() => _call(() async => _policy(await _api.getPolicy()));
+
+  @override
+  Future<PolicyChangeResult> activateProtection(ActivationRequest request) => _call(() async {
+    final result = await _api.activateProtection(
+      pg.ActivationRequestDto(
+        schedules: request.schedules.map(_scheduleDto).toList(),
+        strictMode: request.strictMode,
+        cooldownMinutes: request.cooldownMinutes,
+        denyAppRemoval: request.denyAppRemoval,
+      ),
+    );
+    return _changeResult(result);
+  });
+
+  @override
+  Future<MonitoringReport> registerSchedules() =>
+      _call(() async => _monitoring(await _api.registerSchedules()));
+
+  @override
+  Future<ProtectionStatus> reconcileProtection() =>
+      _call(() async => _status(await _api.reconcileProtection()));
+
+  @override
+  Future<ProtectionStatus> getProtectionStatus() =>
+      _call(() async => _status(await _api.getProtectionStatus()));
+
+  @override
+  Future<List<PendingChange>> getPendingChanges() =>
+      _call(() async => (await _api.getPendingChanges()).map(_pending).toList());
+
+  @override
+  Future<PolicyChangePreview> previewPolicyChange(PolicyChangeRequest request) => _call(() async {
+    final preview = await _api.previewPolicyChange(_requestDto(request));
+    return PolicyChangePreview(
+      isValid: preview.isValid,
+      isReduction: preview.isReduction,
+      willBeDelayed: preview.willBeDelayed,
+      requiresPin: preview.requiresPin,
+      delaySeconds: preview.delaySeconds,
+      reasons: preview.reasons.map(_reason).toList(),
+      removedMinutesPerWeek: preview.removedMinutesPerWeek,
+      errorCode: preview.errorCode,
+      message: preview.message,
+    );
+  });
+
+  @override
+  Future<PolicyChangeResult> requestPolicyChange(PolicyChangeRequest request) =>
+      _call(() async => _changeResult(await _api.requestPolicyChange(_requestDto(request))));
+
+  @override
+  Future<PolicySnapshot> cancelPendingChange(String changeId) =>
+      _call(() async => _policy(await _api.cancelPendingChange(changeId)));
+
+  // --- Accountability -----------------------------------------------------
+  @override
+  Future<AccountabilityStatus> getAccountabilityStatus() => _call(() async {
+    final status = await _api.getAccountabilityStatus();
+    return AccountabilityStatus(
+      isPinSet: status.isPinSet,
+      failedAttempts: status.failedAttempts,
+      lockoutSeconds: status.lockoutSeconds,
+      resetPending: status.resetPending,
+      resetEffectiveAt: _date(status.resetEffectiveAtMs),
+    );
+  });
+
+  @override
+  Future<PinOperationResult> setAccountabilityPin(String newPin, {String? currentPin}) =>
+      _call(() async => _pinResult(await _api.setAccountabilityPin(newPin, currentPin)));
+
+  @override
+  Future<PinOperationResult> verifyAccountabilityPin(String pin) =>
+      _call(() async => _pinResult(await _api.verifyAccountabilityPin(pin)));
+
+  // --- History ------------------------------------------------------------
+  @override
+  Future<List<ProtectionEvent>> getProtectionEvents() => _call(() async {
+    final events = await _api.getProtectionEvents();
+    return [
+      for (final event in events)
+        ProtectionEvent(
+          id: event.id,
+          at: DateTime.fromMillisecondsSinceEpoch(event.atMs),
+          type: ProtectionEventType.values[event.eventType.index],
+          kind: event.kind == null ? null : ScheduleKind.values[event.kind!.index],
+          detail: event.detail,
+        ),
+    ];
+  });
+
+  @override
+  Future<void> acknowledgeProtectionEvents(List<String> eventIds) =>
+      _call(() => _api.acknowledgeProtectionEvents(eventIds));
+
+  // --- On-device AI -------------------------------------------------------
+  @override
+  Future<AIAvailability> getAIAvailability() => _call(() async {
+    final availability = await _api.getAIAvailability();
+    return AIAvailability(
+      state: AIAvailabilityState.values[availability.state.index],
+      detail: availability.detail,
+    );
+  });
+
+  @override
+  Future<void> setAIEnabled({required bool enabled}) => _call(() => _api.setAIEnabled(enabled));
+
+  @override
+  Future<RoutineSuggestion> generateRoutineSuggestion(String routineText) => _call(() async {
+    final suggestion = await _api.generateRoutineSuggestion(routineText);
+    return RoutineSuggestion(
+      success: suggestion.success,
+      schedules: suggestion.schedules.map(_schedule).toList(),
+      notes: suggestion.notes,
+      errorCode: suggestion.errorCode,
+      message: suggestion.message,
+    );
+  });
+
+  @override
+  Future<GeneratedText> generateLocalInsights({
+    required List<InsightFact> facts,
+    required String periodLabel,
+    String? goal,
+  }) => _call(() async {
+    final text = await _api.generateLocalInsights(
+      pg.InsightRequestDto(facts: facts.map(_factDto).toList(), periodLabel: periodLabel, goal: goal),
+    );
+    return _generated(text);
+  });
+
+  @override
+  Future<List<String>> generateEncouragements(String goal) =>
+      _call(() => _api.generateEncouragements(goal));
+
+  @override
+  Future<GeneratedText> askAssistant(String question, List<InsightFact> facts) => _call(
+    () async => _generated(await _api.askAssistant(question, facts.map(_factDto).toList())),
+  );
+
+  @override
+  Future<void> setApprovedShieldMessages(List<String> messages) =>
+      _call(() => _api.setApprovedShieldMessages(messages));
+
+  // --- Environment and diagnostics ----------------------------------------
+  @override
+  Future<EnvironmentInfo> getEnvironmentInfo() => _call(() async {
+    final info = await _api.getEnvironmentInfo();
+    return EnvironmentInfo(
+      osVersion: info.osVersion,
+      appVersion: info.appVersion,
+      buildNumber: info.buildNumber,
+      isSimulator: info.isSimulator,
+      appGroupAvailable: info.appGroupAvailable,
+      protectedDataDirectory: info.protectedDataDirectory,
+      diagnosticsEnabled: info.diagnosticsEnabled,
+      reminderMinutes: info.reminderMinutes,
+      notificationsAuthorized: info.notificationsAuthorized,
+      aiEnabled: info.aiEnabled,
+    );
+  });
+
+  @override
+  Future<void> setDiagnosticsEnabled({required bool enabled}) =>
+      _call(() => _api.setDiagnosticsEnabled(enabled));
+
+  @override
+  Future<void> logDiagnostic(DiagnosticLevel level, String category, String message) => _call(
+    () => _api.logDiagnostic(
+      pg.DiagnosticEntryDto(
+        level: pg.DiagnosticLevelDto.values[level.index],
+        category: category,
+        message: message,
+      ),
+    ),
+  );
+
+  @override
+  Future<bool> exportDiagnostics() => _call(_api.exportDiagnostics);
+
+  @override
+  Future<bool> setReminderMinutes(int minutes) => _call(() => _api.setReminderMinutes(minutes));
+
+  // --- Mapping ------------------------------------------------------------
+  // Enums are mapped by index. The declaration order of every domain enum in
+  // protection_models.dart matches its DTO in pigeons/protection_api.dart, and
+  // test/core/platform/enum_parity_test.dart fails if they drift apart.
+
+  static DateTime? _date(int? milliseconds) =>
+      milliseconds == null ? null : DateTime.fromMillisecondsSinceEpoch(milliseconds);
+
+  static ReductionReason _reason(pg.ReductionReasonDto reason) =>
+      ReductionReason.values[reason.index];
+
+  static AuthorizationStatus _authorization(pg.AuthorizationStatusDto status) => AuthorizationStatus(
+    state: AuthorizationState.values[status.state.index],
+    canRequest: status.canRequest,
+    detail: status.detail,
+  );
+
+  static SelectionSummary _selection(pg.SelectionSummaryDto summary) => SelectionSummary(
+    applicationCount: summary.applicationCount,
+    categoryCount: summary.categoryCount,
+    webDomainCount: summary.webDomainCount,
+    hasPendingReduction: summary.hasPendingReduction,
+    hasDraft: summary.hasDraft,
+    voidedByRevocation: summary.voidedByRevocation,
+    outcome: SelectionOutcome.values[summary.outcome.index],
+    pendingEffectiveAt: _date(summary.pendingEffectiveAtMs),
+    message: summary.message,
+  );
+
+  static FocusSchedule _schedule(pg.ScheduleDto schedule) => FocusSchedule(
+    id: schedule.id,
+    name: schedule.name,
+    kind: ScheduleKind.values[schedule.kind.index],
+    isEnabled: schedule.isEnabled,
+    windows: [
+      for (final window in schedule.windows)
+        ScheduleWindow(
+          weekdayMask: window.weekdayMask,
+          startMinute: window.startMinute,
+          endMinute: window.endMinute,
+        ),
+    ],
+  );
+
+  static pg.ScheduleDto _scheduleDto(FocusSchedule schedule) => pg.ScheduleDto(
+    id: schedule.id,
+    name: schedule.name,
+    kind: pg.ScheduleKindDto.values[schedule.kind.index],
+    isEnabled: schedule.isEnabled,
+    windows: [
+      for (final window in schedule.windows)
+        pg.ScheduleWindowDto(
+          weekdayMask: window.weekdayMask,
+          startMinute: window.startMinute,
+          endMinute: window.endMinute,
+        ),
+    ],
+  );
+
+  static pg.PolicyChangeRequestDto _requestDto(PolicyChangeRequest request) =>
+      pg.PolicyChangeRequestDto(
+        kind: pg.PolicyOperationKindDto.values[request.kind.index],
+        schedule: request.schedule == null ? null : _scheduleDto(request.schedule!),
+        scheduleId: request.scheduleId,
+        boolValue: request.boolValue,
+        intValue: request.intValue,
+        accountabilityPin: request.accountabilityPin,
+      );
+
+  static pg.InsightFactDto _factDto(InsightFact fact) =>
+      pg.InsightFactDto(label: fact.label, value: fact.value);
+
+  static PendingChange _pending(pg.PendingChangeDto change) => PendingChange(
+    id: change.id,
+    kind: PolicyOperationKind.values[change.kind.index],
+    targetKey: change.targetKey,
+    summary: change.summary,
+    createdAt: DateTime.fromMillisecondsSinceEpoch(change.createdAtMs),
+    effectiveAt: DateTime.fromMillisecondsSinceEpoch(change.effectiveAtMs),
+    requiredSeconds: change.requiredSeconds,
+    creditedSeconds: change.creditedSeconds,
+    reasons: change.reasons.map(_reason).toList(),
+    isReady: change.isReady,
+  );
+
+  static MonitoringReport _monitoring(pg.MonitoringReportDto report) => MonitoringReport(
+    requested: report.requested,
+    registered: report.registered,
+    failures: [
+      for (final failure in report.failures)
+        MonitoringFailure(
+          activityName: failure.activityName,
+          code: failure.code,
+          message: failure.message,
+        ),
+    ],
+    at: DateTime.fromMillisecondsSinceEpoch(report.atMs),
+  );
+
+  static PolicySnapshot _policy(pg.PolicySnapshotDto policy) => PolicySnapshot(
+    version: policy.version,
+    isActivated: policy.isActivated,
+    strictMode: policy.strictMode,
+    cooldownMinutes: policy.cooldownMinutes,
+    denyAppRemoval: policy.denyAppRemoval,
+    schedules: policy.schedules.map(_schedule).toList(),
+    pendingChanges: policy.pendingChanges.map(_pending).toList(),
+    applicationCount: policy.applicationCount,
+    categoryCount: policy.categoryCount,
+    webDomainCount: policy.webDomainCount,
+    isReadable: policy.isReadable,
+    activatedAt: _date(policy.activatedAtMs),
+    loadIssue: policy.loadIssue,
+  );
+
+  static PolicyChangeResult _changeResult(pg.PolicyChangeResultDto result) => PolicyChangeResult(
+    outcome: PolicyChangeOutcome.values[result.outcome.index],
+    policy: _policy(result.policy),
+    reasons: result.reasons.map(_reason).toList(),
+    removedMinutesPerWeek: result.removedMinutesPerWeek,
+    message: result.message,
+    errorCode: result.errorCode,
+    effectiveAt: _date(result.effectiveAtMs),
+    lockoutSeconds: result.lockoutSeconds,
+    monitoring: result.monitoring == null ? null : _monitoring(result.monitoring!),
+  );
+
+  static ProtectionStatus _status(pg.ProtectionStatusDto status) => ProtectionStatus(
+    state: ProtectionState.values[status.state.index],
+    evaluatedAt: DateTime.fromMillisecondsSinceEpoch(status.evaluatedAtMs),
+    activeKinds: [for (final kind in status.activeKinds) ScheduleKind.values[kind.index]],
+    activeScheduleNames: status.activeScheduleNames,
+    isContinuous: status.isContinuous,
+    issues: status.issues,
+    conservativeHold: status.conservativeHold,
+    shieldsVerified: status.shieldsVerified,
+    policyVersion: status.policyVersion,
+    strictMode: status.strictMode,
+    applicationCount: status.applicationCount,
+    categoryCount: status.categoryCount,
+    webDomainCount: status.webDomainCount,
+    pendingChangeCount: status.pendingChangeCount,
+    releaseAt: _date(status.releaseAtMs),
+    nextStartAt: _date(status.nextStartAtMs),
+    nextScheduleName: status.nextScheduleName,
+    nextKind: status.nextKind == null ? null : ScheduleKind.values[status.nextKind!.index],
+  );
+
+  static PinOperationResult _pinResult(pg.PinOperationResultDto result) => PinOperationResult(
+    result: PinResult.values[result.result.index],
+    lockoutSeconds: result.lockoutSeconds,
+    attemptsBeforeLockout: result.attemptsBeforeLockout,
+    message: result.message,
+  );
+
+  static GeneratedText _generated(pg.GeneratedTextDto text) => GeneratedText(
+    success: text.success,
+    text: text.text,
+    errorCode: text.errorCode,
+    message: text.message,
+  );
+}

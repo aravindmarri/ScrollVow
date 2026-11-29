@@ -1,0 +1,1751 @@
+{
+ "cases": [
+  {
+   "expectErrorCode": null,
+   "name": "valid policy",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     },
+     {
+      "id": "study",
+      "isEnabled": true,
+      "kind": "study",
+      "name": "Study",
+      "windows": [
+       {
+        "endMinute": 1110,
+        "startMinute": 960,
+        "weekdayMask": 10
+       }
+      ]
+     },
+     {
+      "id": "gym",
+      "isEnabled": true,
+      "kind": "gym",
+      "name": "Gym",
+      "windows": [
+       {
+        "endMinute": 450,
+        "startMinute": 390,
+        "weekdayMask": 21
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   }
+  },
+  {
+   "expectErrorCode": null,
+   "name": "empty policy is valid",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [],
+    "strictMode": true
+   }
+  },
+  {
+   "expectErrorCode": "invalid_identifier",
+   "name": "empty identifier",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   }
+  },
+  {
+   "expectErrorCode": "invalid_identifier",
+   "name": "identifier too long",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   }
+  },
+  {
+   "expectErrorCode": "empty_name",
+   "name": "blank name",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": " \t ",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   }
+  },
+  {
+   "expectErrorCode": "name_too_long",
+   "name": "name too long",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   }
+  },
+  {
+   "expectErrorCode": null,
+   "name": "name at the limit",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   }
+  },
+  {
+   "expectErrorCode": "no_windows",
+   "name": "no windows",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": []
+     }
+    ],
+    "strictMode": true
+   }
+  },
+  {
+   "expectErrorCode": "too_many_windows",
+   "name": "too many windows",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 30,
+        "startMinute": 0,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 90,
+        "startMinute": 60,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 150,
+        "startMinute": 120,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 210,
+        "startMinute": 180,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 270,
+        "startMinute": 240,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 330,
+        "startMinute": 300,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 390,
+        "startMinute": 360,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 450,
+        "startMinute": 420,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 510,
+        "startMinute": 480,
+        "weekdayMask": 1
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   }
+  },
+  {
+   "expectErrorCode": null,
+   "name": "eight windows allowed",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 30,
+        "startMinute": 0,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 90,
+        "startMinute": 60,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 150,
+        "startMinute": 120,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 210,
+        "startMinute": 180,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 270,
+        "startMinute": 240,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 330,
+        "startMinute": 300,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 390,
+        "startMinute": 360,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 450,
+        "startMinute": 420,
+        "weekdayMask": 1
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   }
+  },
+  {
+   "expectErrorCode": "no_weekdays",
+   "name": "no weekdays",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 0
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   }
+  },
+  {
+   "expectErrorCode": "invalid_weekday_mask",
+   "name": "weekday mask out of range",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 128
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   }
+  },
+  {
+   "expectErrorCode": "invalid_weekday_mask",
+   "name": "negative weekday mask",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": -1
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   }
+  },
+  {
+   "expectErrorCode": "invalid_time",
+   "name": "start minute out of range",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 1440,
+        "weekdayMask": 1
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   }
+  },
+  {
+   "expectErrorCode": "invalid_time",
+   "name": "negative end minute",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": -5,
+        "startMinute": 540,
+        "weekdayMask": 1
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   }
+  },
+  {
+   "expectErrorCode": "window_too_short",
+   "name": "fourteen minute window",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 554,
+        "startMinute": 540,
+        "weekdayMask": 1
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   }
+  },
+  {
+   "expectErrorCode": null,
+   "name": "fifteen minute window",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 555,
+        "startMinute": 540,
+        "weekdayMask": 1
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   }
+  },
+  {
+   "expectErrorCode": "window_too_short",
+   "name": "fourteen minutes across midnight",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 4,
+        "startMinute": 1430,
+        "weekdayMask": 1
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   }
+  },
+  {
+   "expectErrorCode": "duplicate_schedule_id",
+   "name": "duplicate identifiers",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   }
+  },
+  {
+   "expectErrorCode": "too_many_schedules",
+   "name": "seventeen schedules",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "s0",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S0",
+      "windows": [
+       {
+        "endMinute": 600,
+        "startMinute": 540,
+        "weekdayMask": 1
+       }
+      ]
+     },
+     {
+      "id": "s1",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S1",
+      "windows": [
+       {
+        "endMinute": 600,
+        "startMinute": 540,
+        "weekdayMask": 1
+       }
+      ]
+     },
+     {
+      "id": "s2",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S2",
+      "windows": [
+       {
+        "endMinute": 600,
+        "startMinute": 540,
+        "weekdayMask": 1
+       }
+      ]
+     },
+     {
+      "id": "s3",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S3",
+      "windows": [
+       {
+        "endMinute": 600,
+        "startMinute": 540,
+        "weekdayMask": 1
+       }
+      ]
+     },
+     {
+      "id": "s4",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S4",
+      "windows": [
+       {
+        "endMinute": 600,
+        "startMinute": 540,
+        "weekdayMask": 1
+       }
+      ]
+     },
+     {
+      "id": "s5",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S5",
+      "windows": [
+       {
+        "endMinute": 600,
+        "startMinute": 540,
+        "weekdayMask": 1
+       }
+      ]
+     },
+     {
+      "id": "s6",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S6",
+      "windows": [
+       {
+        "endMinute": 600,
+        "startMinute": 540,
+        "weekdayMask": 1
+       }
+      ]
+     },
+     {
+      "id": "s7",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S7",
+      "windows": [
+       {
+        "endMinute": 600,
+        "startMinute": 540,
+        "weekdayMask": 1
+       }
+      ]
+     },
+     {
+      "id": "s8",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S8",
+      "windows": [
+       {
+        "endMinute": 600,
+        "startMinute": 540,
+        "weekdayMask": 1
+       }
+      ]
+     },
+     {
+      "id": "s9",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S9",
+      "windows": [
+       {
+        "endMinute": 600,
+        "startMinute": 540,
+        "weekdayMask": 1
+       }
+      ]
+     },
+     {
+      "id": "s10",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S10",
+      "windows": [
+       {
+        "endMinute": 600,
+        "startMinute": 540,
+        "weekdayMask": 1
+       }
+      ]
+     },
+     {
+      "id": "s11",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S11",
+      "windows": [
+       {
+        "endMinute": 600,
+        "startMinute": 540,
+        "weekdayMask": 1
+       }
+      ]
+     },
+     {
+      "id": "s12",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S12",
+      "windows": [
+       {
+        "endMinute": 600,
+        "startMinute": 540,
+        "weekdayMask": 1
+       }
+      ]
+     },
+     {
+      "id": "s13",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S13",
+      "windows": [
+       {
+        "endMinute": 600,
+        "startMinute": 540,
+        "weekdayMask": 1
+       }
+      ]
+     },
+     {
+      "id": "s14",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S14",
+      "windows": [
+       {
+        "endMinute": 600,
+        "startMinute": 540,
+        "weekdayMask": 1
+       }
+      ]
+     },
+     {
+      "id": "s15",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S15",
+      "windows": [
+       {
+        "endMinute": 600,
+        "startMinute": 540,
+        "weekdayMask": 1
+       }
+      ]
+     },
+     {
+      "id": "s16",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S16",
+      "windows": [
+       {
+        "endMinute": 600,
+        "startMinute": 540,
+        "weekdayMask": 1
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   }
+  },
+  {
+   "expectErrorCode": null,
+   "name": "sixteen schedules sharing one time pair",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "s0",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S0",
+      "windows": [
+       {
+        "endMinute": 600,
+        "startMinute": 540,
+        "weekdayMask": 1
+       }
+      ]
+     },
+     {
+      "id": "s1",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S1",
+      "windows": [
+       {
+        "endMinute": 600,
+        "startMinute": 540,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s2",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S2",
+      "windows": [
+       {
+        "endMinute": 600,
+        "startMinute": 540,
+        "weekdayMask": 4
+       }
+      ]
+     },
+     {
+      "id": "s3",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S3",
+      "windows": [
+       {
+        "endMinute": 600,
+        "startMinute": 540,
+        "weekdayMask": 8
+       }
+      ]
+     },
+     {
+      "id": "s4",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S4",
+      "windows": [
+       {
+        "endMinute": 600,
+        "startMinute": 540,
+        "weekdayMask": 16
+       }
+      ]
+     },
+     {
+      "id": "s5",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S5",
+      "windows": [
+       {
+        "endMinute": 600,
+        "startMinute": 540,
+        "weekdayMask": 32
+       }
+      ]
+     },
+     {
+      "id": "s6",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S6",
+      "windows": [
+       {
+        "endMinute": 600,
+        "startMinute": 540,
+        "weekdayMask": 64
+       }
+      ]
+     },
+     {
+      "id": "s7",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S7",
+      "windows": [
+       {
+        "endMinute": 600,
+        "startMinute": 540,
+        "weekdayMask": 1
+       }
+      ]
+     },
+     {
+      "id": "s8",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S8",
+      "windows": [
+       {
+        "endMinute": 600,
+        "startMinute": 540,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s9",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S9",
+      "windows": [
+       {
+        "endMinute": 600,
+        "startMinute": 540,
+        "weekdayMask": 4
+       }
+      ]
+     },
+     {
+      "id": "s10",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S10",
+      "windows": [
+       {
+        "endMinute": 600,
+        "startMinute": 540,
+        "weekdayMask": 8
+       }
+      ]
+     },
+     {
+      "id": "s11",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S11",
+      "windows": [
+       {
+        "endMinute": 600,
+        "startMinute": 540,
+        "weekdayMask": 16
+       }
+      ]
+     },
+     {
+      "id": "s12",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S12",
+      "windows": [
+       {
+        "endMinute": 600,
+        "startMinute": 540,
+        "weekdayMask": 32
+       }
+      ]
+     },
+     {
+      "id": "s13",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S13",
+      "windows": [
+       {
+        "endMinute": 600,
+        "startMinute": 540,
+        "weekdayMask": 64
+       }
+      ]
+     },
+     {
+      "id": "s14",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S14",
+      "windows": [
+       {
+        "endMinute": 600,
+        "startMinute": 540,
+        "weekdayMask": 1
+       }
+      ]
+     },
+     {
+      "id": "s15",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S15",
+      "windows": [
+       {
+        "endMinute": 600,
+        "startMinute": 540,
+        "weekdayMask": 2
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   }
+  },
+  {
+   "expectErrorCode": null,
+   "name": "twenty distinct activities allowed",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "s0",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S0",
+      "windows": [
+       {
+        "endMinute": 20,
+        "startMinute": 0,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 50,
+        "startMinute": 30,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s1",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S1",
+      "windows": [
+       {
+        "endMinute": 80,
+        "startMinute": 60,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 110,
+        "startMinute": 90,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s2",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S2",
+      "windows": [
+       {
+        "endMinute": 140,
+        "startMinute": 120,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 170,
+        "startMinute": 150,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s3",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S3",
+      "windows": [
+       {
+        "endMinute": 200,
+        "startMinute": 180,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 230,
+        "startMinute": 210,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s4",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S4",
+      "windows": [
+       {
+        "endMinute": 260,
+        "startMinute": 240,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 290,
+        "startMinute": 270,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s5",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S5",
+      "windows": [
+       {
+        "endMinute": 320,
+        "startMinute": 300,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 350,
+        "startMinute": 330,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s6",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S6",
+      "windows": [
+       {
+        "endMinute": 380,
+        "startMinute": 360,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 410,
+        "startMinute": 390,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s7",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S7",
+      "windows": [
+       {
+        "endMinute": 440,
+        "startMinute": 420,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 470,
+        "startMinute": 450,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s8",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S8",
+      "windows": [
+       {
+        "endMinute": 500,
+        "startMinute": 480,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 530,
+        "startMinute": 510,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s9",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S9",
+      "windows": [
+       {
+        "endMinute": 560,
+        "startMinute": 540,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 590,
+        "startMinute": 570,
+        "weekdayMask": 2
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   }
+  },
+  {
+   "expectErrorCode": "too_many_activities",
+   "name": "twenty-two distinct activities rejected",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "s0",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S0",
+      "windows": [
+       {
+        "endMinute": 20,
+        "startMinute": 0,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 50,
+        "startMinute": 30,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s1",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S1",
+      "windows": [
+       {
+        "endMinute": 80,
+        "startMinute": 60,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 110,
+        "startMinute": 90,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s2",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S2",
+      "windows": [
+       {
+        "endMinute": 140,
+        "startMinute": 120,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 170,
+        "startMinute": 150,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s3",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S3",
+      "windows": [
+       {
+        "endMinute": 200,
+        "startMinute": 180,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 230,
+        "startMinute": 210,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s4",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S4",
+      "windows": [
+       {
+        "endMinute": 260,
+        "startMinute": 240,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 290,
+        "startMinute": 270,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s5",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S5",
+      "windows": [
+       {
+        "endMinute": 320,
+        "startMinute": 300,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 350,
+        "startMinute": 330,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s6",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S6",
+      "windows": [
+       {
+        "endMinute": 380,
+        "startMinute": 360,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 410,
+        "startMinute": 390,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s7",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S7",
+      "windows": [
+       {
+        "endMinute": 440,
+        "startMinute": 420,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 470,
+        "startMinute": 450,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s8",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S8",
+      "windows": [
+       {
+        "endMinute": 500,
+        "startMinute": 480,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 530,
+        "startMinute": 510,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s9",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S9",
+      "windows": [
+       {
+        "endMinute": 560,
+        "startMinute": 540,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 590,
+        "startMinute": 570,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s10",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S10",
+      "windows": [
+       {
+        "endMinute": 620,
+        "startMinute": 600,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 650,
+        "startMinute": 630,
+        "weekdayMask": 2
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   }
+  },
+  {
+   "expectErrorCode": null,
+   "name": "disabled schedules do not count towards activities",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "s0",
+      "isEnabled": false,
+      "kind": "custom",
+      "name": "S0",
+      "windows": [
+       {
+        "endMinute": 20,
+        "startMinute": 0,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 50,
+        "startMinute": 30,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s1",
+      "isEnabled": false,
+      "kind": "custom",
+      "name": "S1",
+      "windows": [
+       {
+        "endMinute": 80,
+        "startMinute": 60,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 110,
+        "startMinute": 90,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s2",
+      "isEnabled": false,
+      "kind": "custom",
+      "name": "S2",
+      "windows": [
+       {
+        "endMinute": 140,
+        "startMinute": 120,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 170,
+        "startMinute": 150,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s3",
+      "isEnabled": false,
+      "kind": "custom",
+      "name": "S3",
+      "windows": [
+       {
+        "endMinute": 200,
+        "startMinute": 180,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 230,
+        "startMinute": 210,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s4",
+      "isEnabled": false,
+      "kind": "custom",
+      "name": "S4",
+      "windows": [
+       {
+        "endMinute": 260,
+        "startMinute": 240,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 290,
+        "startMinute": 270,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s5",
+      "isEnabled": false,
+      "kind": "custom",
+      "name": "S5",
+      "windows": [
+       {
+        "endMinute": 320,
+        "startMinute": 300,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 350,
+        "startMinute": 330,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s6",
+      "isEnabled": false,
+      "kind": "custom",
+      "name": "S6",
+      "windows": [
+       {
+        "endMinute": 380,
+        "startMinute": 360,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 410,
+        "startMinute": 390,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s7",
+      "isEnabled": false,
+      "kind": "custom",
+      "name": "S7",
+      "windows": [
+       {
+        "endMinute": 440,
+        "startMinute": 420,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 470,
+        "startMinute": 450,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s8",
+      "isEnabled": false,
+      "kind": "custom",
+      "name": "S8",
+      "windows": [
+       {
+        "endMinute": 500,
+        "startMinute": 480,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 530,
+        "startMinute": 510,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s9",
+      "isEnabled": false,
+      "kind": "custom",
+      "name": "S9",
+      "windows": [
+       {
+        "endMinute": 560,
+        "startMinute": 540,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 590,
+        "startMinute": 570,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s10",
+      "isEnabled": false,
+      "kind": "custom",
+      "name": "S10",
+      "windows": [
+       {
+        "endMinute": 620,
+        "startMinute": 600,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 650,
+        "startMinute": 630,
+        "weekdayMask": 2
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   }
+  },
+  {
+   "expectErrorCode": "cooldown_out_of_range",
+   "name": "cooldown too small",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 59,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   }
+  },
+  {
+   "expectErrorCode": null,
+   "name": "cooldown at minimum",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 60,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   }
+  },
+  {
+   "expectErrorCode": null,
+   "name": "cooldown at maximum",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 10080,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   }
+  },
+  {
+   "expectErrorCode": "cooldown_out_of_range",
+   "name": "cooldown too large",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 10081,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   }
+  }
+ ]
+}

@@ -1,0 +1,156 @@
+import 'dart:io';
+
+import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+import 'package:scrollvow/core/database/app_database.dart';
+import 'package:scrollvow/core/database/database_opener.dart';
+
+void main() {
+  group('schema', () {
+    late AppDatabase database;
+
+    setUp(() => database = AppDatabase(NativeDatabase.memory()));
+    tearDown(() => database.close());
+
+    test('creation records the schema version it produced', () async {
+      final steps = await database.select(database.schemaMigrations).get();
+      expect(steps, hasLength(1));
+      expect(steps.single.version, database.schemaVersion);
+      expect(steps.single.note, 'Initial schema');
+    });
+
+    test('the migration ledger is contiguous and ends at the current version', () {
+      final versions = AppDatabase.schemaSteps.map((step) => step.version).toList();
+      expect(versions, List.generate(versions.length, (index) => index + 1));
+      expect(versions.last, database.schemaVersion);
+      // Every step after the first must know how to upgrade.
+      for (final step in AppDatabase.schemaSteps.skip(1)) {
+        expect(step.migrate, isNotNull, reason: 'schema step ${step.version}');
+      }
+    });
+
+    test('a fresh database passes its integrity check', () async {
+      expect(await database.integrityProblems(), isEmpty);
+    });
+
+    test('foreign keys are enforced', () async {
+      await expectLater(
+        database
+            .into(database.scheduleWindows)
+            .insert(
+              ScheduleWindowsCompanion.insert(
+                scheduleId: 'does-not-exist',
+                weekdayMask: 1,
+                startMinute: 0,
+                endMinute: 60,
+              ),
+            ),
+        throwsA(anything),
+      );
+    });
+
+    test('deleting a schedule removes its windows', () async {
+      await database
+          .into(database.focusSchedules)
+          .insert(
+            FocusSchedulesCompanion.insert(
+              id: 'office',
+              name: 'Office hours',
+              kind: 'office',
+              isEnabled: true,
+              sortOrder: 0,
+            ),
+          );
+      await database
+          .into(database.scheduleWindows)
+          .insert(
+            ScheduleWindowsCompanion.insert(
+              scheduleId: 'office',
+              weekdayMask: 31,
+              startMinute: 540,
+              endMinute: 1020,
+            ),
+          );
+
+      await database.delete(database.focusSchedules).go();
+
+      expect(await database.select(database.scheduleWindows).get(), isEmpty);
+    });
+
+    test('preferences default to the private, quiet options', () async {
+      await database.into(database.userPreferences).insert(UserPreferencesCompanion.insert());
+      final row = await database.select(database.userPreferences).getSingle();
+      expect(row.aiEnabled, isFalse);
+      expect(row.diagnosticsEnabled, isFalse);
+      expect(row.reminderMinutes, 0);
+      expect(row.themeMode, 'system');
+    });
+
+    test('configuration values can be written and overwritten', () async {
+      expect(await database.readConfiguration('key'), isNull);
+      await database.writeConfiguration('key', 'one');
+      await database.writeConfiguration('key', 'two');
+      expect(await database.readConfiguration('key'), 'two');
+    });
+
+    test('the same event is stored only once', () async {
+      Future<void> insert() => database
+          .into(database.protectionEvents)
+          .insert(
+            ProtectionEventsCompanion.insert(
+              id: 'event-1',
+              eventType: 'sessionStarted',
+              kind: const Value('office'),
+              occurredAt: DateTime(2026, 3, 2, 9),
+            ),
+            mode: InsertMode.insertOrIgnore,
+          );
+      await insert();
+      await insert();
+      expect(await database.select(database.protectionEvents).get(), hasLength(1));
+    });
+  });
+
+  group('DatabaseOpener', () {
+    late Directory directory;
+
+    setUp(() => directory = Directory.systemTemp.createTempSync('scrollvow-db-test'));
+    tearDown(() {
+      if (directory.existsSync()) directory.deleteSync(recursive: true);
+    });
+
+    test('opens in memory when no directory is available', () async {
+      final opened = await DatabaseOpener.open('');
+      addTearDown(opened.database.close);
+      expect(opened.inMemory, isTrue);
+      expect(opened.recoveredFromCorruption, isFalse);
+      expect(await opened.database.integrityProblems(), isEmpty);
+    });
+
+    test('creates and reopens a file database', () async {
+      final first = await DatabaseOpener.open(directory.path);
+      await first.database.writeConfiguration('marker', 'kept');
+      await first.database.close();
+
+      final second = await DatabaseOpener.open(directory.path);
+      addTearDown(second.database.close);
+      expect(second.recoveredFromCorruption, isFalse);
+      expect(await second.database.readConfiguration('marker'), 'kept');
+    });
+
+    test('a damaged file is set aside and replaced', () async {
+      final file = File(p.join(directory.path, DatabaseOpener.fileName));
+      file.writeAsBytesSync(List<int>.filled(4096, 0x5A));
+
+      final opened = await DatabaseOpener.open(directory.path);
+      addTearDown(opened.database.close);
+
+      expect(opened.recoveredFromCorruption, isTrue);
+      expect(await opened.database.integrityProblems(), isEmpty);
+      final leftovers = directory.listSync().map((entry) => p.basename(entry.path)).toList();
+      expect(leftovers.any((name) => name.contains('.corrupt-')), isTrue);
+    });
+  });
+}

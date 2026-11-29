@@ -1,0 +1,660 @@
+import 'package:meta/meta.dart';
+
+import '../../features/protection/domain/strict_policy.dart';
+import '../../features/schedules/domain/schedule_models.dart';
+
+export '../../features/protection/domain/strict_policy.dart' show ReductionReason;
+
+// Domain models for everything that crosses the native bridge. The generated
+// Pigeon DTOs are converted to and from these in exactly one file
+// (pigeon_protection_gateway.dart); the rest of the app never sees a DTO.
+//
+// There is no type here that can hold an application token. Dart only ever
+// receives counts.
+
+// ---------------------------------------------------------------------------
+// Authorization
+// ---------------------------------------------------------------------------
+enum AuthorizationState {
+  notDetermined,
+  approved,
+  denied,
+  revoked,
+  restricted,
+  unavailable,
+  missingEntitlement,
+  unsupportedEnvironment,
+}
+
+@immutable
+class AuthorizationStatus {
+  const AuthorizationStatus({required this.state, required this.canRequest, this.detail});
+
+  static const AuthorizationStatus approved = AuthorizationStatus(
+    state: AuthorizationState.approved,
+    canRequest: false,
+  );
+
+  final AuthorizationState state;
+  final bool canRequest;
+  final String? detail;
+
+  bool get isApproved => state == AuthorizationState.approved;
+}
+
+// ---------------------------------------------------------------------------
+// Selection
+// ---------------------------------------------------------------------------
+enum SelectionOutcome {
+  unchanged,
+  applied,
+  reductionScheduled,
+  pinRequired,
+  cancelled,
+  limitExceeded,
+  unauthorized,
+  failed,
+}
+
+@immutable
+class SelectionSummary {
+  const SelectionSummary({
+    required this.applicationCount,
+    required this.categoryCount,
+    required this.webDomainCount,
+    this.hasPendingReduction = false,
+    this.hasDraft = false,
+    this.voidedByRevocation = false,
+    this.outcome = SelectionOutcome.unchanged,
+    this.pendingEffectiveAt,
+    this.message,
+  });
+
+  static const SelectionSummary empty = SelectionSummary(
+    applicationCount: 0,
+    categoryCount: 0,
+    webDomainCount: 0,
+  );
+
+  final int applicationCount;
+  final int categoryCount;
+  final int webDomainCount;
+  final bool hasPendingReduction;
+  final bool hasDraft;
+  final bool voidedByRevocation;
+  final SelectionOutcome outcome;
+  final DateTime? pendingEffectiveAt;
+  final String? message;
+
+  int get total => applicationCount + categoryCount + webDomainCount;
+  bool get isEmpty => total == 0;
+
+  /// "3 apps, 1 category, 2 websites", or "Nothing selected".
+  String get description {
+    if (isEmpty) return 'Nothing selected';
+    return [
+      if (applicationCount > 0) _plural(applicationCount, 'app', 'apps'),
+      if (categoryCount > 0) _plural(categoryCount, 'category', 'categories'),
+      if (webDomainCount > 0) _plural(webDomainCount, 'website', 'websites'),
+    ].join(', ');
+  }
+
+  static String _plural(int count, String one, String many) => '$count ${count == 1 ? one : many}';
+}
+
+// ---------------------------------------------------------------------------
+// Policy
+// ---------------------------------------------------------------------------
+enum PolicyOperationKind {
+  upsertSchedule,
+  deleteSchedule,
+  setStrictMode,
+  setCooldownMinutes,
+  setDenyAppRemoval,
+  commitSelectionDraft,
+  removeAccountabilityPin,
+  resetAccountabilityPin,
+}
+
+@immutable
+class PolicyChangeRequest {
+  const PolicyChangeRequest._({
+    required this.kind,
+    this.schedule,
+    this.scheduleId,
+    this.boolValue,
+    this.intValue,
+    this.accountabilityPin,
+  });
+
+  const PolicyChangeRequest.upsertSchedule(FocusSchedule schedule)
+    : this._(kind: PolicyOperationKind.upsertSchedule, schedule: schedule);
+
+  const PolicyChangeRequest.deleteSchedule(String scheduleId)
+    : this._(kind: PolicyOperationKind.deleteSchedule, scheduleId: scheduleId);
+
+  const PolicyChangeRequest.setStrictMode({required bool enabled})
+    : this._(kind: PolicyOperationKind.setStrictMode, boolValue: enabled);
+
+  const PolicyChangeRequest.setCooldownMinutes(int minutes)
+    : this._(kind: PolicyOperationKind.setCooldownMinutes, intValue: minutes);
+
+  const PolicyChangeRequest.setDenyAppRemoval({required bool enabled})
+    : this._(kind: PolicyOperationKind.setDenyAppRemoval, boolValue: enabled);
+
+  const PolicyChangeRequest.commitSelectionDraft()
+    : this._(kind: PolicyOperationKind.commitSelectionDraft);
+
+  const PolicyChangeRequest.removeAccountabilityPin()
+    : this._(kind: PolicyOperationKind.removeAccountabilityPin);
+
+  const PolicyChangeRequest.resetAccountabilityPin()
+    : this._(kind: PolicyOperationKind.resetAccountabilityPin);
+
+  final PolicyOperationKind kind;
+  final FocusSchedule? schedule;
+  final String? scheduleId;
+  final bool? boolValue;
+  final int? intValue;
+
+  /// Held only for the duration of one bridge call. Never logged or stored.
+  final String? accountabilityPin;
+
+  PolicyChangeRequest withPin(String pin) => PolicyChangeRequest._(
+    kind: kind,
+    schedule: schedule,
+    scheduleId: scheduleId,
+    boolValue: boolValue,
+    intValue: intValue,
+    accountabilityPin: pin,
+  );
+
+  /// The same request expressed for the strict-mode rules.
+  StrictOperation get strictOperation => switch (kind) {
+    PolicyOperationKind.upsertSchedule => StrictOperation(
+      kind: StrictOperationKind.upsertSchedule,
+      schedule: schedule,
+      scheduleId: schedule?.id,
+    ),
+    PolicyOperationKind.deleteSchedule => StrictOperation(
+      kind: StrictOperationKind.deleteSchedule,
+      scheduleId: scheduleId,
+    ),
+    PolicyOperationKind.setStrictMode => StrictOperation(
+      kind: StrictOperationKind.setStrictMode,
+      boolValue: boolValue,
+    ),
+    PolicyOperationKind.setCooldownMinutes => StrictOperation(
+      kind: StrictOperationKind.setCooldownMinutes,
+      intValue: intValue,
+    ),
+    PolicyOperationKind.setDenyAppRemoval => StrictOperation(
+      kind: StrictOperationKind.setDenyAppRemoval,
+      boolValue: boolValue,
+    ),
+    PolicyOperationKind.commitSelectionDraft => const StrictOperation(
+      kind: StrictOperationKind.replaceSelection,
+    ),
+    PolicyOperationKind.removeAccountabilityPin => const StrictOperation(
+      kind: StrictOperationKind.removeAccountabilityPin,
+      boolValue: false,
+    ),
+    PolicyOperationKind.resetAccountabilityPin => const StrictOperation(
+      kind: StrictOperationKind.removeAccountabilityPin,
+      boolValue: true,
+    ),
+  };
+}
+
+@immutable
+class PendingChange {
+  const PendingChange({
+    required this.id,
+    required this.kind,
+    required this.targetKey,
+    required this.summary,
+    required this.createdAt,
+    required this.effectiveAt,
+    required this.requiredSeconds,
+    required this.creditedSeconds,
+    required this.reasons,
+    required this.isReady,
+  });
+
+  final String id;
+  final PolicyOperationKind kind;
+  final String targetKey;
+  final String summary;
+  final DateTime createdAt;
+
+  /// Earliest wall-clock time the change may apply.
+  final DateTime effectiveAt;
+
+  /// Monotonic seconds that must be observed before the change may apply.
+  final int requiredSeconds;
+
+  /// Monotonic seconds observed so far. Moving the device clock cannot
+  /// increase this.
+  final int creditedSeconds;
+  final List<ReductionReason> reasons;
+  final bool isReady;
+
+  double get progress =>
+      requiredSeconds <= 0 ? 1 : (creditedSeconds / requiredSeconds).clamp(0, 1).toDouble();
+}
+
+@immutable
+class MonitoringFailure {
+  const MonitoringFailure({required this.activityName, required this.code, required this.message});
+
+  final String activityName;
+  final String code;
+  final String message;
+}
+
+@immutable
+class MonitoringReport {
+  const MonitoringReport({
+    required this.requested,
+    required this.registered,
+    required this.failures,
+    required this.at,
+  });
+
+  final int requested;
+  final int registered;
+  final List<MonitoringFailure> failures;
+  final DateTime at;
+
+  bool get isHealthy => failures.isEmpty && registered == requested;
+}
+
+@immutable
+class PolicySnapshot {
+  const PolicySnapshot({
+    required this.version,
+    required this.isActivated,
+    required this.strictMode,
+    required this.cooldownMinutes,
+    required this.denyAppRemoval,
+    required this.schedules,
+    required this.pendingChanges,
+    required this.applicationCount,
+    required this.categoryCount,
+    required this.webDomainCount,
+    required this.isReadable,
+    this.activatedAt,
+    this.loadIssue,
+  });
+
+  /// What a fresh install looks like before onboarding.
+  static const PolicySnapshot initial = PolicySnapshot(
+    version: 0,
+    isActivated: false,
+    strictMode: true,
+    cooldownMinutes: 1440,
+    denyAppRemoval: false,
+    schedules: [],
+    pendingChanges: [],
+    applicationCount: 0,
+    categoryCount: 0,
+    webDomainCount: 0,
+    isReadable: true,
+  );
+
+  final int version;
+  final bool isActivated;
+  final bool strictMode;
+  final int cooldownMinutes;
+  final bool denyAppRemoval;
+  final List<FocusSchedule> schedules;
+  final List<PendingChange> pendingChanges;
+  final int applicationCount;
+  final int categoryCount;
+  final int webDomainCount;
+
+  /// False when the native policy file is missing or corrupt.
+  final bool isReadable;
+  final DateTime? activatedAt;
+  final String? loadIssue;
+
+  PolicyRules get rules => PolicyRules(
+    activated: isActivated,
+    strictMode: strictMode,
+    cooldownMinutes: cooldownMinutes,
+    denyAppRemoval: denyAppRemoval,
+    schedules: schedules,
+  );
+
+  SelectionSummary get selection => SelectionSummary(
+    applicationCount: applicationCount,
+    categoryCount: categoryCount,
+    webDomainCount: webDomainCount,
+  );
+
+  PendingChange? pendingFor(String targetKey) {
+    for (final change in pendingChanges) {
+      if (change.targetKey == targetKey) return change;
+    }
+    return null;
+  }
+}
+
+enum PolicyChangeOutcome {
+  applied,
+  scheduled,
+  rejected,
+  pinRequired,
+  pinInvalid,
+  pinLockedOut,
+  unauthorized,
+}
+
+@immutable
+class PolicyChangeResult {
+  const PolicyChangeResult({
+    required this.outcome,
+    required this.policy,
+    this.reasons = const [],
+    this.removedMinutesPerWeek = 0,
+    this.message,
+    this.errorCode,
+    this.effectiveAt,
+    this.lockoutSeconds,
+    this.monitoring,
+  });
+
+  final PolicyChangeOutcome outcome;
+  final PolicySnapshot policy;
+  final List<ReductionReason> reasons;
+  final int removedMinutesPerWeek;
+  final String? message;
+  final String? errorCode;
+  final DateTime? effectiveAt;
+  final int? lockoutSeconds;
+  final MonitoringReport? monitoring;
+
+  bool get succeeded =>
+      outcome == PolicyChangeOutcome.applied || outcome == PolicyChangeOutcome.scheduled;
+}
+
+@immutable
+class PolicyChangePreview {
+  const PolicyChangePreview({
+    required this.isValid,
+    required this.isReduction,
+    required this.willBeDelayed,
+    required this.requiresPin,
+    required this.delaySeconds,
+    required this.reasons,
+    required this.removedMinutesPerWeek,
+    this.errorCode,
+    this.message,
+  });
+
+  final bool isValid;
+  final bool isReduction;
+  final bool willBeDelayed;
+  final bool requiresPin;
+  final int delaySeconds;
+  final List<ReductionReason> reasons;
+  final int removedMinutesPerWeek;
+  final String? errorCode;
+  final String? message;
+}
+
+@immutable
+class ActivationRequest {
+  const ActivationRequest({
+    required this.schedules,
+    required this.strictMode,
+    required this.cooldownMinutes,
+    required this.denyAppRemoval,
+  });
+
+  final List<FocusSchedule> schedules;
+  final bool strictMode;
+  final int cooldownMinutes;
+  final bool denyAppRemoval;
+}
+
+// ---------------------------------------------------------------------------
+// Live status
+// ---------------------------------------------------------------------------
+enum ProtectionState {
+  active,
+  scheduled,
+  inactive,
+  authorizationRequired,
+  degraded,
+  configurationError,
+}
+
+@immutable
+class ProtectionStatus {
+  const ProtectionStatus({
+    required this.state,
+    required this.evaluatedAt,
+    this.activeKinds = const [],
+    this.activeScheduleNames = const [],
+    this.isContinuous = false,
+    this.issues = const [],
+    this.conservativeHold = false,
+    this.shieldsVerified = false,
+    this.policyVersion = 0,
+    this.strictMode = false,
+    this.applicationCount = 0,
+    this.categoryCount = 0,
+    this.webDomainCount = 0,
+    this.pendingChangeCount = 0,
+    this.releaseAt,
+    this.nextStartAt,
+    this.nextScheduleName,
+    this.nextKind,
+  });
+
+  final ProtectionState state;
+  final DateTime evaluatedAt;
+  final List<ScheduleKind> activeKinds;
+  final List<String> activeScheduleNames;
+  final bool isContinuous;
+
+  /// Machine readable issue codes, such as `selection_empty`.
+  final List<String> issues;
+
+  /// Shields are held only because of clock or time-zone caution.
+  final bool conservativeHold;
+
+  /// The native stores were read back and match what was intended.
+  final bool shieldsVerified;
+  final int policyVersion;
+  final bool strictMode;
+  final int applicationCount;
+  final int categoryCount;
+  final int webDomainCount;
+  final int pendingChangeCount;
+  final DateTime? releaseAt;
+  final DateTime? nextStartAt;
+  final String? nextScheduleName;
+  final ScheduleKind? nextKind;
+
+  int get blockedItemCount => applicationCount + categoryCount + webDomainCount;
+}
+
+// ---------------------------------------------------------------------------
+// Accountability
+// ---------------------------------------------------------------------------
+@immutable
+class AccountabilityStatus {
+  const AccountabilityStatus({
+    required this.isPinSet,
+    this.failedAttempts = 0,
+    this.lockoutSeconds = 0,
+    this.resetPending = false,
+    this.resetEffectiveAt,
+  });
+
+  final bool isPinSet;
+  final int failedAttempts;
+  final int lockoutSeconds;
+  final bool resetPending;
+  final DateTime? resetEffectiveAt;
+}
+
+enum PinResult { success, invalidFormat, incorrect, lockedOut, notSet, currentPinRequired, failed }
+
+@immutable
+class PinOperationResult {
+  const PinOperationResult({
+    required this.result,
+    this.lockoutSeconds = 0,
+    this.attemptsBeforeLockout = 0,
+    this.message,
+  });
+
+  final PinResult result;
+  final int lockoutSeconds;
+  final int attemptsBeforeLockout;
+  final String? message;
+
+  bool get isSuccess => result == PinResult.success;
+}
+
+// ---------------------------------------------------------------------------
+// History
+// ---------------------------------------------------------------------------
+enum ProtectionEventType {
+  sessionStarted,
+  sessionEnded,
+  shieldDismissed,
+  authorizationLost,
+  authorizationRestored,
+  policyChanged,
+  pendingApplied,
+  clockSuspicious,
+  configurationError,
+  monitoringFailed;
+
+  static ProtectionEventType? fromName(String name) {
+    for (final type in ProtectionEventType.values) {
+      if (type.name == name) return type;
+    }
+    return null;
+  }
+}
+
+@immutable
+class ProtectionEvent {
+  const ProtectionEvent({
+    required this.id,
+    required this.at,
+    required this.type,
+    this.kind,
+    this.detail,
+  });
+
+  final String id;
+  final DateTime at;
+  final ProtectionEventType type;
+  final ScheduleKind? kind;
+  final String? detail;
+}
+
+// ---------------------------------------------------------------------------
+// On-device AI
+// ---------------------------------------------------------------------------
+enum AIAvailabilityState {
+  available,
+  disabledByUser,
+  unsupportedOS,
+  deviceNotEligible,
+  appleIntelligenceNotEnabled,
+  modelNotReady,
+  unsupportedLocale,
+  unavailable,
+}
+
+@immutable
+class AIAvailability {
+  const AIAvailability({required this.state, this.detail});
+
+  final AIAvailabilityState state;
+  final String? detail;
+
+  bool get isAvailable => state == AIAvailabilityState.available;
+}
+
+@immutable
+class RoutineSuggestion {
+  const RoutineSuggestion({
+    required this.success,
+    this.schedules = const [],
+    this.notes = const [],
+    this.errorCode,
+    this.message,
+  });
+
+  final bool success;
+
+  /// Validated by deterministic native code, and still only a proposal.
+  final List<FocusSchedule> schedules;
+  final List<String> notes;
+  final String? errorCode;
+  final String? message;
+}
+
+@immutable
+class InsightFact {
+  const InsightFact(this.label, this.value);
+
+  final String label;
+  final String value;
+
+  @override
+  String toString() => '$label: $value';
+}
+
+@immutable
+class GeneratedText {
+  const GeneratedText({required this.success, this.text = '', this.errorCode, this.message});
+
+  final bool success;
+  final String text;
+  final String? errorCode;
+  final String? message;
+}
+
+// ---------------------------------------------------------------------------
+// Environment and diagnostics
+// ---------------------------------------------------------------------------
+@immutable
+class EnvironmentInfo {
+  const EnvironmentInfo({
+    required this.osVersion,
+    required this.appVersion,
+    required this.buildNumber,
+    required this.isSimulator,
+    required this.appGroupAvailable,
+    required this.protectedDataDirectory,
+    required this.diagnosticsEnabled,
+    required this.reminderMinutes,
+    required this.notificationsAuthorized,
+    required this.aiEnabled,
+  });
+
+  final String osVersion;
+  final String appVersion;
+  final String buildNumber;
+  final bool isSimulator;
+  final bool appGroupAvailable;
+
+  /// Directory excluded from backup where the database lives. Empty when the
+  /// bridge has no file system (tests and the debug bridge).
+  final String protectedDataDirectory;
+  final bool diagnosticsEnabled;
+  final int reminderMinutes;
+  final bool notificationsAuthorized;
+  final bool aiEnabled;
+}
+
+enum DiagnosticLevel { debug, info, notice, warning, error }

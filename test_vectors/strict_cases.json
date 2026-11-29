@@ -1,0 +1,1709 @@
+{
+ "cases": [
+  {
+   "expect": {
+    "delaySeconds": 0,
+    "error": null,
+    "reasons": [],
+    "removedMinutesPerWeek": 0
+   },
+   "name": "add a new schedule",
+   "operation": {
+    "kind": "upsertSchedule",
+    "schedule": {
+     "id": "study",
+     "isEnabled": true,
+     "kind": "study",
+     "name": "Study",
+     "windows": [
+      {
+       "endMinute": 1110,
+       "startMinute": 960,
+       "weekdayMask": 10
+      }
+     ]
+    }
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false
+  },
+  {
+   "expect": {
+    "delaySeconds": 0,
+    "error": null,
+    "reasons": [],
+    "removedMinutesPerWeek": 0
+   },
+   "name": "extend office hours",
+   "operation": {
+    "kind": "upsertSchedule",
+    "schedule": {
+     "id": "office",
+     "isEnabled": true,
+     "kind": "office",
+     "name": "Office hours",
+     "windows": [
+      {
+       "endMinute": 1080,
+       "startMinute": 480,
+       "weekdayMask": 31
+      }
+     ]
+    }
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false
+  },
+  {
+   "expect": {
+    "delaySeconds": 86400,
+    "error": null,
+    "reasons": [
+     "coverageReduced"
+    ],
+    "removedMinutesPerWeek": 300
+   },
+   "name": "shorten office hours",
+   "operation": {
+    "kind": "upsertSchedule",
+    "schedule": {
+     "id": "office",
+     "isEnabled": true,
+     "kind": "office",
+     "name": "Office hours",
+     "windows": [
+      {
+       "endMinute": 1020,
+       "startMinute": 600,
+       "weekdayMask": 31
+      }
+     ]
+    }
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false
+  },
+  {
+   "expect": {
+    "delaySeconds": 86400,
+    "error": null,
+    "reasons": [
+     "coverageReduced"
+    ],
+    "removedMinutesPerWeek": 300
+   },
+   "name": "shift office hours later",
+   "operation": {
+    "kind": "upsertSchedule",
+    "schedule": {
+     "id": "office",
+     "isEnabled": true,
+     "kind": "office",
+     "name": "Office hours",
+     "windows": [
+      {
+       "endMinute": 1080,
+       "startMinute": 600,
+       "weekdayMask": 31
+      }
+     ]
+    }
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false
+  },
+  {
+   "expect": {
+    "delaySeconds": 86400,
+    "error": null,
+    "reasons": [
+     "coverageReduced"
+    ],
+    "removedMinutesPerWeek": 480
+   },
+   "name": "drop friday from office",
+   "operation": {
+    "kind": "upsertSchedule",
+    "schedule": {
+     "id": "office",
+     "isEnabled": true,
+     "kind": "office",
+     "name": "Office hours",
+     "windows": [
+      {
+       "endMinute": 1020,
+       "startMinute": 540,
+       "weekdayMask": 15
+      }
+     ]
+    }
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false
+  },
+  {
+   "expect": {
+    "delaySeconds": 86400,
+    "error": null,
+    "reasons": [
+     "coverageReduced"
+    ],
+    "removedMinutesPerWeek": 2400
+   },
+   "name": "pause office schedule",
+   "operation": {
+    "kind": "upsertSchedule",
+    "schedule": {
+     "id": "office",
+     "isEnabled": false,
+     "kind": "office",
+     "name": "Office hours",
+     "windows": [
+      {
+       "endMinute": 1020,
+       "startMinute": 540,
+       "weekdayMask": 31
+      }
+     ]
+    }
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false
+  },
+  {
+   "expect": {
+    "delaySeconds": 0,
+    "error": null,
+    "reasons": [],
+    "removedMinutesPerWeek": 0
+   },
+   "name": "rename only",
+   "operation": {
+    "kind": "upsertSchedule",
+    "schedule": {
+     "id": "office",
+     "isEnabled": true,
+     "kind": "office",
+     "name": "  Work  ",
+     "windows": [
+      {
+       "endMinute": 1020,
+       "startMinute": 540,
+       "weekdayMask": 31
+      }
+     ]
+    }
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false
+  },
+  {
+   "expect": {
+    "delaySeconds": 0,
+    "error": null,
+    "reasons": [],
+    "removedMinutesPerWeek": 0
+   },
+   "name": "change kind only",
+   "operation": {
+    "kind": "upsertSchedule",
+    "schedule": {
+     "id": "office",
+     "isEnabled": true,
+     "kind": "study",
+     "name": "Office hours",
+     "windows": [
+      {
+       "endMinute": 1020,
+       "startMinute": 540,
+       "weekdayMask": 31
+      }
+     ]
+    }
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false
+  },
+  {
+   "expect": {
+    "delaySeconds": 86400,
+    "error": null,
+    "reasons": [
+     "coverageReduced"
+    ],
+    "removedMinutesPerWeek": 2400
+   },
+   "name": "delete office schedule",
+   "operation": {
+    "kind": "deleteSchedule",
+    "scheduleId": "office"
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false
+  },
+  {
+   "expect": {
+    "delaySeconds": 0,
+    "error": null,
+    "reasons": [],
+    "removedMinutesPerWeek": 0
+   },
+   "name": "delete a schedule fully covered by another",
+   "operation": {
+    "kind": "deleteSchedule",
+    "scheduleId": "extra"
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     },
+     {
+      "id": "extra",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "Late",
+      "windows": [
+       {
+        "endMinute": 60,
+        "startMinute": 1410,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false
+  },
+  {
+   "expect": {
+    "delaySeconds": 0,
+    "error": "schedule_not_found",
+    "reasons": [],
+    "removedMinutesPerWeek": 0
+   },
+   "name": "delete unknown schedule",
+   "operation": {
+    "kind": "deleteSchedule",
+    "scheduleId": "nope"
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false
+  },
+  {
+   "expect": {
+    "delaySeconds": 86400,
+    "error": null,
+    "reasons": [
+     "strictModeDisabled"
+    ],
+    "removedMinutesPerWeek": 0
+   },
+   "name": "turn strict mode off",
+   "operation": {
+    "boolValue": false,
+    "kind": "setStrictMode"
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false
+  },
+  {
+   "expect": {
+    "delaySeconds": 0,
+    "error": null,
+    "reasons": [],
+    "removedMinutesPerWeek": 0
+   },
+   "name": "turn strict mode on",
+   "operation": {
+    "boolValue": true,
+    "kind": "setStrictMode"
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     }
+    ],
+    "strictMode": false
+   },
+   "selectionReduces": false
+  },
+  {
+   "expect": {
+    "delaySeconds": 86400,
+    "error": null,
+    "reasons": [
+     "cooldownShortened"
+    ],
+    "removedMinutesPerWeek": 0
+   },
+   "name": "shorten cooldown",
+   "operation": {
+    "intValue": 240,
+    "kind": "setCooldownMinutes"
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false
+  },
+  {
+   "expect": {
+    "delaySeconds": 0,
+    "error": null,
+    "reasons": [],
+    "removedMinutesPerWeek": 0
+   },
+   "name": "lengthen cooldown",
+   "operation": {
+    "intValue": 2880,
+    "kind": "setCooldownMinutes"
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false
+  },
+  {
+   "expect": {
+    "delaySeconds": 0,
+    "error": "cooldown_out_of_range",
+    "reasons": [],
+    "removedMinutesPerWeek": 0
+   },
+   "name": "cooldown below minimum",
+   "operation": {
+    "intValue": 30,
+    "kind": "setCooldownMinutes"
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false
+  },
+  {
+   "expect": {
+    "delaySeconds": 0,
+    "error": "cooldown_out_of_range",
+    "reasons": [],
+    "removedMinutesPerWeek": 0
+   },
+   "name": "cooldown above maximum",
+   "operation": {
+    "intValue": 20000,
+    "kind": "setCooldownMinutes"
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false
+  },
+  {
+   "expect": {
+    "delaySeconds": 0,
+    "error": null,
+    "reasons": [],
+    "removedMinutesPerWeek": 0
+   },
+   "name": "enable removal guard",
+   "operation": {
+    "boolValue": true,
+    "kind": "setDenyAppRemoval"
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false
+  },
+  {
+   "expect": {
+    "delaySeconds": 86400,
+    "error": null,
+    "reasons": [
+     "removalGuardDisabled"
+    ],
+    "removedMinutesPerWeek": 0
+   },
+   "name": "disable removal guard",
+   "operation": {
+    "boolValue": false,
+    "kind": "setDenyAppRemoval"
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": true,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false
+  },
+  {
+   "expect": {
+    "delaySeconds": 86400,
+    "error": null,
+    "reasons": [
+     "selectionReduced"
+    ],
+    "removedMinutesPerWeek": 0
+   },
+   "name": "selection with removals",
+   "operation": {
+    "kind": "replaceSelection"
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": true
+  },
+  {
+   "expect": {
+    "delaySeconds": 0,
+    "error": null,
+    "reasons": [],
+    "removedMinutesPerWeek": 0
+   },
+   "name": "selection with additions only",
+   "operation": {
+    "kind": "replaceSelection"
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false
+  },
+  {
+   "expect": {
+    "delaySeconds": 86400,
+    "error": null,
+    "reasons": [
+     "accountabilityPinRemoved"
+    ],
+    "removedMinutesPerWeek": 0
+   },
+   "name": "remove pin with strict mode",
+   "operation": {
+    "boolValue": false,
+    "kind": "removeAccountabilityPin"
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false
+  },
+  {
+   "expect": {
+    "delaySeconds": 259200,
+    "error": null,
+    "reasons": [
+     "accountabilityPinRemoved"
+    ],
+    "removedMinutesPerWeek": 0
+   },
+   "name": "forgotten pin recovery waits at least 72 hours",
+   "operation": {
+    "boolValue": true,
+    "kind": "removeAccountabilityPin"
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false
+  },
+  {
+   "expect": {
+    "delaySeconds": 604800,
+    "error": null,
+    "reasons": [
+     "accountabilityPinRemoved"
+    ],
+    "removedMinutesPerWeek": 0
+   },
+   "name": "forgotten pin recovery honours a longer cooldown",
+   "operation": {
+    "boolValue": true,
+    "kind": "removeAccountabilityPin"
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 10080,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false
+  },
+  {
+   "expect": {
+    "delaySeconds": 259200,
+    "error": null,
+    "reasons": [
+     "accountabilityPinRemoved"
+    ],
+    "removedMinutesPerWeek": 0
+   },
+   "name": "forgotten pin recovery is delayed even without strict mode",
+   "operation": {
+    "boolValue": true,
+    "kind": "removeAccountabilityPin"
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     }
+    ],
+    "strictMode": false
+   },
+   "selectionReduces": false
+  },
+  {
+   "expect": {
+    "delaySeconds": 0,
+    "error": null,
+    "reasons": [
+     "coverageReduced"
+    ],
+    "removedMinutesPerWeek": 300
+   },
+   "name": "shorten office without strict mode",
+   "operation": {
+    "kind": "upsertSchedule",
+    "schedule": {
+     "id": "office",
+     "isEnabled": true,
+     "kind": "office",
+     "name": "Office hours",
+     "windows": [
+      {
+       "endMinute": 1020,
+       "startMinute": 600,
+       "weekdayMask": 31
+      }
+     ]
+    }
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "strictMode": false
+   },
+   "selectionReduces": false
+  },
+  {
+   "expect": {
+    "delaySeconds": 0,
+    "error": null,
+    "reasons": [
+     "coverageReduced"
+    ],
+    "removedMinutesPerWeek": 300
+   },
+   "name": "shorten office before activation",
+   "operation": {
+    "kind": "upsertSchedule",
+    "schedule": {
+     "id": "office",
+     "isEnabled": true,
+     "kind": "office",
+     "name": "Office hours",
+     "windows": [
+      {
+       "endMinute": 1020,
+       "startMinute": 600,
+       "weekdayMask": 31
+      }
+     ]
+    }
+   },
+   "policy": {
+    "activated": false,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false
+  },
+  {
+   "expect": {
+    "delaySeconds": 0,
+    "error": null,
+    "reasons": [
+     "strictModeDisabled"
+    ],
+    "removedMinutesPerWeek": 0
+   },
+   "name": "turn strict mode off before activation",
+   "operation": {
+    "boolValue": false,
+    "kind": "setStrictMode"
+   },
+   "policy": {
+    "activated": false,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false
+  },
+  {
+   "expect": {
+    "delaySeconds": 14400,
+    "error": null,
+    "reasons": [
+     "coverageReduced"
+    ],
+    "removedMinutesPerWeek": 300
+   },
+   "name": "shorten with a custom cooldown",
+   "operation": {
+    "kind": "upsertSchedule",
+    "schedule": {
+     "id": "office",
+     "isEnabled": true,
+     "kind": "office",
+     "name": "Office hours",
+     "windows": [
+      {
+       "endMinute": 1020,
+       "startMinute": 600,
+       "weekdayMask": 31
+      }
+     ]
+    }
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 240,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false
+  },
+  {
+   "expect": {
+    "delaySeconds": 0,
+    "error": "window_too_short",
+    "reasons": [],
+    "removedMinutesPerWeek": 0
+   },
+   "name": "upsert with too short a window",
+   "operation": {
+    "kind": "upsertSchedule",
+    "schedule": {
+     "id": "x",
+     "isEnabled": true,
+     "kind": "custom",
+     "name": "X",
+     "windows": [
+      {
+       "endMinute": 550,
+       "startMinute": 540,
+       "weekdayMask": 1
+      }
+     ]
+    }
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false
+  },
+  {
+   "expect": {
+    "delaySeconds": 0,
+    "error": "no_weekdays",
+    "reasons": [],
+    "removedMinutesPerWeek": 0
+   },
+   "name": "upsert with no weekdays",
+   "operation": {
+    "kind": "upsertSchedule",
+    "schedule": {
+     "id": "x",
+     "isEnabled": true,
+     "kind": "custom",
+     "name": "X",
+     "windows": [
+      {
+       "endMinute": 600,
+       "startMinute": 540,
+       "weekdayMask": 0
+      }
+     ]
+    }
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false
+  },
+  {
+   "expect": {
+    "delaySeconds": 0,
+    "error": "empty_name",
+    "reasons": [],
+    "removedMinutesPerWeek": 0
+   },
+   "name": "upsert with empty name",
+   "operation": {
+    "kind": "upsertSchedule",
+    "schedule": {
+     "id": "x",
+     "isEnabled": true,
+     "kind": "custom",
+     "name": "   ",
+     "windows": [
+      {
+       "endMinute": 600,
+       "startMinute": 540,
+       "weekdayMask": 1
+      }
+     ]
+    }
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false
+  },
+  {
+   "expect": {
+    "delaySeconds": 0,
+    "error": "missing_payload",
+    "reasons": [],
+    "removedMinutesPerWeek": 0
+   },
+   "name": "upsert missing payload",
+   "operation": {
+    "kind": "upsertSchedule"
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false
+  }
+ ]
+}
