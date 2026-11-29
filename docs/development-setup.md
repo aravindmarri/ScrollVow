@@ -9,7 +9,7 @@ ScrollVow has two halves with different requirements:
 
 You can do most day-to-day work without a Mac, and let CI do the macOS part. This page covers the common setup; [windows-development.md](windows-development.md) covers the Windows-specific details and [ios-signing.md](ios-signing.md) covers getting a build onto a phone.
 
-> At the time of writing the commands on this page have only been run by CI (`bootstrap`, `flutter analyze`, `flutter test`, `swift test`), never on a developer's machine. See [DEVELOPMENT_STATUS.md](../DEVELOPMENT_STATUS.md). If a step fails, the failure is more likely in the code than in your setup.
+> At the time of writing the Flutter and Swift commands on this page (`bootstrap.sh`, `flutter analyze`, `flutter test`, `swift test`, the iOS build) have only been run by CI, never on a developer's machine. They all pass there; see [DEVELOPMENT_STATUS.md](../DEVELOPMENT_STATUS.md). If a step fails for you, first compare your Flutter and Xcode versions with the ones CI uses, then suspect this page.
 
 ## Toolchain
 
@@ -38,7 +38,7 @@ bash tool/bootstrap.sh          # Windows: powershell -ExecutionPolicy Bypass -F
 
 Generated files are ignored by git on purpose. Re-run `bootstrap` (or just the relevant generator) after changing `pigeons/protection_api.dart` or any Drift table.
 
-After the first `flutter pub get`, commit `pubspec.lock`.
+`pubspec.lock` is committed. Commit it again whenever `flutter pub get` changes it, which it does when you change a dependency.
 
 ## Everyday commands
 

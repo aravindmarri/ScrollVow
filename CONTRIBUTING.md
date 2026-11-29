@@ -4,13 +4,13 @@ Thank you for considering it. ScrollVow is a small, free project with an unusual
 
 ## Where the project is
 
-Read [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) first. The code has been written but not yet compiled, tested or run on a device. The most valuable contributions right now are, in order:
+Read [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) first. The code compiles, the unsigned iOS app builds and every automated test passes in CI. It has never been signed or run on an iPhone, so nothing about real blocking has been observed. The most valuable contributions right now are, in order:
 
-1. Getting the Dart side through `flutter analyze` and `flutter test`.
-2. Getting the Swift core through `swift test`, and the app through an unsigned iOS build in CI.
-3. Running the acceptance tests on a real iPhone and recording what actually happens ([docs/acceptance-tests.md](docs/acceptance-tests.md)).
+1. Running the acceptance tests on a real iPhone and recording what actually happens ([docs/acceptance-tests.md](docs/acceptance-tests.md)). This needs a paid Apple Developer Program membership; see [docs/ios-signing.md](docs/ios-signing.md).
+2. Tests for the code no automated test reaches: `ios/Runner`, `ios/Shared/Enforcement` and the extensions. [docs/testing.md](docs/testing.md) lists the gaps.
+3. Following the setup guides on a machine with a Flutter SDK, on Windows or macOS, and reporting where they are wrong. So far only CI has run those commands.
 
-A pull request that says "this did not compile because …, here is the fix" is exactly what is needed. So is an issue that reports a device result contradicting the documentation.
+An issue that reports a device result contradicting the documentation is exactly what is needed. So is a pull request that says "this did not work because …, here is the fix".
 
 ## Principles that are not up for negotiation
 

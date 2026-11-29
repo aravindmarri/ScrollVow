@@ -93,7 +93,7 @@ To add a case, edit the generator, run it, and commit the regenerated JSON. CI f
 | `RoutineValidatorTests` | Validation of AI-proposed schedules; numeric grounding |
 | `ShieldCopywriterTests` | Shield wording |
 
-### Dart (`test/`, about 235 test declarations)
+### Dart (`test/`, 346 tests)
 
 | Area | Files |
 | --- | --- |

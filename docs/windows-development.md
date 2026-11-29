@@ -2,7 +2,7 @@
 
 ScrollVow was written on Windows and is meant to be workable from Windows. Apple only allows iOS apps to be compiled on macOS, so the work splits in two: what you run locally, and what GitHub's macOS runners run for you.
 
-> The local half of this page has not been exercised yet: no one has run the project with a Flutter SDK on Windows. The CI half has, since 29 November 2026. See [DEVELOPMENT_STATUS.md](../DEVELOPMENT_STATUS.md).
+> CI runs the Dart half of this page on a Windows runner on every push (code generation, `flutter analyze`, `flutter test`), and it passes there. What nobody has done yet is the rest of the local half with an SDK installed: the two PowerShell scripts from start to finish, and the desktop preview. See [DEVELOPMENT_STATUS.md](../DEVELOPMENT_STATUS.md).
 
 ## What works where
 
@@ -52,13 +52,13 @@ powershell -ExecutionPolicy Bypass -File tool\check.ps1
 
 `bootstrap` fetches packages and generates code. `check` runs, in order: source structure, offline guard, bridge consistency, Xcode project up to date, formatting, static analysis, tests, and the offline guard again over the fully resolved dependency graph. It prints a list of anything that did not pass.
 
-The first time, also run:
+Before you commit, format what you changed:
 
 ```powershell
 dart format .
 ```
 
-The code was written without a formatter available, so the first formatting pass will touch many files. Commit it on its own.
+The repository is already formatted, and CI's formatting job fails when a committed file is not.
 
 No local SDK? The formatter can be run for you on GitHub: Actions → **Apply dart format (manual)** → Run workflow. It formats every committed Dart file, records `pubspec.lock`, pushes the result as one commit in your name to the branch you start it on, and starts CI for it. Pull afterwards.
 

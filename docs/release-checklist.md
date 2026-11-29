@@ -2,7 +2,7 @@
 
 A release of ScrollVow is a promise to people who are trusting it with their self-control. Nothing ships on the strength of "it should work".
 
-**Current state: no item on this list has been completed.** The app builds unsigned in CI but has never been signed or run on a device ([DEVELOPMENT_STATUS.md](../DEVELOPMENT_STATUS.md)). Tick an item only when it has actually been done for the build being released, and note where the evidence is (a CI run, a filled-in acceptance record).
+**Current state: no release has been prepared, so nothing here is ticked.** Section 1 is what CI checks on every push, and CI currently passes. Everything from section 2 onward needs a signed build on an iPhone, which does not exist yet ([DEVELOPMENT_STATUS.md](../DEVELOPMENT_STATUS.md)). Tick an item only when it has actually been done for the build being released, and note where the evidence is (a CI run, a filled-in acceptance record).
 
 Publishing — pushing a tag, uploading to TestFlight, submitting to the App Store, creating a GitHub release — is always a deliberate, manual step taken by a maintainer. No workflow in this repository does it automatically.
 
