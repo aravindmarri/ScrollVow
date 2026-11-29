@@ -56,6 +56,8 @@ flutter test integration_test -d <simulator id>
 
 CI (`.github/workflows/ci.yml`) runs all of the above on every push and pull request.
 
+The integration test runs there through `tool/ci/run_integration_test.sh`, because a test that drives a simulator can hang, and has. Each attempt gets 20 minutes. One that overruns is stopped, its log and a screenshot of the simulator are published as an artifact named `ios-integration-evidence`, and the test is tried once more on a restarted simulator. A run that needed the second attempt carries a warning. A test that *fails* is never tried again.
+
 ## Shared vectors
 
 Several rules exist twice — in Swift, where they are enforced, and in Dart, where they drive previews and the simulated engine. To stop the two from drifting, the expected answers come from a third implementation:

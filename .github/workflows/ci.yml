@@ -10,6 +10,9 @@ name: CI
 #
 # Third-party actions are pinned to a commit so that a moved tag cannot change
 # what runs here. Update the hash and the version comment together.
+#
+# Every job has a time limit, several times what it normally takes. Without
+# one, a job that hangs holds a runner for six hours before GitHub cancels it.
 
 on:
   push:
@@ -35,6 +38,7 @@ jobs:
   static:
     name: Structure, bridge, vectors, project file, offline guard
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -58,6 +62,11 @@ jobs:
           python tool/vectors/generate_vectors.py
           git diff --exit-code -- test_vectors
 
+      # The simulator job relies on this helper to stop a test that hangs.
+      # Trying it here as well shows it working on a second system.
+      - name: Deadline helper stops what it should
+        run: python tool/ci/run_with_deadline.py --self-test
+
       - name: No signing material or generated code is committed
         run: |
           pattern='\.(p12|cer|mobileprovision|provisionprofile|p8|keychain|keychain-db)$|(^|/)Local\.xcconfig$|\.g\.(dart|swift)$'
@@ -69,6 +78,7 @@ jobs:
   format:
     name: Dart formatting
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
@@ -85,6 +95,7 @@ jobs:
   dart:
     name: Dart analysis and tests (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -123,6 +134,7 @@ jobs:
   swift-core:
     name: Swift core (swift test)
     runs-on: macos-26
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Toolchain
@@ -139,6 +151,7 @@ jobs:
   ios-build:
     name: iOS app (unsigned build)
     runs-on: macos-26
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
@@ -206,6 +219,7 @@ jobs:
   ios-integration:
     name: Flutter UI on an iOS simulator (simulated engine)
     runs-on: macos-26
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
@@ -217,7 +231,14 @@ jobs:
       - name: Fetch packages and generate code
         run: bash tool/bootstrap.sh
 
+      # The deadline in the test step is only as good as the helper that
+      # enforces it, so the helper is first tried on this runner: it must
+      # stop a command that overruns, together with everything it started.
+      - name: Check the deadline helper
+        run: python3 tool/ci/run_with_deadline.py --self-test
+
       - name: Boot an iPhone simulator
+        timeout-minutes: 15
         run: |
           udid="$(xcrun simctl list devices available --json | python3 -c '
           import json, sys
@@ -240,22 +261,24 @@ jobs:
       # Drives onboarding and every tab on a real iOS runtime, against the
       # in-memory engine. It exercises navigation, state and the database.
       # It does not, and on a simulator cannot, exercise blocking.
+      #
+      # A test that drives a simulator can wait for ever. In run #7 this step
+      # sat for six hours until GitHub cancelled the job, and left no log. The
+      # script therefore gives each attempt 20 minutes (a normal one takes
+      # about 8). An attempt that is still running then is stopped, its log
+      # and a screenshot of the simulator are kept, and the test is tried
+      # once more on a restarted simulator. Only a hang is tried again, and
+      # it leaves a warning on the run; a test that fails, fails the job.
       - name: Integration test
-        run: |
-          log="$RUNNER_TEMP/ios-integration.log"
-          if flutter test integration_test -d "$SIMULATOR_UDID" --verbose > "$log" 2>&1; then
-            # The job log should say how many tests ran, not only that the
-            # command succeeded. On GitHub the test runner chooses its
-            # "github" reporter, which ends with "N tests passed."; elsewhere
-            # it prints "All tests passed!".
-            summary="$(grep -E "tests? passed|All tests passed" "$log" | tail -n 3 | cut -c1-400 || true)"
-            if [ -n "$summary" ]; then
-              echo "$summary"
-            else
-              echo "The run succeeded but printed no summary line. The end of its log:"
-              tail -n 15 "$log" | cut -c1-400
-            fi
-          else
-            bash tool/ci/explain_build_failure.sh "$log"
-            exit 1
-          fi
+        id: integration
+        timeout-minutes: 55
+        run: bash tool/ci/run_integration_test.sh
+
+      - name: Keep what a failed or hung attempt left behind
+        if: ${{ always() && steps.integration.outputs.evidence == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-integration-evidence
+          path: ${{ runner.temp }}/ios-integration-evidence
+          if-no-files-found: ignore
+          retention-days: 14

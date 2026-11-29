@@ -4,7 +4,7 @@ Thank you for considering it. ScrollVow is a small, free project with an unusual
 
 ## Where the project is
 
-Read [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) first. The code compiles, the unsigned iOS app builds and every automated test passes in CI. It has never been signed or run on an iPhone, so nothing about real blocking has been observed. The most valuable contributions right now are, in order:
+Read [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) first. The code compiles, the unsigned iOS app builds and every automated test has passed in CI. It has never been signed or run on an iPhone, so nothing about real blocking has been observed. The most valuable contributions right now are, in order:
 
 1. Running the acceptance tests on a real iPhone and recording what actually happens ([docs/acceptance-tests.md](docs/acceptance-tests.md)). This needs a paid Apple Developer Program membership; see [docs/ios-signing.md](docs/ios-signing.md).
 2. Tests for the code no automated test reaches: `ios/Runner`, `ios/Shared/Enforcement` and the extensions. [docs/testing.md](docs/testing.md) lists the gaps.
