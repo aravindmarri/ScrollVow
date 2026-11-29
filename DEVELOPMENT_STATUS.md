@@ -12,10 +12,10 @@ It was written on a Windows machine that had no Flutter SDK, no Dart SDK, no Swi
 - **The iOS app builds.** `flutter build ios --release --no-codesign` succeeds: the Flutter code, the Swift engine, the Pigeon bridge, the Foundation Models integration and all four extensions compile and link, and the bundle check passes. The build is unsigned, so it carries no entitlements and cannot be installed.
 - **The Dart code is analyzer-clean and formatted, and all 346 of its tests pass**, on Ubuntu and on Windows.
 - **The Flutter layer runs on an iOS simulator** (iPhone 17 Pro, iOS 26.5). The integration test goes through onboarding to an activated dashboard and opens every tab, against the simulated engine. A simulator cannot shield anything, so this says nothing about blocking.
-- **The simulator job is not reliable yet.** It passed in two runs and then, on the same code, hung until GitHub cancelled it. The cause is unknown.
+- **The simulator job has hung once.** It passed in runs #5, #6 and #8; in run #7, on the same code as #6, it hung until GitHub cancelled it. The cause is unknown. The job now has a deadline and keeps what a stopped attempt leaves behind.
 - **Nothing has run on a device**, and nothing can until there is a signed build. Whether iOS actually blocks anything is still unproven.
 
-Every CI job passed in runs #5 and #6 on 29 November 2026. That is the limit of what can be shown without an Apple developer account: everything past it needs a signed build on an iPhone.
+Every CI job passed in runs #5, #6 and #8 on 29 November 2026. That is the limit of what can be shown without an Apple developer account: everything past it needs a signed build on an iPhone.
 
 Treat every statement about behaviour below as a description of what the code is meant to do until the corresponding level says otherwise. Details are in the sections "First CI run" to "Fourth CI run".
 
@@ -128,7 +128,13 @@ What is and is not known:
 - **The cause is unknown.** The step wrote its output to a file on the runner, and a cancelled job publishes nothing, so there is no record of whether it stopped while building, while waiting for the app to start, or inside the test. An integration test has no time limit of its own, and the job had none either.
 - **What was changed in response.** Every job now has a time limit. The test runs through `tool/ci/run_integration_test.sh`, which gives each attempt 20 minutes and stops one that overruns, together with everything it started. It then keeps that attempt's log, a screenshot of the simulator and the app's device log as an artifact, restarts the simulator and tries once more. Only a hang is tried again, and it leaves a warning on the run; a test that fails still fails the job at once.
 
-None of that has been through a run yet. If the job hangs again, it should at least say where.
+CI run #8, the same day, was on commit `75e4104`, which made those changes. Every job passed.
+
+- **The deadline helper works on the runners.** Its own checks passed on Ubuntu and on the macOS runner: it returns a command's exit status, stops a command that overruns, stops the process that command had started, and stops a command that ignores the request.
+- **The hang did not recur.** The integration test passed at the first attempt, in five and a half minutes: "Simulator: iPhone 17 Pro, iOS-26-5", "1 test passed."
+- **The second attempt has therefore never been needed on a runner.** That path, and the collection of evidence, have only been exercised on the development machine with stand-ins for `flutter` and `xcrun`.
+
+So the cause of the hang is still unknown. If the job hangs again, the run should say where.
 
 ## What "Checked" covered
 
@@ -151,14 +157,14 @@ API usage was checked against current documentation rather than memory: Flutter 
 | Phase | Scope | Written | Compiled | Tested | Device-verified |
 | --- | --- | :-: | :-: | --- | :-: |
 | 1. Technical feasibility | Flutter project, Pigeon bridge, five native targets, authorization, picker, ManagedSettings shield | Yes | Yes | Bridge contract only. Authorization, the picker and the shield applier have no automated tests | No |
-| 2. Onboarding | Eight screens, privacy disclosure, authorization, hours, selection, review, activation | Yes | Yes | Widget tests pass. The simulator integration test (simulated engine) has passed twice and hung once | No |
+| 2. Onboarding | Eight screens, privacy disclosure, authorization, hours, selection, review, activation | Yes | Yes | Widget tests pass. The simulator integration test (simulated engine) has passed three times and hung once | No |
 | 3. Scheduling | DeviceActivity registration, App Group storage, per-kind shield stores, reconciliation | Yes | Yes | Rules, persistence and reconciliation pass (Swift). Registration with iOS is untested | No |
 | 4. Strict mode | Delayed reductions, monotonic cooldown, clock conservatism, partner PIN, custom shield | Yes | Yes | Rules, clock, PIN and shield wording pass (Swift), mirrored rules pass (Dart). The Keychain store is untested | No |
 | 5. Website protection | Web-domain tokens from the picker, shielded with the same stores | Yes | Yes | Nothing specific: tokens are opaque, so only a device can test it | No |
 | 6. Apple Intelligence | Five on-device features, validation, fallbacks | Yes | Yes | Output validation (Swift) and availability handling (Dart) pass. The model itself has never been called | No |
 | 7. Dashboard and analytics | Six dashboard states, weekly timeline, statistics, charts, report extension | Yes | Yes | Statistics, state and dashboard widget tests pass. The report extension is untested | No |
 | 8. Quality and security | Accessibility, logging, offline guard, 133 Swift tests and 346 Dart tests | Yes | Yes | Accessibility tests and all guards pass, including the offline guard over the resolved dependency graph | No |
-| 9. Distribution readiness | CI workflows, signing workflow template, documentation | Yes | Yes | Every CI job has passed (runs #5 and #6); the simulator job then hung once. The signing workflow has never run | No |
+| 9. Distribution readiness | CI workflows, signing workflow template, documentation | Yes | Yes | Every CI job has passed (runs #5, #6 and #8); the simulator job hung once in between. The signing workflow has never run | No |
 
 "Compiled" means the unsigned iOS build and `flutter analyze` succeed in CI (since the second run). "Tested" names what the automated suites cover, all of which have passed in CI (first in the third run); anything not named there is untested. Nothing is device-verified.
 
@@ -179,7 +185,7 @@ API usage was checked against current documentation rather than memory: Flutter 
 | Unsupported AI devices retain full core functionality | Every AI feature has a deterministic fallback, and the availability tests pass in CI. Not launched on iOS 17 or 18 yet |
 | Authorization failures are visible | Covered by widget tests that pass in CI. The mapping from iOS's real errors to those states is untested |
 | Local data is protected | File protection, backup exclusion, Keychain for the PIN record. Compiles; not inspected on a device |
-| Automated tests pass | **Yes, in CI runs #5 and #6**: 133 Swift tests, 346 Dart tests on Ubuntu and on Windows, and the simulator integration test. In run #7 the simulator test hung instead of finishing, for a reason not yet known. The tests do not cover `ios/Runner`, the enforcement layer or the extensions |
+| Automated tests pass | **Yes, in CI runs #5, #6 and #8**: 133 Swift tests, 346 Dart tests on Ubuntu and on Windows, and the simulator integration test. In run #7 the simulator test hung instead of finishing, for a reason not yet known. The tests do not cover `ios/Runner`, the enforcement layer or the extensions |
 | Physical-device acceptance tests are documented | Done: `docs/acceptance-tests.md`, all twenty marked "not executed" |
 | Platform limitations are disclosed | Done: in the app, `docs/known-limitations.md`, `docs/threat-model.md` |
 | The repository is ready for open-source contribution | Published on GitHub with documentation, licence, contribution rules and CI on every push. It has never run on a device |
@@ -203,7 +209,7 @@ API usage was checked against current documentation rather than memory: Flutter 
 
 **Still open in automated testing**
 
-- The simulator job hung once in three runs of code that passes, and nobody knows why: no log survived. It now has a deadline, keeps its evidence and tries a hang once more, none of which has been through a run yet.
+- The simulator job hung once in four runs of code that passes, and nobody knows why: no log survived. It now has a deadline, keeps its evidence and tries a hang once more. The deadline is checked on the runner in every run; the second attempt has not been needed there yet, so that path is untested outside the development machine.
 - Nothing in `ios/Runner`, `ios/Shared/Enforcement` or the extensions is exercised by a test. It compiles; that is all.
 - The real bridge has never carried a call. The integration test swaps it for the simulated engine, so the generated Pigeon code compiles on both sides, but the two sides have never exchanged a message.
 - The app has only been launched on an iOS 26.5 simulator, under the integration test's simulated engine. Launching on iOS 17 or 18 is untested.
@@ -251,3 +257,4 @@ Useful at any point, and independent of the above: install the Flutter SDK local
 | 29 November 2026 | Second CI run (#4) on `84dad62`, after the fixes and a first `dart format`. **The unsigned iOS app builds**, with all four extensions embedded and FoundationModels weak-linked. Swift core 133/133. Dart: analyzer clean, formatted, 343 of 345 tests pass. The app launched on an iOS 26.5 simulator; the integration test failed there and exposed a snack bar covering the Continue button in onboarding. That flaw and the two failing dashboard tests are corrected, not yet re-run |
 | 29 November 2026 | Third CI run (#5) on `bc85588`: **every job passes for the first time.** Swift core 133/133. Dart: the analyzer reports no issues and all 346 tests pass, on Ubuntu and on Windows. The unsigned iOS app builds and passes the bundle check. The integration test passes on an iPhone 17 Pro simulator against the simulated engine. The offline guard passes over the resolved dependency graph (56 runtime packages). Run #6 (`73e778e`) changed only the workflow, so that the simulator job reports the simulator (iOS 26.5) and the test summary (1 test passed); every job passed again. Nothing has been signed or run on a device |
 | 29 November 2026 | Fourth CI run (#7) on `ef13dbe`, a documentation-only commit: six jobs passed, and the simulator job **hung in its test step for six hours until GitHub cancelled it.** Same code as run #6, so the hang is intermittent; no log survived, so its cause is unknown. In response every job got a time limit, and the integration test now runs with a 20-minute deadline per attempt, keeps the log and a screenshot of an attempt that hangs, and tries a hang (never a failure) once more. Not yet confirmed by a run |
+| 29 November 2026 | CI run #8 on `75e4104`, with those changes: every job passes. The deadline helper passes its own checks on Ubuntu and on the macOS runner. The integration test passed at the first attempt (iPhone 17 Pro, iOS 26.5, 1 test), so the hang did not recur, its cause is still unknown, and the second-attempt path has not yet run on a runner |
