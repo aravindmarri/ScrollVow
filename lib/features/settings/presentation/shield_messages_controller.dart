@@ -81,7 +81,8 @@ class ShieldMessagesController extends AsyncNotifier<List<ShieldMessage>> {
     final current = await future;
     final database = ref.read(databaseProvider);
     await (database.delete(database.aiInsights)..where(
-          (table) => table.kind.equals(_kindFor(message.vowId)) & table.content.equals(message.text),
+          (table) =>
+              table.kind.equals(_kindFor(message.vowId)) & table.content.equals(message.text),
         ))
         .go();
     await _publish([

@@ -38,7 +38,10 @@ void main() {
         VowPresentation.progress(vow.copyWith(lastDay: null), VowState.active, today + 39),
         'Day 40 · open-ended',
       );
-      expect(VowPresentation.progress(vow, VowState.completed, today + 40), 'Completed all 30 days');
+      expect(
+        VowPresentation.progress(vow, VowState.completed, today + 40),
+        'Completed all 30 days',
+      );
       expect(
         VowPresentation.progress(
           vow.copyWith(endedEarlyOn: today + 5),
@@ -92,7 +95,10 @@ void main() {
   group('milestones', () {
     test('only those within the vow', () {
       expect(VowPresentation.milestones(vow), [1, 7, 14, 30]);
-      expect(VowPresentation.milestones(vow.copyWith(lastDay: null)), VowPresentation.milestoneDays);
+      expect(
+        VowPresentation.milestones(vow.copyWith(lastDay: null)),
+        VowPresentation.milestoneDays,
+      );
     });
 
     test('reached by day, stopped by an early end, none for a draft', () {

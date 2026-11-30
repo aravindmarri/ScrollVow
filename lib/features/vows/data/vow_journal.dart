@@ -8,7 +8,12 @@ import '../../../core/database/app_database.dart';
 /// A private note about a vow.
 @immutable
 class JournalEntry {
-  const JournalEntry({required this.id, required this.vowId, required this.writtenAt, required this.body});
+  const JournalEntry({
+    required this.id,
+    required this.vowId,
+    required this.writtenAt,
+    required this.body,
+  });
 
   final int id;
   final String vowId;

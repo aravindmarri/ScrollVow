@@ -183,7 +183,9 @@ void main() {
     await letSnackBarsExpire(tester);
   });
 
-  testWidgets('a vow page holds its milestones, lines for the shield and a journal', (tester) async {
+  testWidgets('a vow page holds its milestones, lines for the shield and a journal', (
+    tester,
+  ) async {
     useTallSurface(tester);
     final semantics = tester.ensureSemantics();
     harness.gateway.seedActivePolicy(
@@ -199,7 +201,10 @@ void main() {
     expect(find.bySemanticsLabel('Day 7, not yet'), findsOneWidget);
 
     // A line of the user's own, then their reason, both for this vow only.
-    await tester.enterText(find.byKey(const Key('futureme-field')), 'Tonight is for the people you love.');
+    await tester.enterText(
+      find.byKey(const Key('futureme-field')),
+      'Tonight is for the people you love.',
+    );
     await _tap(tester, find.byKey(const Key('futureme-add')));
     await _tap(tester, find.byKey(const Key('futureme-reason')));
     expect(harness.gateway.approvedShieldMessages, const [

@@ -281,7 +281,10 @@ void main() {
 
       // Read back from the database as they were written.
       container.invalidate(shieldMessagesProvider);
-      expect(await container.read(shieldMessagesProvider.future), harness.gateway.approvedShieldMessages);
+      expect(
+        await container.read(shieldMessagesProvider.future),
+        harness.gateway.approvedShieldMessages,
+      );
 
       await container.read(shieldMessagesProvider.notifier).removeForVow('evenings');
       expect(harness.gateway.approvedShieldMessages, const [

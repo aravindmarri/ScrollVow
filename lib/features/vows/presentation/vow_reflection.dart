@@ -230,11 +230,7 @@ class _VowJournalSectionState extends ConsumerState<VowJournalSection> {
 
   Future<void> _save() async {
     final journal = ref.read(vowJournalProvider);
-    final saved = await journal.add(
-      widget.vow.id,
-      _entry.text,
-      at: ref.read(clockProvider).now(),
-    );
+    final saved = await journal.add(widget.vow.id, _entry.text, at: ref.read(clockProvider).now());
     if (!mounted) return;
     if (saved) {
       _entry.clear();
@@ -246,7 +242,8 @@ class _VowJournalSectionState extends ConsumerState<VowJournalSection> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final entries = ref.watch(journalEntriesProvider(widget.vow.id)).value ?? const <JournalEntry>[];
+    final entries =
+        ref.watch(journalEntriesProvider(widget.vow.id)).value ?? const <JournalEntry>[];
     final now = ref.watch(clockProvider).now();
     final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
 
