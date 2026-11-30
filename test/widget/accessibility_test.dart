@@ -86,12 +86,17 @@ void main() {
       await settle(tester);
 
       // The bar is a picture; the words carry everything it shows.
-      final today = tester.getSemantics(find.byKey(const Key('simulation-day-0'))).label;
+      // The card merges everything inside it into one node, so what a screen
+      // reader is given is the merged data, not the node's own (empty) label.
+      String spoken(String key) =>
+          tester.getSemantics(find.byKey(Key(key))).getSemanticsData().label;
+
+      final today = spoken('simulation-day-0');
       expect(today, contains('Today'));
       expect(today, contains('8 h scheduled'));
       expect(today, contains('9:00 AM – 5:00 PM'));
       expect(today, contains('Office hours'));
-      final saturday = tester.getSemantics(find.byKey(const Key('simulation-day-5'))).label;
+      final saturday = spoken('simulation-day-5');
       expect(saturday, contains('Saturday 7 Mar'));
       expect(saturday, contains('Nothing scheduled'));
       handle.dispose();
@@ -264,6 +269,9 @@ void main() {
         usePhoneSurface(tester, textScale: scale);
         harness.gateway.seedActivePolicy(schedules: const [Fixtures.office, Fixtures.sleep]);
         await harness.pumpApp(tester);
+        // At the largest size the status block fills the screen and the link
+        // sits below it.
+        await _bringIntoView(tester, find.byKey(const Key('health-link')));
         await tester.tap(find.byKey(const Key('health-link')));
         await settle(tester);
         expect(tester.takeException(), isNull);
