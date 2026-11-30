@@ -302,7 +302,10 @@ abstract final class StrictPolicy {
           }
           if (free == null) throw _tooManyLists;
           next = policy.copyWith(
-            selectionLists: [...policy.selectionLists, SelectionList(slot: free, name: name)],
+            selectionLists: [
+              ...policy.selectionLists,
+              SelectionList(slot: free, name: name),
+            ],
           );
         } else {
           if (!policy.selectionLists.any((list) => list.slot == slot)) throw _unknownList;

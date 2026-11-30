@@ -242,7 +242,10 @@ void main() {
 
     test('a new list takes the lowest free slot', () {
       final next = StrictPolicy.applying(
-        const StrictOperation(kind: StrictOperationKind.upsertSelectionList, stringValue: ' Games '),
+        const StrictOperation(
+          kind: StrictOperationKind.upsertSelectionList,
+          stringValue: ' Games ',
+        ),
         withSocial(),
       );
       expect(next.selectionLists.last, const SelectionList(slot: 2, name: 'Games'));
@@ -278,25 +281,28 @@ void main() {
       expect(StrictPolicy.assess(fromSocial, withSocial()).isReduction, isFalse);
     });
 
-    test('moving a schedule to another list is a reduction unless that list contains the first', () {
-      final move = StrictOperation(
-        kind: StrictOperationKind.upsertSchedule,
-        schedule: Fixtures.office.onList(1),
-      );
+    test(
+      'moving a schedule to another list is a reduction unless that list contains the first',
+      () {
+        final move = StrictOperation(
+          kind: StrictOperationKind.upsertSchedule,
+          schedule: Fixtures.office.onList(1),
+        );
 
-      final assessment = StrictPolicy.assess(move, withSocial());
-      expect(assessment.reasons, [ReductionReason.coverageReduced]);
-      expect(assessment.removedMinutesPerWeek, 2400);
+        final assessment = StrictPolicy.assess(move, withSocial());
+        expect(assessment.reasons, [ReductionReason.coverageReduced]);
+        expect(assessment.removedMinutesPerWeek, 2400);
 
-      final contained = StrictPolicy.assess(
-        move,
-        withSocial(),
-        listSupersets: const [
-          [0, 1],
-        ],
-      );
-      expect(contained.isReduction, isFalse);
-    });
+        final contained = StrictPolicy.assess(
+          move,
+          withSocial(),
+          listSupersets: const [
+            [0, 1],
+          ],
+        );
+        expect(contained.isReduction, isFalse);
+      },
+    );
 
     test('each list has a pending-change target of its own', () {
       expect(
@@ -318,7 +324,10 @@ void main() {
 
     test('a waiting change knows which list it refers to', () {
       expect(
-        const StrictOperation(kind: StrictOperationKind.replaceSelection, intValue: 2).referencedSlot,
+        const StrictOperation(
+          kind: StrictOperationKind.replaceSelection,
+          intValue: 2,
+        ).referencedSlot,
         2,
       );
       expect(
@@ -329,7 +338,10 @@ void main() {
         4,
       );
       expect(
-        const StrictOperation(kind: StrictOperationKind.setStrictMode, boolValue: false).referencedSlot,
+        const StrictOperation(
+          kind: StrictOperationKind.setStrictMode,
+          boolValue: false,
+        ).referencedSlot,
         isNull,
       );
     });
@@ -359,7 +371,10 @@ void main() {
         const PolicyChangeRequest.deleteSelectionList(2).strictOperation.kind,
         StrictOperationKind.deleteSelectionList,
       );
-      expect(const PolicyChangeRequest.renameSelectionList(2, 'x').withPin('482193').stringValue, 'x');
+      expect(
+        const PolicyChangeRequest.renameSelectionList(2, 'x').withPin('482193').stringValue,
+        'x',
+      );
     });
 
     test('maps bridge requests onto strict operations', () {

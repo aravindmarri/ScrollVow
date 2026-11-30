@@ -320,15 +320,14 @@ abstract final class PolicySimulator {
     final markers = <SimulationMarker>[];
 
     // Time order; changes due at the same minute keep the order given.
-    final ordered = [
-      for (final (index, change) in changes.indexed) (index, change),
-    ]..sort((a, b) {
-      if (a.$2.dayIndex != b.$2.dayIndex) return a.$2.dayIndex.compareTo(b.$2.dayIndex);
-      if (a.$2.minuteOfDay != b.$2.minuteOfDay) {
-        return a.$2.minuteOfDay.compareTo(b.$2.minuteOfDay);
-      }
-      return a.$1.compareTo(b.$1);
-    });
+    final ordered = [for (final (index, change) in changes.indexed) (index, change)]
+      ..sort((a, b) {
+        if (a.$2.dayIndex != b.$2.dayIndex) return a.$2.dayIndex.compareTo(b.$2.dayIndex);
+        if (a.$2.minuteOfDay != b.$2.minuteOfDay) {
+          return a.$2.minuteOfDay.compareTo(b.$2.minuteOfDay);
+        }
+        return a.$1.compareTo(b.$1);
+      });
 
     // The active schedules for every minute, with pending changes applied
     // from the minute they may take effect. Sets are interned so that a
@@ -383,8 +382,9 @@ abstract final class PolicySimulator {
             if (coverage.contains(minuteOfWeek)) entry,
         ];
         if (entries.isEmpty) continue;
-        final key = [for (final entry in entries) '${entry.id}\u0000${entry.kind.index}\u0000${entry.slot}']
-            .join('\u0001');
+        final key = [
+          for (final entry in entries) '${entry.id}\u0000${entry.kind.index}\u0000${entry.slot}',
+        ].join('\u0001');
         final known = setIndex[key];
         if (known != null) {
           active[index * _dayLength + minute] = known;
@@ -559,9 +559,7 @@ abstract final class PolicySimulator {
         }
       }
       if (others.isSupersetOf(WeekCoverage.ofWindows(schedule.windows))) {
-        notes.add(
-          SimulationNote(SimulationNoteCode.redundantSchedule, scheduleId: schedule.id),
-        );
+        notes.add(SimulationNote(SimulationNoteCode.redundantSchedule, scheduleId: schedule.id));
       }
     }
     for (final schedule in enabled) {

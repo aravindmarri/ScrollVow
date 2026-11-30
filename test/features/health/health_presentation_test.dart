@@ -56,7 +56,9 @@ const _codes = [
 void main() {
   group('states', () {
     test('every state has a name and a sentence of its own', () {
-      final titles = {for (final state in IntegrityState.values) HealthPresentation.stateTitle(state)};
+      final titles = {
+        for (final state in IntegrityState.values) HealthPresentation.stateTitle(state),
+      };
       final details = {
         for (final state in IntegrityState.values) HealthPresentation.stateDetail(state),
       };
@@ -78,7 +80,8 @@ void main() {
 
     test('no state is described as blocking anything', () {
       for (final state in IntegrityState.values) {
-        final words = '${HealthPresentation.stateTitle(state)} ${HealthPresentation.stateDetail(state)}';
+        final words =
+            '${HealthPresentation.stateTitle(state)} ${HealthPresentation.stateDetail(state)}';
         expect(words, isNot(contains('is blocked')), reason: state.name);
         expect(words, isNot(contains('are blocked')), reason: state.name);
         expect(words, isNot(contains('Protected')), reason: state.name);
@@ -92,7 +95,11 @@ void main() {
         expect(HealthPresentation.intended(_report(intended: intended)), isNot(contains('iOS')));
       }
       for (final observed in ObservedState.values) {
-        expect(HealthPresentation.observed(observed), isNot(contains('iOS')), reason: observed.name);
+        expect(
+          HealthPresentation.observed(observed),
+          isNot(contains('iOS')),
+          reason: observed.name,
+        );
       }
     });
 

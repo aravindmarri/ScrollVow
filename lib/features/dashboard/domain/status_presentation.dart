@@ -224,8 +224,7 @@ class StatusPresentation {
     ),
     'authorization_restricted' => const StatusIssue(
       code: 'authorization_restricted',
-      message:
-          'Screen Time is restricted on this iPhone, so ScrollVow cannot be given access.',
+      message: 'Screen Time is restricted on this iPhone, so ScrollVow cannot be given access.',
       blocking: true,
     ),
     'authorization_unavailable' => const StatusIssue(

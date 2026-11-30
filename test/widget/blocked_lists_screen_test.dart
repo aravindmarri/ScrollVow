@@ -251,9 +251,7 @@ void main() {
     expect(find.byKey(const Key('list-choice-0')), findsNothing);
   });
 
-  testWidgets('choosing an empty list for a schedule is pointed out before saving', (
-    tester,
-  ) async {
+  testWidgets('choosing an empty list for a schedule is pointed out before saving', (tester) async {
     useTallSurface(tester);
     harness.gateway.seedActivePolicy(
       schedules: const [Fixtures.office, Fixtures.sleep],

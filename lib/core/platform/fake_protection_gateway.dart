@@ -173,15 +173,14 @@ class FakeProtectionGateway implements ProtectionGateway {
   }
 
   /// The custom lists with their current counts, in slot order.
-  List<SelectionList> _lists() =>
-      [
-        for (final list in _rules.selectionLists)
-          list.copyWith(
-            applicationCount: _counts(list.slot).applicationCount,
-            categoryCount: _counts(list.slot).categoryCount,
-            webDomainCount: _counts(list.slot).webDomainCount,
-          ),
-      ]..sort((a, b) => a.slot.compareTo(b.slot));
+  List<SelectionList> _lists() => [
+    for (final list in _rules.selectionLists)
+      list.copyWith(
+        applicationCount: _counts(list.slot).applicationCount,
+        categoryCount: _counts(list.slot).categoryCount,
+        webDomainCount: _counts(list.slot).webDomainCount,
+      ),
+  ]..sort((a, b) => a.slot.compareTo(b.slot));
 
   /// The rules together with the counts the simulator reads.
   PolicyRules _rulesWithCounts() => PolicyRules(
@@ -620,7 +619,10 @@ class FakeProtectionGateway implements ProtectionGateway {
       intendedSlots: intended,
       nextStartKnown: !WeekCoverage.ofSchedules(_rules.schedules).isEmpty,
       slots: [
-        for (final slot in [SelectionList.mainSlot, for (final list in _rules.selectionLists) list.slot])
+        for (final slot in [
+          SelectionList.mainSlot,
+          for (final list in _rules.selectionLists) list.slot,
+        ])
           SlotFact(
             slot: slot,
             referenced: inUse.contains(slot),
@@ -863,7 +865,10 @@ class FakeProtectionGateway implements ProtectionGateway {
   }
 
   @override
-  Future<PolicySimulation> simulatePolicy({List<FocusSchedule>? draftSchedules, int dayCount = 7}) async {
+  Future<PolicySimulation> simulatePolicy({
+    List<FocusSchedule>? draftSchedules,
+    int dayCount = 7,
+  }) async {
     _maybeFail();
     final now = _now();
     final count = dayCount < 1 ? 1 : (dayCount > 14 ? 14 : dayCount);

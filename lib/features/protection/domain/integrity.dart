@@ -482,11 +482,7 @@ abstract final class IntegrityMonitor {
     if (facts.clockSuspicious) add(IntegrityCode.clockSuspicious, FindingSeverity.info);
     if (facts.timeZoneGrace) add(IntegrityCode.timeZoneGrace, FindingSeverity.info);
     if (facts.recentExtensionErrors > 0) {
-      add(
-        IntegrityCode.extensionErrors,
-        FindingSeverity.warning,
-        FindingAction.exportDiagnostics,
-      );
+      add(IntegrityCode.extensionErrors, FindingSeverity.warning, FindingAction.exportDiagnostics);
     }
 
     final critical = findings.any((finding) => finding.severity == FindingSeverity.critical);

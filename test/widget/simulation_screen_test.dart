@@ -18,8 +18,10 @@ class _NoSimulationGateway extends FakeProtectionGateway {
   _NoSimulationGateway({super.now});
 
   @override
-  Future<PolicySimulation> simulatePolicy({List<FocusSchedule>? draftSchedules, int dayCount = 7}) async =>
-      throw const BridgeFailure('channel-error', 'The native engine is not available.');
+  Future<PolicySimulation> simulatePolicy({
+    List<FocusSchedule>? draftSchedules,
+    int dayCount = 7,
+  }) async => throw const BridgeFailure('channel-error', 'The native engine is not available.');
 }
 
 Future<void> _openSchedule(WidgetTester tester, TestHarness harness) async {

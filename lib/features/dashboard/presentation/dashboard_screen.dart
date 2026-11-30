@@ -117,11 +117,8 @@ class DashboardScreen extends ConsumerWidget {
                 child: const Text('Allow Screen Time access'),
               ),
               IssueAction.chooseApps => TextButton(
-                onPressed: () => runSelectionChange(
-                  context,
-                  ref,
-                  slot: issue.slot ?? SelectionList.mainSlot,
-                ),
+                onPressed: () =>
+                    runSelectionChange(context, ref, slot: issue.slot ?? SelectionList.mainSlot),
                 child: const Text('Choose what to block'),
               ),
               IssueAction.recheck => TextButton(

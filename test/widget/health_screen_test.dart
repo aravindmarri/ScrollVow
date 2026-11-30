@@ -47,10 +47,7 @@ void main() {
     harness.gateway.recordShieldSeen();
     await _openHealth(tester, harness);
 
-    expect(
-      find.text('iOS drew a shield 10:00 AM, during this protected stretch.'),
-      findsOneWidget,
-    );
+    expect(find.text('iOS drew a shield 10:00 AM, during this protected stretch.'), findsOneWidget);
     expect(find.text('None seen yet'), findsNothing);
   });
 
@@ -64,10 +61,7 @@ void main() {
     await tester.tap(find.byKey(const Key('health-check-again')));
     await settle(tester);
 
-    expect(
-      find.text('iOS drew a shield 10:05 AM, during this protected stretch.'),
-      findsOneWidget,
-    );
+    expect(find.text('iOS drew a shield 10:05 AM, during this protected stretch.'), findsOneWidget);
   });
 
   testWidgets('outside protected hours nothing is expected of iOS', (tester) async {

@@ -45,7 +45,12 @@ class HealthScreen extends ConsumerWidget {
       body: RefreshIndicator.adaptive(
         onRefresh: () => ref.read(protectionStatusProvider.notifier).refresh(),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(SvSpacing.md, SvSpacing.sm, SvSpacing.md, SvSpacing.xl),
+          padding: const EdgeInsets.fromLTRB(
+            SvSpacing.md,
+            SvSpacing.sm,
+            SvSpacing.md,
+            SvSpacing.xl,
+          ),
           children: switch (report) {
             AsyncData(:final value) => _content(context, ref, value),
             AsyncError(:final error) => [
@@ -82,7 +87,9 @@ class HealthScreen extends ConsumerWidget {
 
     final tone = switch (report.state) {
       IntegrityState.active => theme.colorScheme.primary,
-      IntegrityState.scheduled || IntegrityState.idle || IntegrityState.notConfigured => colors.neutral,
+      IntegrityState.scheduled ||
+      IntegrityState.idle ||
+      IntegrityState.notConfigured => colors.neutral,
       IntegrityState.degraded => colors.attention,
       IntegrityState.awaitingAuthorization ||
       IntegrityState.recoveryRequired ||
@@ -107,7 +114,10 @@ class HealthScreen extends ConsumerWidget {
                   style: theme.textTheme.headlineSmall?.copyWith(color: tone),
                 ),
                 const SizedBox(height: SvSpacing.xs),
-                Text(HealthPresentation.stateDetail(report.state), style: theme.textTheme.bodyLarge),
+                Text(
+                  HealthPresentation.stateDetail(report.state),
+                  style: theme.textTheme.bodyLarge,
+                ),
               ],
             ),
           ),
@@ -232,7 +242,9 @@ class _EvidenceRow extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ExcludeSemantics(child: Icon(icon, size: 22, color: theme.colorScheme.onSurfaceVariant)),
+            ExcludeSemantics(
+              child: Icon(icon, size: 22, color: theme.colorScheme.onSurfaceVariant),
+            ),
             const SizedBox(width: SvSpacing.md),
             Expanded(
               child: Column(

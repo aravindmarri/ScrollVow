@@ -126,9 +126,8 @@ class _ScheduleEditorScreenState extends ConsumerState<ScheduleEditorScreen> {
     ];
     // Pushed on top of this screen, so the edits are still here on the way
     // back.
-    Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(builder: (_) => SimulationScreen(draft: schedules)),
-    );
+    Navigator.of(context)
+        .push<void>(MaterialPageRoute<void>(builder: (_) => SimulationScreen(draft: schedules)));
   }
 
   @override

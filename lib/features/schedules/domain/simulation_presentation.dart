@@ -38,7 +38,8 @@ abstract final class SimulationPresentation {
     required bool use24Hour,
   }) {
     final names = [for (final id in segment.scheduleIds) scheduleName(id)].join(' and ');
-    final hours = '${_time(segment.startMinute, use24Hour)} – ${_time(segment.endMinute, use24Hour)}';
+    final hours =
+        '${_time(segment.startMinute, use24Hour)} – ${_time(segment.endMinute, use24Hour)}';
     final lists = [
       for (final slot in segment.slots)
         if (slot != SelectionList.mainSlot) listName(slot),

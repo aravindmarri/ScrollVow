@@ -104,16 +104,18 @@ class PigeonProtectionGateway implements ProtectionGateway {
       _call(() async => _policy(await _api.cancelPendingChange(changeId)));
 
   @override
-  Future<PolicySimulation> simulatePolicy({List<FocusSchedule>? draftSchedules, int dayCount = 7}) =>
-      _call(() async {
-        final simulation = await _api.simulatePolicy(
-          pg.SimulationRequestDto(
-            dayCount: dayCount,
-            draftSchedules: draftSchedules?.map(_scheduleDto).toList(),
-          ),
-        );
-        return _simulation(simulation);
-      });
+  Future<PolicySimulation> simulatePolicy({
+    List<FocusSchedule>? draftSchedules,
+    int dayCount = 7,
+  }) => _call(() async {
+    final simulation = await _api.simulatePolicy(
+      pg.SimulationRequestDto(
+        dayCount: dayCount,
+        draftSchedules: draftSchedules?.map(_scheduleDto).toList(),
+      ),
+    );
+    return _simulation(simulation);
+  });
 
   // --- Accountability -----------------------------------------------------
   @override

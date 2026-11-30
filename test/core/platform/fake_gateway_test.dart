@@ -632,7 +632,11 @@ void main() {
       expect(marker.summary, 'Delete a schedule');
       // Monday keeps office hours, Tuesday keeps them until 10:00, then none.
       expect(simulation.days.take(3).map((day) => day.protectedMinutes).toList(), [960, 540, 480]);
-      expect((await gateway.getPolicy()).schedules, hasLength(2), reason: 'simulating changes nothing');
+      expect(
+        (await gateway.getPolicy()).schedules,
+        hasLength(2),
+        reason: 'simulating changes nothing',
+      );
     });
 
     test('a change that leaves the timetable alone is marked and alters nothing', () async {

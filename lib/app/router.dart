@@ -84,14 +84,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                     builder: (context, state) =>
                         ScheduleEditorScreen(existing: state.extra as FocusSchedule?),
                   ),
-                  GoRoute(
-                    path: 'preview',
-                    builder: (context, state) => const SimulationScreen(),
-                  ),
-                  GoRoute(
-                    path: 'lists',
-                    builder: (context, state) => const BlockedListsScreen(),
-                  ),
+                  GoRoute(path: 'preview', builder: (context, state) => const SimulationScreen()),
+                  GoRoute(path: 'lists', builder: (context, state) => const BlockedListsScreen()),
                 ],
               ),
             ],

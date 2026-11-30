@@ -97,10 +97,7 @@ void main() {
         _status(
           ProtectionState.active,
           names: ['Office hours'],
-          integrity: _report(
-            evidence: EvidenceLevel.seenEarlier,
-            seenAt: DateTime(2026, 3, 1, 22),
-          ),
+          integrity: _report(evidence: EvidenceLevel.seenEarlier, seenAt: DateTime(2026, 3, 1, 22)),
         ),
       );
       expect(presentation.tone, StatusTone.active);
@@ -282,7 +279,10 @@ void main() {
       expect(issues.single.code, 'selection_empty');
       expect(issues.single.slot, 2);
       expect(issues.single.action, IssueAction.chooseApps);
-      expect(issues.single.message, '“Social” is empty, so the schedules that use it block nothing.');
+      expect(
+        issues.single.message,
+        '“Social” is empty, so the schedules that use it block nothing.',
+      );
     });
 
     test('a finding about the main list reads as it always did', () {
