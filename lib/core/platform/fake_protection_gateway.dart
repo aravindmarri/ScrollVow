@@ -107,6 +107,10 @@ class FakeProtectionGateway implements ProtectionGateway {
   /// Selections parked until the PIN is supplied, by slot.
   final Map<int, SelectionSummary> _selectionDrafts = {};
   final List<_Pending> _pending = [];
+
+  /// The simulated change history, oldest first, kept to the native limit.
+  final List<ChangeRecord> _history = [];
+  static const int _historyLimit = 200;
   DateTime? _protectedSince;
   final List<ProtectionEvent> _events = [];
   Set<ScheduleKind> _activeKinds = {};
@@ -212,6 +216,38 @@ class FakeProtectionGateway implements ProtectionGateway {
   }
 
   String _nextId(String prefix) => '$prefix-${++_sequence}';
+
+  void _recordChange(
+    ChangeEvent event,
+    String summary, {
+    PolicyOperationKind? kind,
+    List<ReductionReason> reasons = const [],
+    int delaySeconds = 0,
+    String? targetKey,
+  }) {
+    _history.add(
+      ChangeRecord(
+        id: _nextId('record'),
+        at: _now(),
+        event: event,
+        summary: summary,
+        reasons: reasons,
+        delaySeconds: delaySeconds,
+        kind: kind,
+        targetKey: targetKey,
+      ),
+    );
+    if (_history.length > _historyLimit) _history.removeAt(0);
+  }
+
+  void _recordResolved(_Pending pending, ChangeEvent event) => _recordChange(
+    event,
+    pending.change.summary,
+    kind: pending.change.kind,
+    reasons: pending.change.reasons,
+    delaySeconds: pending.change.requiredSeconds,
+    targetKey: pending.change.targetKey,
+  );
 
   // --- Authorization --------------------------------------------------------
   @override
@@ -503,8 +539,11 @@ class FakeProtectionGateway implements ProtectionGateway {
             detail: pending.change.targetKey.split(':').first,
           ),
         );
+        _recordResolved(pending, ChangeEvent.appliedAfterWait);
       } on ScheduleValidationException {
-        // The change no longer applies (for example its schedule is gone).
+        // The change no longer applies (for example its schedule is gone),
+        // and the history says so.
+        _recordResolved(pending, ChangeEvent.dropped);
       }
     }
     // Schedules of vows that can no longer shield anything are filed away.
@@ -604,10 +643,15 @@ class FakeProtectionGateway implements ProtectionGateway {
       selectionLists: lists,
       vows: vows,
     );
+    final restoring = !policyReadable;
     _pending.clear();
     _activatedAt = _now();
     policyReadable = true;
     _version++;
+    _recordChange(
+      ChangeEvent.activated,
+      restoring ? 'Configuration restored' : 'Protection activated',
+    );
     return PolicyChangeResult(
       outcome: PolicyChangeOutcome.applied,
       policy: _snapshot(),
@@ -893,6 +937,14 @@ class FakeProtectionGateway implements ProtectionGateway {
       };
       _pending.removeWhere((pending) => keys.contains(pending.change.targetKey));
     }
+    _recordChange(
+      assessment.willBeDelayed ? ChangeEvent.scheduled : ChangeEvent.applied,
+      _summaryFor(operation),
+      kind: request.kind,
+      reasons: assessment.reasons,
+      delaySeconds: assessment.delaySeconds,
+      targetKey: operation.targetKey,
+    );
     if (assessment.willBeDelayed) {
       final pending = _makePending(operation, assessment, request.kind, selection: draft);
       _pending.add(pending);
@@ -923,9 +975,12 @@ class FakeProtectionGateway implements ProtectionGateway {
   @override
   Future<PolicySnapshot> cancelPendingChange(String changeId) async {
     _maybeFail();
-    final before = _pending.length;
-    _pending.removeWhere((pending) => pending.change.id == changeId);
-    if (_pending.length != before) _version++;
+    final cancelled = _pending.where((pending) => pending.change.id == changeId).toList();
+    for (final pending in cancelled) {
+      _pending.remove(pending);
+      _recordResolved(pending, ChangeEvent.cancelled);
+    }
+    if (cancelled.isNotEmpty) _version++;
     return _snapshot();
   }
 
@@ -1065,6 +1120,12 @@ class FakeProtectionGateway implements ProtectionGateway {
   Future<List<ProtectionEvent>> getProtectionEvents() async {
     _maybeFail();
     return List.unmodifiable(_events);
+  }
+
+  @override
+  Future<List<ChangeRecord>> getChangeHistory() async {
+    _maybeFail();
+    return List.unmodifiable(_history.reversed);
   }
 
   @override

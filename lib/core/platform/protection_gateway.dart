@@ -62,6 +62,10 @@ abstract interface class ProtectionGateway {
   Future<List<ProtectionEvent>> getProtectionEvents();
   Future<void> acknowledgeProtectionEvents(List<String> eventIds);
 
+  /// The native engine's local record of changes, newest first. There is no
+  /// call to add to it or remove from it.
+  Future<List<ChangeRecord>> getChangeHistory();
+
   // On-device AI (optional, advisory, read-only)
   Future<AIAvailability> getAIAvailability();
   Future<void> setAIEnabled({required bool enabled});

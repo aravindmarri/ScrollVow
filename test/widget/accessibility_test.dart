@@ -346,19 +346,20 @@ void main() {
         await settle(tester);
         expect(tester.takeException(), isNull);
 
+        // The buttons are at the top of the list, so the editor first: the
+        // list keeps its scroll position when it is returned to.
+        await tester.tap(find.byKey(const Key('make-vow')));
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(const Key('vow-name')), findsOneWidget);
+
+        await tester.tap(find.byTooltip('Back'));
+        await settle(tester);
         await _bringIntoView(tester, find.byKey(const Key('vow-evenings')));
         await tester.tap(find.byKey(const Key('vow-evenings')));
         await settle(tester);
         expect(tester.takeException(), isNull);
         expect(find.byKey(const Key('vow-progress')), findsOneWidget);
-
-        await tester.tap(find.byTooltip('Back'));
-        await settle(tester);
-        await _bringIntoView(tester, find.byKey(const Key('make-vow')));
-        await tester.tap(find.byKey(const Key('make-vow')));
-        await settle(tester);
-        expect(tester.takeException(), isNull);
-        expect(find.byKey(const Key('vow-name')), findsOneWidget);
       });
     }
   });

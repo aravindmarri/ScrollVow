@@ -213,6 +213,10 @@ final class ProtectionBridge: ProtectionHostApi {
         return context.journal.readAll().map(\.dto)
     }
 
+    func getChangeHistory() async throws -> [ChangeRecordDto] {
+        engine.changeHistory().map(\.dto)
+    }
+
     func acknowledgeProtectionEvents(eventIds: [String]) async throws {
         guard let context = engine.context, !eventIds.isEmpty else { return }
         let identifiers = Set(eventIds)

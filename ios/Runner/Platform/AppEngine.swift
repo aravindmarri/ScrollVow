@@ -165,6 +165,25 @@ final class AppEngine {
         context?.log.log(level, category, message)
     }
 
+    /// Adds an entry to the local change history.
+    func recordChange(_ record: ChangeRecord) {
+        guard let context else { return }
+        let saved = context.lock.withLock {
+            var history = StateFiles.load(ChangeHistory.self, from: context.directory.historyURL) ?? ChangeHistory()
+            history.append(record)
+            return StateFiles.save(history, to: context.directory.historyURL)
+        }
+        if !saved {
+            log(.error, "history", "could not save the change history")
+        }
+    }
+
+    /// The change history, newest first.
+    func changeHistory() -> [ChangeRecord] {
+        guard let context else { return [] }
+        return (StateFiles.load(ChangeHistory.self, from: context.directory.historyURL) ?? ChangeHistory()).newestFirst
+    }
+
     // MARK: Policy access
 
     /// The calendar day vow decisions are made on at `now`: the device's day,
@@ -355,6 +374,10 @@ final class AppEngine {
         }
         for change in due.applied {
             record(.pendingApplied, detail: change.targetKey.components(separatedBy: ":").first)
+            recordChange(.resolved(change, as: .appliedAfterWait, at: now))
+        }
+        for change in due.dropped {
+            recordChange(.resolved(change, as: .dropped, at: now))
         }
         log(.notice, "policy", "applied \(due.applied.count) due changes, dropped \(due.dropped.count)")
         return true

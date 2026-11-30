@@ -156,6 +156,24 @@ class PigeonProtectionGateway implements ProtectionGateway {
   });
 
   @override
+  Future<List<ChangeRecord>> getChangeHistory() => _call(() async {
+    final records = await _api.getChangeHistory();
+    return [
+      for (final record in records)
+        ChangeRecord(
+          id: record.id,
+          at: DateTime.fromMillisecondsSinceEpoch(record.atMs),
+          event: ChangeEvent.values[record.event.index],
+          summary: record.summary,
+          reasons: record.reasons.map(_reason).toList(),
+          delaySeconds: record.delaySeconds,
+          kind: record.kind == null ? null : PolicyOperationKind.values[record.kind!.index],
+          targetKey: record.targetKey,
+        ),
+    ];
+  });
+
+  @override
   Future<void> acknowledgeProtectionEvents(List<String> eventIds) =>
       _call(() => _api.acknowledgeProtectionEvents(eventIds));
 

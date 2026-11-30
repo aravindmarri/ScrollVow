@@ -850,6 +850,36 @@ enum ProtectionEventTypeDto {
   monitoringFailed,
 }
 
+/// What happened to a change to the policy.
+enum ChangeEventDto { applied, scheduled, cancelled, appliedAfterWait, dropped, activated }
+
+/// One entry in the local change history.
+class ChangeRecordDto {
+  ChangeRecordDto({
+    required this.id,
+    required this.atMs,
+    required this.event,
+    required this.summary,
+    required this.reasons,
+    required this.delaySeconds,
+    this.kind,
+    this.targetKey,
+  });
+
+  String id;
+  int atMs;
+  ChangeEventDto event;
+
+  /// May name a schedule, a list or a vow. Never logged.
+  String summary;
+  List<ReductionReasonDto> reasons;
+  int delaySeconds;
+
+  /// `null` for activation.
+  PolicyOperationKindDto? kind;
+  String? targetKey;
+}
+
 class ProtectionEventDto {
   ProtectionEventDto({
     required this.id,
@@ -1048,6 +1078,11 @@ abstract class ProtectionHostApi {
   // History ------------------------------------------------------------------
   @async
   List<ProtectionEventDto> getProtectionEvents();
+
+  /// The local change history, newest first. Read only: nothing on this side
+  /// can add to it or remove from it.
+  @async
+  List<ChangeRecordDto> getChangeHistory();
 
   @async
   void acknowledgeProtectionEvents(List<String> eventIds);

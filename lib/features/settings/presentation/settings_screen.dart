@@ -130,6 +130,15 @@ class _ProtectionSection extends ConsumerWidget {
               description: value ? 'Refuse app deletion' : 'Allow app deletion',
             ),
           ),
+          const Divider(indent: SvSpacing.md),
+          ListTile(
+            key: const Key('history-link'),
+            leading: const Icon(SvIcons.clock),
+            title: const Text('Change history'),
+            subtitle: const Text('What was changed, what waited and what was cancelled'),
+            trailing: const Icon(SvIcons.chevron),
+            onTap: () => context.go(Routes.history),
+          ),
         ],
       ),
     );

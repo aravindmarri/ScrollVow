@@ -172,6 +172,7 @@ extension AppEngine {
         }
 
         record(.policyChanged, detail: operation.kind.rawValue)
+        recordChange(.requested(operation, assessment: result.assessment, in: view.policy, at: view.now))
         log(.notice, "policy", "\(operation.kind.rawValue): \(result.assessment.willBeDelayed ? "scheduled" : "applied")")
 
         var report: MonitoringReport?
@@ -246,6 +247,19 @@ extension AppEngine {
             return rejected(error)
         }
         record(.policyChanged, detail: "activated")
+        recordChange(
+            ChangeRecord(
+                id: UUID().uuidString,
+                at: Date(),
+                event: .activated,
+                kind: nil,
+                isPinRecovery: false,
+                summary: view.isReadable ? "Protection activated" : "Configuration restored",
+                reasons: [],
+                delaySeconds: 0,
+                targetKey: nil
+            )
+        )
         log(.notice, "policy", "protection activated")
 
         let report = ensureMonitoring(for: policy, force: true)
@@ -273,6 +287,7 @@ extension AppEngine {
             context.selectionStore.remove(slot: change.operation.listSlot, .pending)
         }
         record(.policyChanged, detail: "pending_cancelled")
+        recordChange(.resolved(change, as: .cancelled, at: Date()))
         await notifications.syncPendingChangeNotifications(for: saved, now: Date())
         return policyView()
     }

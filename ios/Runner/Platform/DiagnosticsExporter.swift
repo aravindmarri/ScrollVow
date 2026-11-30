@@ -84,6 +84,13 @@ enum DiagnosticsExporter {
             lines.append("  no runtime state yet")
         }
 
+        // The history's entries name schedules and vows; only the count goes
+        // into a file that may be shared.
+        let history = StateFiles.load(ChangeHistory.self, from: context.directory.historyURL)
+        lines.append("")
+        lines.append("Change history")
+        lines.append("  entries: \(history?.records.count ?? 0)")
+
         let evidence = StateFiles.load(ShieldEvidence.self, from: context.directory.evidenceURL)
         lines.append("")
         lines.append("Evidence")

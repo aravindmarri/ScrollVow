@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:scrollvow/core/platform/protection_models.dart';
+import 'package:scrollvow/features/schedules/presentation/schedule_screen.dart';
 
 import '../support/fixtures.dart';
 import '../support/test_app.dart';
@@ -94,11 +95,20 @@ void main() {
     await _tap(tester, find.text('Schedule the change'));
 
     expect(find.text('Ending early'), findsOneWidget);
-    expect(find.text('End the vow “Reclaim my evenings” early'), findsOneWidget);
+    // Waiting, and in the vow's history.
+    expect(
+      find.descendant(
+        of: find.byType(PendingChangeCard),
+        matching: find.text('End the vow “Reclaim my evenings” early'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Requested, waiting · 10:00 AM'), findsOneWidget);
     expect(find.byKey(const Key('end-vow')), findsNothing);
 
     await _tap(tester, find.text('Cancel request'));
     expect(find.text('In force'), findsOneWidget);
+    expect(find.text('Cancelled · 10:00 AM'), findsOneWidget);
     expect((await harness.gateway.getPolicy()).pendingChanges, isEmpty);
     await letSnackBarsExpire(tester);
   });

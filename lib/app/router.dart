@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../features/ai_assistant/presentation/assistant_screen.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
 import '../features/health/presentation/health_screen.dart';
+import '../features/history/presentation/change_history_screen.dart';
 import '../features/insights/presentation/insights_screen.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/protection/presentation/protection_controllers.dart';
@@ -150,6 +151,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(path: 'privacy', builder: (context, state) => const PrivacyScreen()),
                   GoRoute(path: 'recovery', builder: (context, state) => const RecoveryScreen()),
+                  GoRoute(
+                    path: 'history',
+                    builder: (context, state) => const ChangeHistoryScreen(),
+                  ),
                 ],
               ),
             ],

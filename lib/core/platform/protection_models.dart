@@ -709,6 +709,58 @@ class ProtectionEvent {
   final String? detail;
 }
 
+/// What happened to a change to the policy. The same names, in the same
+/// order, as the native `ChangeEvent`.
+enum ChangeEvent {
+  applied,
+  scheduled,
+  cancelled,
+  appliedAfterWait,
+  dropped,
+  activated;
+
+  /// A few words for the history list.
+  String get label => switch (this) {
+    ChangeEvent.applied => 'Applied',
+    ChangeEvent.scheduled => 'Requested, waiting',
+    ChangeEvent.cancelled => 'Cancelled',
+    ChangeEvent.appliedAfterWait => 'Applied after the wait',
+    ChangeEvent.dropped => 'Dropped',
+    ChangeEvent.activated => 'Activated',
+  };
+}
+
+/// One entry in the native engine's local change history. Read only on this
+/// side.
+@immutable
+class ChangeRecord {
+  const ChangeRecord({
+    required this.id,
+    required this.at,
+    required this.event,
+    required this.summary,
+    this.reasons = const [],
+    this.delaySeconds = 0,
+    this.kind,
+    this.targetKey,
+  });
+
+  final String id;
+  final DateTime at;
+  final ChangeEvent event;
+
+  /// May name a schedule, a list or a vow. Never logged.
+  final String summary;
+  final List<ReductionReason> reasons;
+
+  /// How long the change had to wait. Zero when it applied at once.
+  final int delaySeconds;
+
+  /// `null` for activation.
+  final PolicyOperationKind? kind;
+  final String? targetKey;
+}
+
 // ---------------------------------------------------------------------------
 // On-device AI
 // ---------------------------------------------------------------------------

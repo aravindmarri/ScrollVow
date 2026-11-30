@@ -21,4 +21,5 @@ abstract final class Routes {
   static const String limitations = '/settings/limitations';
   static const String privacy = '/settings/privacy';
   static const String recovery = '/settings/recovery';
+  static const String history = '/settings/history';
 }

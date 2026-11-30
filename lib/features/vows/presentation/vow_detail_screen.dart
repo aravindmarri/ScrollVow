@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utilities/time_format.dart';
 import '../../../shared/widgets/schedule_inputs.dart';
 import '../../../shared/widgets/sv_widgets.dart';
+import '../../history/presentation/change_history_screen.dart';
 import '../../protection/presentation/protection_controllers.dart';
 import '../../schedules/domain/schedule_models.dart';
 import '../../schedules/presentation/schedule_screen.dart';
@@ -177,9 +178,29 @@ class _VowBody extends ConsumerWidget {
             ),
           const SizedBox(height: SvSpacing.lg),
           ..._actions(context, ref, state),
+          ..._history(context, ref),
         ],
       ),
     );
+  }
+
+  /// What has been asked of this vow and its schedules, newest first.
+  List<Widget> _history(BuildContext context, WidgetRef ref) {
+    final records = ref.watch(changeHistoryProvider).value ?? const <ChangeRecord>[];
+    final keys = {
+      'vow:${vow.id}',
+      for (final schedule in [...policy.schedulesOf(vow.id), ...vow.archivedSchedules])
+        'schedule:${schedule.id}',
+    };
+    final mine = [
+      for (final record in records)
+        if (keys.contains(record.targetKey)) record,
+    ];
+    if (mine.isEmpty) return const [];
+    return [
+      const SizedBox(height: SvSpacing.md),
+      ...ChangeHistoryList.entries(context, ref, mine.take(20).toList()),
+    ];
   }
 
   List<Widget> _actions(BuildContext context, WidgetRef ref, VowState state) {

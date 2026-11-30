@@ -183,16 +183,18 @@ extension ReductionReason {
     }
 }
 
-extension PolicyOperation {
-    var kindDto: PolicyOperationKindDto {
-        switch kind {
+extension PolicyOperation.Kind {
+    /// The bridge has two kinds for one: removing the PIN with it, and
+    /// forgotten-PIN recovery.
+    func dto(pinRecovery: Bool) -> PolicyOperationKindDto {
+        switch self {
         case .upsertSchedule: return .upsertSchedule
         case .deleteSchedule: return .deleteSchedule
         case .setStrictMode: return .setStrictMode
         case .setCooldownMinutes: return .setCooldownMinutes
         case .setDenyAppRemoval: return .setDenyAppRemoval
         case .replaceSelection: return .commitSelectionDraft
-        case .removeAccountabilityPin: return isPinRecovery ? .resetAccountabilityPin : .removeAccountabilityPin
+        case .removeAccountabilityPin: return pinRecovery ? .resetAccountabilityPin : .removeAccountabilityPin
         case .upsertSelectionList: return .upsertSelectionList
         case .deleteSelectionList: return .deleteSelectionList
         case .upsertVow: return .upsertVow
@@ -200,6 +202,40 @@ extension PolicyOperation {
         case .endVow: return .endVow
         case .deleteVow: return .deleteVow
         }
+    }
+}
+
+extension ChangeEvent {
+    var dto: ChangeEventDto {
+        switch self {
+        case .applied: return .applied
+        case .scheduled: return .scheduled
+        case .cancelled: return .cancelled
+        case .appliedAfterWait: return .appliedAfterWait
+        case .dropped: return .dropped
+        case .activated: return .activated
+        }
+    }
+}
+
+extension ChangeRecord {
+    var dto: ChangeRecordDto {
+        ChangeRecordDto(
+            id: id,
+            atMs: epochMilliseconds(at),
+            event: event.dto,
+            summary: summary,
+            reasons: reasons.map(\.dto),
+            delaySeconds: Int64(delaySeconds),
+            kind: kind?.dto(pinRecovery: isPinRecovery),
+            targetKey: targetKey
+        )
+    }
+}
+
+extension PolicyOperation {
+    var kindDto: PolicyOperationKindDto {
+        kind.dto(pinRecovery: isPinRecovery)
     }
 
     /// `nil` for `commitSelectionDraft`, which is handled by the selection flow
