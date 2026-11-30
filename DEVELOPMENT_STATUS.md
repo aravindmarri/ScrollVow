@@ -21,7 +21,7 @@ Treat every statement about behaviour below as a description of what the code is
 
 This document is the single place where that distinction is kept. Update it whenever a level changes, and only on the basis of something that was actually run.
 
-The summary above describes `main`. The branch `feature/scrollvow-next-generation` is ahead of it: blocked lists, protection health and the seven-day preview are written there, compile and pass their automated tests, and are equally unobserved on a device. See the next section.
+The summary above describes `main`. The branch `feature/scrollvow-next-generation` is ahead of it: blocked lists, protection health, the seven-day preview, vows, focus sessions, FutureMe and the change history are written there, compile and pass their automated tests, and are equally unobserved on a device. See the next section.
 
 ## Next-generation work
 
@@ -92,6 +92,62 @@ What they did not establish:
 - **The real bridge.** Still never used: the tests and the simulator job use the simulated engine.
 
 Blocker for device validation, unchanged: a signed build needs a paid Apple Developer Program membership ([docs/ios-signing.md](docs/ios-signing.md)), and the project has none.
+
+### Phase 2: commitment platform
+
+Built on the branch in these commits: `c5cc8c8` (the native side of the Vow Engine), `333e376` (vow decisions on the conservative clock, and bounds on vow days, from the automated security review of `c5cc8c8`), `41c42f8` (the Dart mirror, restore with vows, database schema 3; formatted as `eb11e61`), `7b283fa` (the Vows tab and focus sessions), `8285315` (the change history; formatted as `eee719c`), and `5748a78`, `7e93bbc` and `50357e0` (FutureMe, milestones, the journal, the Mindful question, and this documentation). What was built:
+
+- **Vows.** A commitment in the policy document (schema 3): a name, a private reason, a first and last day (1 to 365 days, or open-ended), a mode (Mindful, Focus, Vow), a delay of its own, and schedules that belong to it. Seven states, worked out and never stored. Weakening a vow waits for its delay; strengthening applies at once; removal is judged per owner so that a schedule cannot be moved to a gentler owner to skip the wait. Two days after its end a vow's schedules are filed away with it.
+- **Calendar evaluation.** Shields are now evaluated on calendar days so that a vow's schedules count only within its period. For schedules outside any vow every answer is the weekly answer; the shared vectors check this on every weekly case.
+- **Vow days on the conservative clock.** Whether a vow has finished is decided on the earliest believable day, not on the device clock alone. Found by the automated security review of the first native commit and fixed before anything else was built on it.
+- **Focus now**: one-day Focus vows from the current minute.
+- **FutureMe, milestones, journal**: up to three approved lines per vow on the shield while that vow is blocking, with the vow's day and never its name; milestone days; private notes per vow in the local database.
+- **Mindful**: no delay, and a reflection question on the shield. Pauses before opening and budgets are Phase 3.
+- **Change history**: a bounded native record of every request and what became of it, read-only over the bridge.
+- **Migration.** Existing policies are not converted: a version 2 document reads unchanged and behaves exactly as before, with its schedules under the policy's own rules. Vows are added beside them. Restoring from the app's own copy brings vows back as they were.
+
+#### Where each part stands
+
+| Part | Written | Compiled | Tested by | Device-verified |
+| --- | :-: | :-: | --- | :-: |
+| Vow rules: the model, validation, the vow operations, per-owner cooldowns, calendar coverage and evaluation, states, settling (`ScrollVowCore`) | Yes | Yes | Swift tests and 335 shared vector cases (20 of them vow cases, and vow cases in five other files); the Dart mirror replays the same files | No (scenarios 29, 30) |
+| The day vow decisions are made on (`ConservativeClock.decisionDay`) and the bounds on vow days | Yes | Yes | Swift tests and vectors | No (scenario 31) |
+| `AppEngine`: settling on reconcile, the decision day, restore with vows, the change history | Yes | Yes, in the unsigned iOS build | Nothing reaches `AppEngine`. What it calls is tested in the core | No (scenarios 31, 34, 35) |
+| The bridge: 33 calls; vows, their states and the engine's day in the policy; `getChangeHistory`; structured shield messages | Yes | Yes, on both sides | `bridge_consistency.py`, the enum parity test, the bridge surface test. The real bridge has still never carried a call | No |
+| The shield copy: the vow's day, FutureMe lines, the Mindful question (`ShieldCopywriter`); reading messages saved by earlier versions | Yes | Yes | Swift tests | No (scenario 33) |
+| The Flutter screens: the Vows tab, a vow's page, the editor, Focus now, the change history, milestones, FutureMe, the journal | Yes | Yes | Widget and accessibility tests against the simulated engine | No |
+| Database schema 3 (vows, the schedules' vow, the journal) | Yes | Yes | Tests that upgrade version 1 and version 2 databases in place, and a mirror and restore test | No |
+
+#### CI runs for Phase 2
+
+All on 30 November 2026 (UTC), on `feature/scrollvow-next-generation`. Several runs were cancelled by the next push before GitHub had a macOS runner free; they are listed so that no number is missing.
+
+| Run | Commit | Result | What was observed |
+| --- | --- | --- | --- |
+| #20 | `c5cc8c8`, the native side alone | Failed, as expected | **Swift core: "Executed 202 tests, with 1 failure".** The failure was a test fault: the vector with an unknown vow mode cannot even be decoded in Swift, where the mode is a closed enum, so the test now treats that decoding failure as the rule (`333e376`). The Dart jobs and the bridge check failed because the Dart side was not in the commit; formatting failed on one line of the Pigeon contract over 100 columns. The macOS build jobs were cancelled by the next push |
+| #21, #22 | `333e376`, `41c42f8` | Cancelled | Superseded within minutes. #21's Dart failures were the expected ones (no Dart side yet) |
+| #23 | `eb11e61`, the Dart mirror formatted | Cancelled after the Dart jobs had passed | **Dart analysis and tests passed on Ubuntu and on Windows**: the mirror replays every vector, vow cases included. Formatting and the static checks passed. The macOS jobs were still queued when the Vows tab was pushed |
+| #24 | `7b283fa`, the Vows tab | Failed | `flutter test`: 752 passed, 1 failed: the large-text test of the Vows screens scrolled down looking for a button above, because the list keeps its position when it is returned to. A test fault, corrected in `8285315`. Formatting failed on the new files |
+| #25 | `8285315`, the change history | Cancelled | Superseded by its formatting commit |
+| #26 | `eee719c`, formatted | Failed: Swift core never ran | **The unsigned iOS app built** with vows, the conservative decision day, restore with vows and the change history, and passed its bundle check. The simulator test passed. Dart analysis and tests passed on both systems; formatting and the static checks passed. Swift core: "The job was not acquired by Runner of type hosted even after multiple attempts" |
+| #27 | `7e93bbc` | Cancelled | Superseded by its formatting commit |
+| #28 | `3fc1f1f`, all of Phase 2 formatted | Failed: one Dart test | **Swift core: "Executed 219 tests, with 0 failures"**, the first run of every Phase 2 Swift test. **The unsigned iOS build and its bundle check passed** (FoundationModels weak-linked, all four extensions embedded, a 9,964,777-byte unsigned artifact). The simulator test passed. `flutter analyze`: "No issues found!". `flutter test`: 773 passed, 1 failed, on both systems: the milestone chips' labels were merged into the list, so the test could not find them and a screen reader heard them run together. Corrected in `50357e0`. Offline guard: 56 runtime packages, 0 problems |
+| #29 | `50357e0` | **Passed, every job** | Swift core: "Executed 219 tests, with 0 failures" (Xcode 26.6, Swift 6.3.3). `flutter analyze`: "No issues found!". `flutter test`: **774 passed**, on Ubuntu and on Windows. Offline guard over the resolved dependency graph: 56 runtime packages, 0 problems. The unsigned iOS build and its bundle check passed. Integration test: "Simulator: iPhone 17 Pro, iOS-26-5", "1 test passed", at the first attempt. Formatting, the structure check, the bridge check (0 problems, 33 calls) and the vector check passed |
+
+What these runs established:
+
+- **Everything in Phase 2 compiles**, in Swift 6.3.3 and Dart, including the parts no test reaches: `AppEngine`'s settling, decision day, restore and history, the bridge, and the shield extension's new copy.
+- **The three implementations of the rules agree** (Swift, Dart, Python) on 335 shared cases, 125 of them new in this phase, among them every vow operation and the bounds on vow days.
+- **Policies without vows behave exactly as before.** Every weekly evaluation vector is replayed on calendar days and must give the same answer; the generator asserts the same for every simulation vector.
+- **The screens behave as written against the simulated engine**: a vow is written as a draft, given a schedule and made; ending it early waits and can be cancelled; a draft is deleted with its schedules; a focus session starts at once; a vow's schedule edited from the Schedule tab stays in its vow; the change history records what happened; lines for the shield and the journal are kept per vow.
+
+What they did not establish:
+
+- **Anything about an iPhone.** Scenarios 29 to 35 in [docs/acceptance-tests.md](docs/acceptance-tests.md) were added for exactly the parts automated tests cannot reach, and all 35 scenarios read "Not executed".
+- **`AppEngine` at run time.** It compiles; no test runs it.
+- **The real bridge.** Still never used.
+
+Blocker for device validation, unchanged: a signed build needs a paid Apple Developer Program membership, and the project has none.
 
 ## The five levels
 
@@ -335,3 +391,4 @@ Useful at any point, and independent of the above: install the Flutter SDK local
 | 30 November 2026 | Phase 1, Flutter side (`6732533`, formatted as `46a64e2`). CI run #13: the unsigned iOS app builds with the new engine; Swift core 187/187; Dart 593 of 595, the two failures being faults in new accessibility tests. Corrected in `27bbe1d`; CI run #14: **every job passes**, Dart 595/595 on Ubuntu and on Windows. Nothing was signed or run on a device, and device scenarios 21 to 28 were added, all not executed |
 | 30 November 2026 | Phase 1 documentation and in-app help (`858c541` to `68cfb28`). CI run #17: analyzer clean, Dart 595/595 on both systems, Swift core 187/187, the unsigned iOS build passes. The simulator job was not given a macOS runner by GitHub on two attempts and did not run; it last passed in run #14 |
 | 30 November 2026 | CI run #18 on `e53fc78`: **every job passes.** The simulator job's first attempt hung and was stopped at its 20-minute deadline; the kept log shows the test runner waiting for the launched app's VM Service port, with no test started. The second attempt, on a restarted simulator, passed. First use of the retry path on a runner, and the first evidence of where the hang is |
+| 30 November 2026 | Phase 2, commitment platform (`c5cc8c8` to `50357e0`): vows with modes, their own delays and calendar days; vow decisions on the conservative clock and bounded vow days (from the automated security review of `c5cc8c8`); the Dart mirror and database schema 3; the Vows tab and focus sessions; the change history; FutureMe, milestones and the journal. CI run #28: Swift core 219/219, the unsigned iOS build and the simulator test pass, Dart 773 of 774 with a test fault corrected in `50357e0`. CI run #29 on `50357e0`: **every job passes**, Swift core 219/219, Dart 774/774 on Ubuntu and on Windows, the analyzer reports no issues, and the simulator test passed at the first attempt. Nothing was signed or run on a device. Device scenarios 29 to 35 added, all not executed |

@@ -72,25 +72,26 @@ flowchart LR
 | File | Cases | Rule |
 | --- | --- | --- |
 | `coverage_cases.json` | 10 | Which minutes of the week a set of schedules covers |
-| `evaluation_cases.json` | 29 | What is active at a given minute, which blocked lists should be shielded, when it ends, what comes next |
-| `strict_cases.json` | 62 | Whether a change is a reduction, how many minutes it removes, how long it waits. Includes every list operation and what is known about which lists contain which |
-| `validation_cases.json` | 40 | Which policies, schedules and lists are rejected, and with which code |
-| `planner_cases.json` | 8 | Which DeviceActivity activities a policy needs |
-| `simulation_cases.json` | 21 | What a policy does over consecutive days: segments, pending changes, clock changes, and every note the simulator makes |
+| `evaluation_cases.json` | 41 | What is active at a given minute, which blocked lists should be shielded, when it ends, what comes next. The cases with vows are on calendar days; every weekly case is also replayed on two calendar weeks, which must give the same answer |
+| `strict_cases.json` | 117 | Whether a change is a reduction, how many minutes it removes, how long it waits. Includes every list operation, what is known about which lists contain which, and every vow operation: making, editing, extending, shortening, ending early, deleting, moving schedules between owners, and the bounds on vow days |
+| `validation_cases.json` | 69 | Which policies, schedules, lists and vows are rejected, and with which code |
+| `planner_cases.json` | 10 | Which DeviceActivity activities a policy needs; a draft's schedules need none |
+| `simulation_cases.json` | 28 | What a policy does over consecutive days: segments, pending changes, clock changes, vows starting and ending, and every note the simulator makes |
 | `integrity_cases.json` | 40 | The state, the three levels of knowledge and the findings for a set of observed facts |
+| `vow_cases.json` | 20 | The state of each vow on a given day with given waiting changes, and what settling files away |
 
-That is 210 cases. To add a case, edit the generator, run it, and commit the regenerated JSON. CI fails if the committed files differ from what the generator produces. Three implementations agreeing is good evidence; it is not proof, since all three were written by the same author from the same understanding.
+That is 335 cases. To add a case, edit the generator, run it, and commit the regenerated JSON. CI fails if the committed files differ from what the generator produces. Three implementations agreeing is good evidence; it is not proof, since all three were written by the same author from the same understanding.
 
 ## What the suites cover
 
-### Swift (`ios/Shared/Tests/ScrollVowCoreTests`, 187 test functions)
+### Swift (`ios/Shared/Tests/ScrollVowCoreTests`, 219 test functions)
 
 | File | Subject |
 | --- | --- |
-| `SharedVectorTests` | Replays all seven vector files |
+| `SharedVectorTests` | Replays all eight vector files |
 | `ScheduleEvaluatorTests` | Overnight windows, weekends, daylight-saving transitions, time zones |
 | `StrictModeEngineTests` | Reductions, delays, replacement, cancellation, activation, due changes |
-| `ConservativeClockTests` | Monotonic credit, restarts, clock jumps, time-zone grace |
+| `ConservativeClockTests` | Monotonic credit, restarts, clock jumps, time-zone grace, and the day vow decisions are made on |
 | `PinVaultTests` | Format rules, PBKDF2 known answers, verification, lockouts, removal |
 | `PersistenceTests` | Policy store checksums and backup, event journal, diagnostics log rotation |
 | `ProtectionReconcilerTests` | Overlaps, boundary lookahead, one store per list, clearing stores nobody needs, fail-closed (including when the run-time state is lost too), missed boundaries, events, with recording fakes |
@@ -98,13 +99,17 @@ That is 210 cases. To add a case, edit the generator, run it, and commit the reg
 | `PolicySimulatorTests` | Days from a time zone (including the days the clocks change), where a moment falls, pending changes |
 | `IntegrityMonitorTests` | Gathering facts from a reconciliation, evidence levels, findings |
 | `RoutineValidatorTests` | Validation of AI-proposed schedules; numeric grounding |
-| `ShieldCopywriterTests` | Shield wording |
+| `ShieldCopywriterTests` | Shield wording; a vow's day and its own lines (FutureMe); the Mindful question; messages saved before vows |
+| `VowEngineTests` | Calendar days, vows shielding only within their period, early ends waiting for the delay, settling, progress, persistence, restoring vows through activation |
+| `ChangeHistoryTests` | The bounded history and what each record holds |
 
-### Dart (`test/`, 595 tests)
+### Dart (`test/`, 774 tests)
 
 | Area | Files |
 | --- | --- |
 | Shared vectors | `shared_vectors_test.dart` |
+| Vows | `features/vows/vow_engine_test.dart`, `features/vows/vow_presentation_test.dart`, `widget/vows_screen_test.dart` |
+| Change history | `features/history/change_history_test.dart` |
 | Schedules | `features/schedules/schedule_domain_test.dart` |
 | Blocked lists | `features/schedules/blocked_lists_domain_test.dart`, `widget/blocked_lists_screen_test.dart` |
 | The seven-day preview | `features/schedules/simulation_presentation_test.dart`, `widget/simulation_screen_test.dart` |

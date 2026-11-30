@@ -41,11 +41,13 @@ The foundation the rest stands on. Nothing in later phases is worth having if th
 
 ### Phase 2: commitment platform
 
+_Written, compiled and passing its automated tests on 30 November 2026 (CI run #29, [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md)). Not observed on an iPhone: scenarios 29 to 35 in [docs/acceptance-tests.md](docs/acceptance-tests.md) are waiting for a signed build. Pauses before opening and usage budgets for Mindful moved to Phase 3; an accountability partner per vow to Phase 4._
+
 - **Vow Engine**: a commitment has a name, a motivation, a start and an end, schedules, lists, a mode and a cooldown. A deterministic state machine: draft, scheduled, active, change pending, completed, recovery pending, interrupted.
 - **Modes**: Mindful (pauses and reflection through the shield), Focus (schedules and instant sessions), Vow (no override, mandatory cooldown).
 - **Change history** kept on the device.
 - **FutureMe**: messages to yourself, per commitment, approved before they can appear on a shield.
-- **Migration**: an existing strict policy becomes a commitment with nothing weakened.
+- **Migration**: nothing is weakened. As built, an existing policy is not converted into a vow: it reads unchanged and keeps working under its own rules, and vows are added beside it. Moving a schedule into a vow is an ordinary change, judged like any other.
 
 ### Phase 3: offline intelligence
 
