@@ -200,8 +200,8 @@ class RecoveryScreen extends StatelessWidget {
       (
         'I want to know what state protection is in',
         'On Home, open Protection health. It shows what your plan calls for, whether ScrollVow’s '
-            'own settings match it, and whether iOS has been seen to draw a shield. Every problem '
-            'it lists has a button that deals with it.',
+            'own settings match it, and whether iOS has been seen to draw a shield. A problem that '
+            'can be put right from the app has a button for it.',
       ),
       (
         'I am not sure what a schedule will do',

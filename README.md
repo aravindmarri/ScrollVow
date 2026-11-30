@@ -74,7 +74,7 @@ If you need a barrier you cannot remove yourself, have someone you trust set a S
 | Blocked lists | The main list and up to eight named ones, so different hours can block different things. Only names and counts are kept outside Apple's picker |
 | Preview | The next seven days, hour by hour, with waiting changes, overlaps, short gaps and clock changes, worked out by the rules that enforce. Also for an edit that has not been saved yet |
 | Enforcement | A native shield store per blocked list, daily DeviceActivity wake-ups, whole-policy reconciliation, fail-closed when configuration is unreadable |
-| Protection health | One report that keeps apart what the plan intends, what the app's own settings read back, and whether iOS has been seen to draw a shield, with a remedy for each problem |
+| Protection health | One report that keeps apart what the plan intends, what the app's own settings read back, and whether iOS has been seen to draw a shield, with a remedy wherever the app can offer one |
 | Strict mode | Delayed reductions measured with a monotonic clock, one pending change per target, cancel at any time, conservative handling of clock and time-zone changes |
 | Partner PIN | Optional accountability PIN held by someone else: PBKDF2 in the Keychain, rate limiting, delayed recovery. It gates requests; it never unlocks anything |
 | Shield | Custom shield with a single "Go Back" button and messages you approved |

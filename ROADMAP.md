@@ -33,7 +33,7 @@ _Written, compiled and passing its automated tests on 30 November 2026 ([DEVELOP
 The foundation the rest stands on. Nothing in later phases is worth having if the engine underneath cannot say what state it is in.
 
 - **Blocked lists**: named selections, so that each schedule can block its own set of apps. One system shield store per list.
-- **VowGuard**: one integrity report that separates what the plan intends, what the app can observe, and what iOS has been seen to do; a protection health screen with a recovery action for every finding.
+- **VowGuard**: one integrity report that separates what the plan intends, what the app can observe, and what iOS has been seen to do; a protection health screen with a recovery action for every finding that can be acted on.
 - **Policy simulator**: the next seven days, hour by hour, with overlaps, gaps, pending changes, daylight-saving changes and monitoring capacity, computed by the same rules that enforce.
 - **Recovery**: serialised policy writes; no fail-open when run-time state is lost; repairs offered from the health screen.
 - **Enforcement tests**: the decisions that lived next to Apple's frameworks move into the tested core.

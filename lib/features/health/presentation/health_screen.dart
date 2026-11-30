@@ -294,7 +294,7 @@ class _DetailRow extends StatelessWidget {
   }
 }
 
-/// One finding, with the button that deals with it.
+/// One finding, with the button that deals with it when there is one.
 class _FindingNotice extends ConsumerWidget {
   const _FindingNotice({required this.finding, this.listName});
 

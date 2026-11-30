@@ -30,7 +30,7 @@ Emergency calls are never affected by ScrollVow.
 
 A banner reading "Preview build: the protection engine is simulated. Nothing is being blocked." means you are not running a real iOS build.
 
-Under the status, **Protection health** says how many things there are to look at. That screen shows what the status rests on: what the plan calls for, whether ScrollVow's own settings read back as planned, and whether iOS has been seen to draw a shield. Every problem it lists has a button that deals with it, and **Check again** re-reads everything. See [protection-integrity.md](protection-integrity.md).
+Under the status, **Protection health** says how many things there are to look at. That screen shows what the status rests on: what the plan calls for, whether ScrollVow's own settings read back as planned, and whether iOS has been seen to draw a shield. A problem that can be put right from the app has a button for it, and **Check again** re-reads everything. See [protection-integrity.md](protection-integrity.md).
 
 ## Situations
 

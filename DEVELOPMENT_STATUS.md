@@ -36,7 +36,7 @@ From 29 November 2026 the project follows [ROADMAP.md](ROADMAP.md) on the branch
 Built on the branch in four commits: `d102698` (the native side), `6732533` and `46a64e2` (the Flutter side, then `dart format`), and `27bbe1d` (two corrected tests). What was built:
 
 - **Blocked lists.** The main list and up to eight named ones; each schedule blocks one list; one system shield store per list, from a fixed set that is checked in full on every run. A change is judged per list, so the same hours on a list with less on it do not stand in for hours that were removed.
-- **Protection health (VowGuard).** One report from a pure function in the core: a state, three separate statements (what the plan intends, what the app's own settings read back, whether iOS has been seen to draw a shield) and findings, each with a remedy. The shield extension records when a shield was drawn; the app counts schedule boundaries the background check missed. See [docs/protection-integrity.md](docs/protection-integrity.md).
+- **Protection health (VowGuard).** One report from a pure function in the core: a state, three separate statements (what the plan intends, what the app's own settings read back, whether iOS has been seen to draw a shield) and findings, with a remedy wherever the app can offer one. The shield extension records when a shield was drawn; the app counts schedule boundaries the background check missed. See [docs/protection-integrity.md](docs/protection-integrity.md).
 - **The policy simulator.** The next seven days by the rules that enforce, with pending changes, clock changes and explanations; also for an edit that has not been saved.
 - **Recovery and the audit findings.** Policy changes decide and save without waiting in between (A1); a lost run-time state no longer makes the engine clear a shield that is up (A2); a failed policy save is reported (A6); the status is worked out in the tested core (A9). The recovery copy in the Flutter database now includes the blocked lists.
 - **Wording.** Home says "Active" where it said "Protected", and is green only for a stretch in which iOS has been seen to draw a shield (A3).
@@ -71,7 +71,7 @@ All on 30 November 2026 (UTC), on `feature/scrollvow-next-generation`.
 What the two failing tests in run #13 were:
 
 - **Both were faults in new tests, not in the app.** One read a day card's label from the card's own semantics node, which is empty because the card merges its contents; a screen reader is given the merged text, and the test now reads that. The other tapped the Protection health entry on Home at the largest text size, where the status block fills the screen and the entry is below it; the test now scrolls to it.
-- The style hint was a `policy == null ? null : policy.listName` that reads better as `policy?.listName`. It is corrected in the commit that carries this record, which has not been through CI at the time of writing.
+- The style hint was a `policy == null ? null : policy.listName` that reads better as `policy?.listName`. It is corrected in `858c541`, the commit before this record, which had not been through CI when this was written.
 
 What these runs established:
 

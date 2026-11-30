@@ -11,7 +11,7 @@ Entries say what changed in the code. Whether a change has been compiled, tested
 #### Added
 
 - **Blocked lists.** Besides the main list there can be up to eight named lists, and each schedule blocks one of them. Schedule → Blocked lists creates, fills, renames and deletes them; the schedule editor chooses between them. Each list has its own system shield store.
-- **Protection health** (VowGuard), reached from Home. One report that keeps apart what the plan intends, what ScrollVow's own settings read back, and whether iOS has been seen to draw a shield, with a remedy for every finding. See [docs/protection-integrity.md](docs/protection-integrity.md).
+- **Protection health** (VowGuard), reached from Home. One report that keeps apart what the plan intends, what ScrollVow's own settings read back, and whether iOS has been seen to draw a shield, with a remedy for every finding the app can act on. See [docs/protection-integrity.md](docs/protection-integrity.md).
 - **Preview of the next seven days**, on the Schedule tab and, for an unsaved edit, in the schedule editor. Worked out by the rules that enforce, and labelled as expected behaviour.
 - The shield extension records when iOS last asked it to draw a shield, and how often. Nothing about which app.
 - A count of schedule boundaries at which the background check was not seen to run.
