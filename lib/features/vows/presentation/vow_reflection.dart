@@ -31,6 +31,8 @@ class VowMilestones extends StatelessWidget {
       children: [
         for (final day in all)
           Semantics(
+            // Each milestone is read out on its own.
+            container: true,
             label: reached.contains(day) ? 'Day $day, reached' : 'Day $day, not yet',
             excludeSemantics: true,
             child: Chip(
