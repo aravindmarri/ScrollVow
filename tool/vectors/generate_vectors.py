@@ -43,6 +43,14 @@ KINDS = ["office", "sleep", "study", "gym", "custom"]
 MAX_VOWS = 12
 MAX_MOTIVATION = 280
 MAX_VOW_DAYS = 365
+# A vow may be made to start at most this many days ahead.
+MAX_VOW_LEAD_DAYS = 365
+# Every day number in a vow lies in 0...LAST_DAY_NUMBER (1 January 2243).
+LAST_DAY_NUMBER = 100_000
+# No search looks further ahead than this many days. A vow made through the
+# operations always ends within it: it starts at most a year ahead and lasts
+# at most a year, and the searches look a week past the end.
+HORIZON_DAYS = MAX_VOW_LEAD_DAYS + MAX_VOW_DAYS + 7
 # Ordered from the gentlest to the strictest.
 MODES = ["mindful", "focus", "vow"]
 
@@ -289,7 +297,7 @@ def removed_by_owner(before: dict, after: dict, supersets: list[list[int]],
     number of minutes, on any list, removed in the coming seven days.
     """
     bounded = [d for d in (max_bounded_day(before), max_bounded_day(after)) if d is not None]
-    last = max([today] + bounded) + 7
+    last = min(max([today] + bounded) + 7, today + HORIZON_DAYS)
     lo, hi = today * DAY, (last + 1) * DAY
     after_bits = {
         (b, o): instance_bits(after, [s for s in after["schedules"] if slot_of(s) == b and owner_of(s) == o],
@@ -477,6 +485,9 @@ def validate_vows(vows: list[dict]) -> None:
         allowed = {"mindful": cooldown == 0, "focus": cooldown == 0 or in_range, "vow": in_range}[v["mode"]]
         if not allowed:
             raise Invalid("invalid_vow_cooldown")
+        days = [v["startDay"], v["lastDay"], v["committedOn"], v["endedEarlyOn"]]
+        if any(d is not None and not 0 <= d <= LAST_DAY_NUMBER for d in days):
+            raise Invalid("invalid_vow_period")
         if v["lastDay"] is not None:
             if v["lastDay"] < v["startDay"]:
                 raise Invalid("invalid_vow_period")
@@ -617,6 +628,8 @@ def applying(op: dict, p: dict, today: int = MONDAY) -> dict:
             if existing["committedOn"] is not None:
                 if v["startDay"] != existing["startDay"] and v["startDay"] < today:
                     raise Invalid("vow_start_in_past")
+                if v["startDay"] != existing["startDay"] and v["startDay"] > today + MAX_VOW_LEAD_DAYS:
+                    raise Invalid("vow_start_too_far")
                 if v["lastDay"] is not None and v["lastDay"] != existing["lastDay"] and v["lastDay"] < today:
                     raise Invalid("vow_end_in_past")
             for key in ("name", "motivation", "mode", "startDay", "lastDay", "cooldownMinutes"):
@@ -629,6 +642,8 @@ def applying(op: dict, p: dict, today: int = MONDAY) -> dict:
             raise Invalid("vow_has_no_schedules")
         if v["startDay"] < today:
             raise Invalid("vow_start_in_past")
+        if v["startDay"] > today + MAX_VOW_LEAD_DAYS:
+            raise Invalid("vow_start_too_far")
         v["committedOn"] = today
     elif kind == "endVow":
         v = find_vow(nxt, op)
@@ -819,7 +834,8 @@ def evaluate_on(p: dict, day_number: int, minute: int) -> dict[str, Any]:
     end = now + WEEK
     bounded = max_bounded_day(p)
     if bounded is not None:
-        end = max(end, (bounded + 1) * DAY + WEEK)
+        end = max(end, (min(bounded, day_number + HORIZON_DAYS) + 1) * DAY + WEEK)
+    end = min(end, now + HORIZON_DAYS * DAY)
     lo, hi = now + 1, end + 1
     bits = instance_bits(p, p["schedules"], day_number - 1, end // DAY, lo, hi)
     if active:
@@ -1532,6 +1548,15 @@ def strict_cases() -> list[dict]:
          False, [], MONDAY),
         ("make a vow that does not exist", base, {"kind": "commitVow", "vowId": "nope"}, False, [], MONDAY),
         ("make a vow without saying which", base, {"kind": "commitVow"}, False, [], MONDAY),
+        ("make a vow that starts a year ahead", policy([OFFICE, EVENING], vows=[
+            dict(draft, startDay=MONDAY + 365, lastDay=MONDAY + 371)]),
+         {"kind": "commitVow", "vowId": "evenings"}, False, [], MONDAY),
+        ("make a vow that starts more than a year ahead", policy([OFFICE, EVENING], vows=[
+            dict(draft, startDay=MONDAY + 366, lastDay=MONDAY + 372)]),
+         {"kind": "commitVow", "vowId": "evenings"}, False, [], MONDAY),
+        ("a year-long vow that starts a year ahead", policy([OFFICE, EVENING], vows=[
+            dict(EVENINGS, startDay=MONDAY + 365, lastDay=MONDAY + 729)]),
+         upsert(EVENINGS, startDay=MONDAY + 365, lastDay=MONDAY + 728), False, [], MONDAY),
         ("extend a vow", WITH_EVENINGS, upsert(EVENINGS, lastDay=MONDAY + 20), False, [], MONDAY),
         ("make a vow open-ended", WITH_EVENINGS, upsert(EVENINGS, lastDay=None), False, [], MONDAY),
         ("shorten a vow", WITH_EVENINGS, upsert(EVENINGS, lastDay=MONDAY + 3), False, [], MONDAY),
@@ -1557,6 +1582,8 @@ def strict_cases() -> list[dict]:
          False, [], MONDAY),
         ("move the start of a made vow into the past", scheduled,
          upsert(EVENINGS, startDay=MONDAY - 1, lastDay=MONDAY + 8), False, [], MONDAY),
+        ("move the start of a made vow more than a year ahead", scheduled,
+         upsert(EVENINGS, startDay=MONDAY + 366, lastDay=MONDAY + 370), False, [], MONDAY),
         ("edit a vow that has finished", policy([EVENING], vows=[finished]), upsert(finished, name="Again"),
          False, [], MONDAY),
         ("a vow cooldown out of range", WITH_EVENINGS, upsert(EVENINGS, cooldownMinutes=30), False, [], MONDAY),
@@ -1707,6 +1734,11 @@ def validation_cases() -> list[dict]:
         ("a single day", policy([], vows=[vow("v", "V", start=MONDAY, last=MONDAY)])),
         ("365 days allowed", policy([], vows=[vow("v", "V", start=MONDAY, last=MONDAY + 364)])),
         ("366 days", policy([], vows=[vow("v", "V", start=MONDAY, last=MONDAY + 365)])),
+        ("a start before 1970", policy([], vows=[vow("v", "V", start=-1, last=None, committed=None)])),
+        ("a start beyond the last day number", policy([], vows=[
+            vow("v", "V", start=LAST_DAY_NUMBER + 1, last=None, committed=None)])),
+        ("an early end beyond the last day number", policy([], vows=[
+            vow("v", "V", ended=LAST_DAY_NUMBER + 1)])),
         ("two vows with one identifier", policy([], vows=[vow("v", "A"), vow("v", "B")])),
         ("schedule in a vow that does not exist", policy([EVENING])),
         ("schedules of a draft do not count towards activities", policy(

@@ -30,6 +30,18 @@ enum PolicyLimits {
     static let maxMotivationLength = 280
     /// The longest period a vow can name. An open-ended vow has no end at all.
     static let maxVowDays = 365
+    /// A vow can be made to start at most this many days ahead.
+    static let maxVowLeadDays = 365
+    /// Every day number in a vow lies in `0...lastDayNumber` (1 January 2243),
+    /// which keeps all arithmetic on days far from overflowing.
+    static let lastDayNumber = 100_000
+    /// No search over the calendar looks further ahead than this many days.
+    /// A vow made through the operations always ends within it: it starts at
+    /// most a year ahead and lasts at most a year, and the searches look a
+    /// week past the end. A document that somehow holds a vow beyond it is
+    /// searched only this far, so it cannot make the engine allocate without
+    /// bound.
+    static let horizonDays = maxVowLeadDays + maxVowDays + 7
 }
 
 // MARK: - Calendar days

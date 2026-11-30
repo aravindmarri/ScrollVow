@@ -165,16 +165,41 @@ final class SharedVectorTests: XCTestCase {
 
     private struct ValidationCase: Decodable {
         var name: String
-        var policy: Vectors.PolicyFixture
+        /// Nil when the document cannot be read as a policy at all.
+        var policy: Vectors.PolicyFixture?
+        /// The rule such a document breaks.
+        var unreadable: String?
         var expectErrorCode: String?
+
+        private enum CodingKeys: String, CodingKey {
+            case name, policy, expectErrorCode
+        }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            name = try container.decode(String.self, forKey: .name)
+            expectErrorCode = try container.decodeIfPresent(String.self, forKey: .expectErrorCode)
+            do {
+                policy = try container.decode(Vectors.PolicyFixture.self, forKey: .policy)
+            } catch DecodingError.dataCorrupted(let context) where context.codingPath.last?.stringValue == "mode" {
+                // Swift states "a vow's mode is one of the three" in the type
+                // itself: a document naming another mode cannot be read.
+                policy = nil
+                unreadable = "invalid_vow_mode"
+            }
+        }
     }
 
     func testValidationVectors() throws {
         let cases = try Vectors.load("validation_cases.json", as: ValidationCase.self)
         XCTAssertFalse(cases.isEmpty)
         for vector in cases {
+            guard let policy = vector.policy else {
+                XCTAssertEqual(vector.unreadable, vector.expectErrorCode, vector.name)
+                continue
+            }
             do {
-                try PolicyValidator.validate(vector.policy.document)
+                try PolicyValidator.validate(policy.document)
                 XCTAssertNil(vector.expectErrorCode, "\(vector.name): expected \(vector.expectErrorCode ?? "")")
             } catch let error as PolicyValidationError {
                 XCTAssertEqual(error.code, vector.expectErrorCode, vector.name)

@@ -3568,6 +3568,99 @@
    }
   },
   {
+   "expectErrorCode": "invalid_vow_period",
+   "name": "a start before 1970",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": null,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "V",
+      "startDay": -1
+     }
+    ]
+   }
+  },
+  {
+   "expectErrorCode": "invalid_vow_period",
+   "name": "a start beyond the last day number",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": null,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "V",
+      "startDay": 100001
+     }
+    ]
+   }
+  },
+  {
+   "expectErrorCode": "invalid_vow_period",
+   "name": "an early end beyond the last day number",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": 100001,
+      "id": "v",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "V",
+      "startDay": 20514
+     }
+    ]
+   }
+  },
+  {
    "expectErrorCode": "duplicate_vow_id",
    "name": "two vows with one identifier",
    "policy": {

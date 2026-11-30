@@ -4491,6 +4491,233 @@
     "removedMinutesPerWeek": 0
    },
    "listSupersets": [],
+   "name": "make a vow that starts a year ahead",
+   "operation": {
+    "kind": "commitVow",
+    "vowId": "evenings"
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "evening",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "Evening",
+      "vowId": "evenings",
+      "windows": [
+       {
+        "endMinute": 1320,
+        "startMinute": 1140,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": null,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "evenings",
+      "lastDay": 20885,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Reclaim my evenings",
+      "startDay": 20879
+     }
+    ]
+   },
+   "selectionReduces": false,
+   "today": 20514
+  },
+  {
+   "expect": {
+    "delaySeconds": 0,
+    "error": "vow_start_too_far",
+    "reasons": [],
+    "removedMinutesPerWeek": 0
+   },
+   "listSupersets": [],
+   "name": "make a vow that starts more than a year ahead",
+   "operation": {
+    "kind": "commitVow",
+    "vowId": "evenings"
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "evening",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "Evening",
+      "vowId": "evenings",
+      "windows": [
+       {
+        "endMinute": 1320,
+        "startMinute": 1140,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": null,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "evenings",
+      "lastDay": 20886,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Reclaim my evenings",
+      "startDay": 20880
+     }
+    ]
+   },
+   "selectionReduces": false,
+   "today": 20514
+  },
+  {
+   "expect": {
+    "delaySeconds": 86400,
+    "error": null,
+    "reasons": [
+     "coverageReduced",
+     "commitmentShortened"
+    ],
+    "removedMinutesPerWeek": 0
+   },
+   "listSupersets": [],
+   "name": "a year-long vow that starts a year ahead",
+   "operation": {
+    "kind": "upsertVow",
+    "vow": {
+     "archivedSchedules": [],
+     "committedOn": 20514,
+     "cooldownMinutes": 1440,
+     "endedEarlyOn": null,
+     "id": "evenings",
+     "lastDay": 21242,
+     "mode": "vow",
+     "motivation": "",
+     "name": "Reclaim my evenings",
+     "startDay": 20879
+    }
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "evening",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "Evening",
+      "vowId": "evenings",
+      "windows": [
+       {
+        "endMinute": 1320,
+        "startMinute": 1140,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "evenings",
+      "lastDay": 21243,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Reclaim my evenings",
+      "startDay": 20879
+     }
+    ]
+   },
+   "selectionReduces": false,
+   "today": 20514
+  },
+  {
+   "expect": {
+    "delaySeconds": 0,
+    "error": null,
+    "reasons": [],
+    "removedMinutesPerWeek": 0
+   },
+   "listSupersets": [],
    "name": "extend a vow",
    "operation": {
     "kind": "upsertVow",
@@ -5749,6 +5976,88 @@
      "motivation": "",
      "name": "Reclaim my evenings",
      "startDay": 20513
+    }
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "evening",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "Evening",
+      "vowId": "evenings",
+      "windows": [
+       {
+        "endMinute": 1320,
+        "startMinute": 1140,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "evenings",
+      "lastDay": 20522,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Reclaim my evenings",
+      "startDay": 20516
+     }
+    ]
+   },
+   "selectionReduces": false,
+   "today": 20514
+  },
+  {
+   "expect": {
+    "delaySeconds": 0,
+    "error": "vow_start_too_far",
+    "reasons": [],
+    "removedMinutesPerWeek": 0
+   },
+   "listSupersets": [],
+   "name": "move the start of a made vow more than a year ahead",
+   "operation": {
+    "kind": "upsertVow",
+    "vow": {
+     "archivedSchedules": [],
+     "committedOn": 20514,
+     "cooldownMinutes": 1440,
+     "endedEarlyOn": null,
+     "id": "evenings",
+     "lastDay": 20884,
+     "mode": "vow",
+     "motivation": "",
+     "name": "Reclaim my evenings",
+     "startDay": 20880
     }
    },
    "policy": {

@@ -191,8 +191,10 @@ enum ScheduleEvaluator {
 
         var end = now + WeekCoverage.minutesPerWeek
         if let bounded = policy.maxBoundedDay {
-            end = max(end, (bounded + 1) * minutesPerDay + WeekCoverage.minutesPerWeek)
+            let last = min(bounded, day + PolicyLimits.horizonDays)
+            end = max(end, (last + 1) * minutesPerDay + WeekCoverage.minutesPerWeek)
         }
+        end = min(end, now + PolicyLimits.horizonDays * minutesPerDay)
         // Index i is minute now + 1 + i.
         let bits = policy.calendarBits(
             of: policy.schedules,

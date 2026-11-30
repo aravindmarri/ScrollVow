@@ -193,7 +193,15 @@ class ScheduleDto {
 enum VowModeDto { mindful, focus, vow }
 
 /// Where a vow stands, worked out by the native engine for today.
-enum VowStateDto { draft, scheduled, active, changePending, completed, recoveryPending, interrupted }
+enum VowStateDto {
+  draft,
+  scheduled,
+  active,
+  changePending,
+  completed,
+  recoveryPending,
+  interrupted,
+}
 
 /// A commitment. Days are numbers: days since 1 January 1970.
 ///

@@ -49,7 +49,8 @@ enum DiagnosticsExporter {
             }
             // Vows by state only. Their names and the reasons behind them are
             // the user's own words.
-            let today = AppEngine.day(of: Date())
+            let ledger = StateFiles.load(TimeLedger.self, from: context.directory.ledgerURL)
+            let today = AppEngine.decisionDay(at: Date(), ledger: ledger)
             let states = policy.vows.map { VowEngine.state(of: $0, in: policy, today: today).rawValue }
             lines.append("  vows: \(policy.vows.count)" + (states.isEmpty ? "" : " (\(states.joined(separator: ", ")))"))
             lines.append("  recovered from backup: \(recovered)")

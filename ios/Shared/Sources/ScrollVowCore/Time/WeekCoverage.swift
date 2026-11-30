@@ -252,7 +252,7 @@ extension WeekCoverage {
         strictness: (PolicyDocument, String) -> Int
     ) -> (owners: [String: Int], minutesThisWeek: Int) {
         let bounded = [before.maxBoundedDay, after.maxBoundedDay].compactMap { $0 }
-        let lastDay = ([today] + bounded).max()! + 7
+        let lastDay = min(([today] + bounded).max()! + 7, today + PolicyLimits.horizonDays)
         let lo = today * minutesPerDay
         let hi = (lastDay + 1) * minutesPerDay
         let span = hi - lo

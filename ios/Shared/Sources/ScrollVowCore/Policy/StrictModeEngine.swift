@@ -197,6 +197,9 @@ enum StrictModeEngine {
                     if vow.startDay != existing.startDay && vow.startDay < today {
                         throw PolicyValidationError.vowStartInPast
                     }
+                    if vow.startDay != existing.startDay && vow.startDay > today + PolicyLimits.maxVowLeadDays {
+                        throw PolicyValidationError.vowStartTooFar(limit: PolicyLimits.maxVowLeadDays)
+                    }
                     if let lastDay = vow.lastDay, lastDay != existing.lastDay, lastDay < today {
                         throw PolicyValidationError.vowEndInPast
                     }
@@ -226,6 +229,9 @@ enum StrictModeEngine {
                 throw PolicyValidationError.vowHasNoSchedules
             }
             guard vow.startDay >= today else { throw PolicyValidationError.vowStartInPast }
+            guard vow.startDay <= today + PolicyLimits.maxVowLeadDays else {
+                throw PolicyValidationError.vowStartTooFar(limit: PolicyLimits.maxVowLeadDays)
+            }
             next.vows[index].committedOn = today
         case .endVow:
             let index = try vowIndex(for: operation, in: next)

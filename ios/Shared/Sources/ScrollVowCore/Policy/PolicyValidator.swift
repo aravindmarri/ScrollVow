@@ -32,7 +32,6 @@ enum PolicyValidationError: Error, Equatable, Sendable {
     case emptyVowName
     case vowNameTooLong(limit: Int)
     case motivationTooLong(limit: Int)
-    case invalidVowMode
     case invalidVowCooldown
     case invalidVowPeriod
     case vowTooLong(limit: Int)
@@ -43,6 +42,7 @@ enum PolicyValidationError: Error, Equatable, Sendable {
     case vowNotCommitted
     case vowHasNoSchedules
     case vowStartInPast
+    case vowStartTooFar(limit: Int)
     case vowEndInPast
     case vowFinished
     case vowInForce
@@ -78,7 +78,6 @@ enum PolicyValidationError: Error, Equatable, Sendable {
         case .emptyVowName: return "empty_vow_name"
         case .vowNameTooLong: return "vow_name_too_long"
         case .motivationTooLong: return "motivation_too_long"
-        case .invalidVowMode: return "invalid_vow_mode"
         case .invalidVowCooldown: return "invalid_vow_cooldown"
         case .invalidVowPeriod: return "invalid_vow_period"
         case .vowTooLong: return "vow_too_long"
@@ -89,6 +88,7 @@ enum PolicyValidationError: Error, Equatable, Sendable {
         case .vowNotCommitted: return "vow_not_committed"
         case .vowHasNoSchedules: return "vow_has_no_schedules"
         case .vowStartInPast: return "vow_start_in_past"
+        case .vowStartTooFar: return "vow_start_too_far"
         case .vowEndInPast: return "vow_end_in_past"
         case .vowFinished: return "vow_finished"
         case .vowInForce: return "vow_in_force"
@@ -155,8 +155,6 @@ enum PolicyValidationError: Error, Equatable, Sendable {
             return "Vow names can be at most \(limit) characters."
         case .motivationTooLong(let limit):
             return "Keep your reason to \(limit) characters."
-        case .invalidVowMode:
-            return "That is not a mode ScrollVow knows."
         case .invalidVowCooldown:
             return "Mindful vows have no delay, Focus vows may have one of 1 hour to 7 days, and Vow mode needs one of 1 hour to 7 days."
         case .invalidVowPeriod:
@@ -176,7 +174,9 @@ enum PolicyValidationError: Error, Equatable, Sendable {
         case .vowHasNoSchedules:
             return "Add at least one schedule that is switched on before making the vow."
         case .vowStartInPast:
-            return "A vow cannot start on a day that has already begun. Choose today or a later day."
+            return "A vow cannot start on a day that has passed. Choose today or a later day."
+        case .vowStartTooFar(let limit):
+            return "A vow can start at most \(limit) days from today."
         case .vowEndInPast:
             return "A vow cannot end on a day that has passed. To stop it now, end it early."
         case .vowFinished:
@@ -294,6 +294,10 @@ enum PolicyValidator {
             case .vow: allowed = inRange
             }
             guard allowed else { throw PolicyValidationError.invalidVowCooldown }
+            let days = [vow.startDay, vow.lastDay, vow.committedOn, vow.endedEarlyOn].compactMap { $0 }
+            guard days.allSatisfy({ (0...PolicyLimits.lastDayNumber).contains($0) }) else {
+                throw PolicyValidationError.invalidVowPeriod
+            }
             if let lastDay = vow.lastDay {
                 guard lastDay >= vow.startDay else { throw PolicyValidationError.invalidVowPeriod }
                 guard lastDay - vow.startDay + 1 <= PolicyLimits.maxVowDays else {

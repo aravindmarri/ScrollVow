@@ -53,7 +53,9 @@ struct PolicyView {
     /// Monotonic seconds credited to each pending change.
     var credits: [String: Double]
     var now: Date
-    /// The calendar day `now` falls on, in the device's time zone.
+    /// The calendar day vow decisions are made on. Usually the day `now`
+    /// falls on; earlier while the clock looks tampered with. See
+    /// `ConservativeClock.decisionDay`.
     var today: Int
 }
 
@@ -165,16 +167,19 @@ final class AppEngine {
 
     // MARK: Policy access
 
-    /// The calendar day an instant falls on, in the device's time zone. Every
-    /// judgement about a vow is made against this.
-    static func day(of date: Date) -> Int {
-        LocalDay.of(EvaluationInstant(date: date, timeZone: TimeZone.current))
+    /// The calendar day vow decisions are made on at `now`: the device's day,
+    /// unless the clock looks tampered with or the time zone has just
+    /// changed, when it is the earliest day a believable reading gives.
+    static func decisionDay(at now: Date, ledger: TimeLedger?) -> Int {
+        var reading = DeviceClock().read()
+        reading.wall = now
+        return ConservativeClock.decisionDay(reading, ledger: ledger ?? TimeLedger())
     }
 
     func policyView() -> PolicyView {
         let now = Date()
-        let today = AppEngine.day(of: now)
         guard let context else {
+            let today = AppEngine.decisionDay(at: now, ledger: nil)
             return PolicyView(
                 policy: .initial(now: now),
                 isReadable: false,
@@ -184,7 +189,9 @@ final class AppEngine {
                 today: today
             )
         }
-        let credits = StateFiles.load(TimeLedger.self, from: context.directory.ledgerURL)?.pendingCredits ?? [:]
+        let ledger = StateFiles.load(TimeLedger.self, from: context.directory.ledgerURL)
+        let credits = ledger?.pendingCredits ?? [:]
+        let today = AppEngine.decisionDay(at: now, ledger: ledger)
 
         switch context.policyStore.load() {
         case .loaded(let policy, let recoveredFromBackup):
@@ -326,8 +333,13 @@ final class AppEngine {
     /// Returns true when the policy changed.
     private func applyDueChanges(in policy: PolicyDocument, now: Date) -> Bool {
         guard let context else { return false }
-        let credits = StateFiles.load(TimeLedger.self, from: context.directory.ledgerURL)?.pendingCredits ?? [:]
-        let due = StrictModeEngine.applyDueChanges(in: policy, now: now, today: AppEngine.day(of: now), credits: credits)
+        let ledger = StateFiles.load(TimeLedger.self, from: context.directory.ledgerURL)
+        let due = StrictModeEngine.applyDueChanges(
+            in: policy,
+            now: now,
+            today: AppEngine.decisionDay(at: now, ledger: ledger),
+            credits: ledger?.pendingCredits ?? [:]
+        )
         guard !due.applied.isEmpty || !due.dropped.isEmpty else { return false }
 
         // Side effects are idempotent, so they are safe to repeat if the save
