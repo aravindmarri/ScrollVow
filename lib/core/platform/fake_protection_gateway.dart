@@ -1,7 +1,10 @@
+import '../../features/protection/domain/integrity.dart';
+import '../../features/protection/domain/policy_simulator.dart';
 import '../../features/protection/domain/strict_policy.dart';
 import '../../features/schedules/domain/schedule_evaluator.dart';
 import '../../features/schedules/domain/schedule_models.dart';
 import '../../features/schedules/domain/schedule_validator.dart';
+import '../../features/schedules/domain/week_coverage.dart';
 import 'protection_gateway.dart';
 import 'protection_models.dart';
 
@@ -13,9 +16,10 @@ import 'protection_models.dart';
 /// "nothing is being blocked" banner. `gateway_selector.dart` refuses to hand
 /// it out in a release build.
 ///
-/// It follows the same strict-mode rules as the native engine by using
-/// [StrictPolicy], so flows such as "this change will wait 24 hours" behave
-/// the same way in tests as on a device.
+/// It follows the same rules as the native engine by using the Dart mirrors
+/// of them ([StrictPolicy], [PolicySimulator], [IntegrityMonitor]), so flows
+/// such as "this change will wait 24 hours" behave the same way in tests as
+/// on a device.
 class FakeProtectionGateway implements ProtectionGateway {
   FakeProtectionGateway({
     DateTime Function()? now,
@@ -64,6 +68,26 @@ class FakeProtectionGateway implements ProtectionGateway {
   bool policyReadable = true;
   bool notificationsAllowed = true;
 
+  /// What is "known" about which blocked lists contain which, as
+  /// `[smaller, larger]` pairs. The real engine compares tokens; the fake has
+  /// none, so a test states the relation it wants.
+  List<List<int>> listSupersets = const [];
+
+  /// When the simulated shield extension last "drew" a shield, and how often
+  /// it has. See [recordShieldSeen].
+  DateTime? lastShieldSeenAt;
+  int shieldsSeenCount = 0;
+
+  /// Schedule boundaries in a row the simulated monitor extension "missed".
+  int missedBoundaries = 0;
+  int systemSettingsOpened = 0;
+
+  /// What the shield extension records when iOS asks it to draw a shield.
+  void recordShieldSeen() {
+    lastShieldSeenAt = _now();
+    shieldsSeenCount++;
+  }
+
   // --- State ----------------------------------------------------------------
   PolicyRules _rules = const PolicyRules(
     activated: false,
@@ -75,8 +99,14 @@ class FakeProtectionGateway implements ProtectionGateway {
   int _version = 0;
   DateTime? _activatedAt;
   SelectionSummary _selection;
-  SelectionSummary? _selectionDraft;
+
+  /// Counts of the custom lists, by slot. The main list is [_selection].
+  final Map<int, SelectionSummary> _listCounts = {};
+
+  /// Selections parked until the PIN is supplied, by slot.
+  final Map<int, SelectionSummary> _selectionDrafts = {};
   final List<_Pending> _pending = [];
+  DateTime? _protectedSince;
   final List<ProtectionEvent> _events = [];
   Set<ScheduleKind> _activeKinds = {};
   String? _pin;
@@ -104,19 +134,65 @@ class FakeProtectionGateway implements ProtectionGateway {
       categoryCount: 1,
       webDomainCount: 0,
     ),
+    List<SelectionList> lists = const [],
   }) {
     authorization = AuthorizationStatus.approved;
     _selection = selection;
+    _listCounts
+      ..clear()
+      ..addAll({
+        for (final list in lists)
+          list.slot: SelectionSummary(
+            applicationCount: list.applicationCount,
+            categoryCount: list.categoryCount,
+            webDomainCount: list.webDomainCount,
+            slot: list.slot,
+          ),
+      });
     _rules = PolicyRules(
       activated: true,
       strictMode: strictMode,
       cooldownMinutes: cooldownMinutes,
       denyAppRemoval: denyAppRemoval,
       schedules: schedules,
+      selectionLists: lists,
     );
     _activatedAt = _now();
     _version++;
   }
+
+  SelectionSummary _counts(int slot) =>
+      slot == SelectionList.mainSlot ? _selection : (_listCounts[slot] ?? SelectionSummary.empty);
+
+  void _setCounts(int slot, SelectionSummary counts) {
+    if (slot == SelectionList.mainSlot) {
+      _selection = counts;
+    } else {
+      _listCounts[slot] = counts;
+    }
+  }
+
+  /// The custom lists with their current counts, in slot order.
+  List<SelectionList> _lists() =>
+      [
+        for (final list in _rules.selectionLists)
+          list.copyWith(
+            applicationCount: _counts(list.slot).applicationCount,
+            categoryCount: _counts(list.slot).categoryCount,
+            webDomainCount: _counts(list.slot).webDomainCount,
+          ),
+      ]..sort((a, b) => a.slot.compareTo(b.slot));
+
+  /// The rules together with the counts the simulator reads.
+  PolicyRules _rulesWithCounts() => PolicyRules(
+    activated: _rules.activated,
+    strictMode: _rules.strictMode,
+    cooldownMinutes: _rules.cooldownMinutes,
+    denyAppRemoval: _rules.denyAppRemoval,
+    schedules: _rules.schedules,
+    selectionLists: _lists(),
+    mainItemCount: _selection.total,
+  );
 
   void seedPin(String pin) => _pin = pin;
 
@@ -155,19 +231,29 @@ class FakeProtectionGateway implements ProtectionGateway {
   }
 
   // --- Selection ------------------------------------------------------------
+  static StrictOperation _selectionOperation(int slot) => StrictOperation(
+    kind: StrictOperationKind.replaceSelection,
+    intValue: slot == SelectionList.mainSlot ? null : slot,
+  );
+
+  bool _isSelectionChangeFor(_Pending change, int slot) =>
+      change.operation.kind == StrictOperationKind.replaceSelection &&
+      change.operation.listSlot == slot;
+
   SelectionSummary _summary({
+    int slot = SelectionList.mainSlot,
     SelectionOutcome outcome = SelectionOutcome.unchanged,
     String? message,
   }) {
-    final pending = _pending.where(
-      (change) => change.operation.kind == StrictOperationKind.replaceSelection,
-    );
+    final pending = _pending.where((change) => _isSelectionChangeFor(change, slot));
+    final counts = _counts(slot);
     return SelectionSummary(
-      applicationCount: _selection.applicationCount,
-      categoryCount: _selection.categoryCount,
-      webDomainCount: _selection.webDomainCount,
+      slot: slot,
+      applicationCount: counts.applicationCount,
+      categoryCount: counts.categoryCount,
+      webDomainCount: counts.webDomainCount,
       hasPendingReduction: pending.isNotEmpty,
-      hasDraft: _selectionDraft != null,
+      hasDraft: _selectionDrafts.containsKey(slot),
       outcome: outcome,
       pendingEffectiveAt: pending.isEmpty ? null : pending.first.change.effectiveAt,
       message: message,
@@ -175,72 +261,91 @@ class FakeProtectionGateway implements ProtectionGateway {
   }
 
   @override
-  Future<SelectionSummary> getSelectionSummary() async {
+  Future<SelectionSummary> getSelectionSummary({int slot = SelectionList.mainSlot}) async {
     _maybeFail();
-    return _summary();
+    return _summary(slot: slot);
   }
 
   @override
-  Future<SelectionSummary> presentActivityPicker() async {
+  Future<SelectionSummary> presentActivityPicker({int slot = SelectionList.mainSlot}) async {
     _maybeFail();
+    if (!_rules.hasList(slot)) {
+      return _summary(
+        slot: slot,
+        outcome: SelectionOutcome.failed,
+        message: 'That blocked list no longer exists.',
+      );
+    }
     if (!authorization.isApproved) {
-      return _summary(outcome: SelectionOutcome.unauthorized, message: authorization.detail);
+      return _summary(
+        slot: slot,
+        outcome: SelectionOutcome.unauthorized,
+        message: authorization.detail,
+      );
     }
     final proposed = nextPickerSelection;
-    if (proposed == null) return _summary(outcome: SelectionOutcome.cancelled);
+    if (proposed == null) return _summary(slot: slot, outcome: SelectionOutcome.cancelled);
     if (proposed.applicationCount > 50 ||
         proposed.categoryCount > 50 ||
         proposed.webDomainCount > 50) {
       return _summary(
+        slot: slot,
         outcome: SelectionOutcome.limitExceeded,
         message: 'iOS can shield at most 50 apps, 50 categories and 50 websites at once.',
       );
     }
 
     // Tokens are opaque, so the fake compares counts.
-    final reduces =
-        proposed.applicationCount < _selection.applicationCount ||
-        proposed.categoryCount < _selection.categoryCount ||
-        proposed.webDomainCount < _selection.webDomainCount;
+    final current = _counts(slot);
+    final removesItems =
+        proposed.applicationCount < current.applicationCount ||
+        proposed.categoryCount < current.categoryCount ||
+        proposed.webDomainCount < current.webDomainCount;
     final unchanged =
-        proposed.applicationCount == _selection.applicationCount &&
-        proposed.categoryCount == _selection.categoryCount &&
-        proposed.webDomainCount == _selection.webDomainCount;
+        proposed.applicationCount == current.applicationCount &&
+        proposed.categoryCount == current.categoryCount &&
+        proposed.webDomainCount == current.webDomainCount;
+    // Removals only wait when a schedule that is switched on shields the list.
+    final mustWait =
+        removesItems &&
+        _rules.activated &&
+        WeekCoverage.slotsInUse(_rules.schedules).contains(slot);
 
-    if (!_rules.activated || !reduces) {
-      if (unchanged && _selectionDraft == null) return _summary();
-      _selection = proposed;
-      _selectionDraft = null;
-      _pending.removeWhere(
-        (change) => change.operation.kind == StrictOperationKind.replaceSelection,
-      );
+    if (!mustWait) {
+      if (unchanged && !_selectionDrafts.containsKey(slot)) return _summary(slot: slot);
+      _setCounts(slot, proposed);
+      _selectionDrafts.remove(slot);
+      _pending.removeWhere((change) => _isSelectionChangeFor(change, slot));
       _version++;
-      return _summary(outcome: SelectionOutcome.applied);
+      return _summary(slot: slot, outcome: SelectionOutcome.applied);
     }
 
     // Additions apply now; removals follow the strict-mode rules.
-    _selection = SelectionSummary(
-      applicationCount: _max(_selection.applicationCount, proposed.applicationCount),
-      categoryCount: _max(_selection.categoryCount, proposed.categoryCount),
-      webDomainCount: _max(_selection.webDomainCount, proposed.webDomainCount),
+    _setCounts(
+      slot,
+      SelectionSummary(
+        applicationCount: _max(current.applicationCount, proposed.applicationCount),
+        categoryCount: _max(current.categoryCount, proposed.categoryCount),
+        webDomainCount: _max(current.webDomainCount, proposed.webDomainCount),
+      ),
     );
     if (_pin != null) {
-      _selectionDraft = proposed;
-      return _summary(outcome: SelectionOutcome.pinRequired);
+      _selectionDrafts[slot] = proposed;
+      return _summary(slot: slot, outcome: SelectionOutcome.pinRequired);
     }
-    return _scheduleSelection(proposed);
+    return _scheduleSelection(slot, proposed);
   }
 
   static int _max(int a, int b) => a > b ? a : b;
 
-  SelectionSummary _scheduleSelection(SelectionSummary proposed) {
-    const operation = StrictOperation(kind: StrictOperationKind.replaceSelection);
+  SelectionSummary _scheduleSelection(int slot, SelectionSummary proposed) {
+    final operation = _selectionOperation(slot);
     final assessment = StrictPolicy.assess(operation, _rules, selectionReduces: true);
-    _pending.removeWhere((change) => change.operation.kind == StrictOperationKind.replaceSelection);
+    _pending.removeWhere((change) => _isSelectionChangeFor(change, slot));
     if (!assessment.willBeDelayed) {
-      _selection = proposed;
+      _setCounts(slot, proposed);
       _version++;
-      return _summary(outcome: SelectionOutcome.applied);
+      return _summary(slot: slot, outcome: SelectionOutcome.applied);
     }
     _pending.add(
       _makePending(
@@ -251,7 +356,7 @@ class FakeProtectionGateway implements ProtectionGateway {
       ),
     );
     _version++;
-    return _summary(outcome: SelectionOutcome.reductionScheduled);
+    return _summary(slot: slot, outcome: SelectionOutcome.reductionScheduled);
   }
 
   // --- Policy ---------------------------------------------------------------
@@ -263,6 +368,7 @@ class FakeProtectionGateway implements ProtectionGateway {
     denyAppRemoval: _rules.denyAppRemoval,
     schedules: List.unmodifiable(_rules.schedules),
     pendingChanges: _pendingChanges(),
+    selectionLists: List.unmodifiable(_lists()),
     applicationCount: _selection.applicationCount,
     categoryCount: _selection.categoryCount,
     webDomainCount: _selection.webDomainCount,
@@ -329,11 +435,16 @@ class FakeProtectionGateway implements ProtectionGateway {
     StrictOperationKind.setStrictMode => 'Turn off strict mode',
     StrictOperationKind.setCooldownMinutes => 'Shorten the change delay',
     StrictOperationKind.setDenyAppRemoval => 'Allow app removal during protected hours',
-    StrictOperationKind.replaceSelection => 'Remove items from the blocked list',
+    StrictOperationKind.replaceSelection =>
+      operation.listSlot == SelectionList.mainSlot
+          ? 'Remove items from the blocked list'
+          : 'Remove items from “${_rules.listName(operation.listSlot)}”',
     StrictOperationKind.removeAccountabilityPin =>
       operation.isPinRecovery
           ? 'Reset the forgotten accountability PIN'
           : 'Remove the accountability PIN',
+    StrictOperationKind.upsertSelectionList => 'Name a blocked list',
+    StrictOperationKind.deleteSelectionList => 'Delete a blocked list',
   };
 
   void _applyDueChanges() {
@@ -362,16 +473,24 @@ class FakeProtectionGateway implements ProtectionGateway {
   void _applySideEffects(StrictOperation operation, {SelectionSummary? selection}) {
     switch (operation.kind) {
       case StrictOperationKind.replaceSelection:
-        if (selection != null) _selection = selection;
+        if (selection != null) _setCounts(operation.listSlot, selection);
       case StrictOperationKind.removeAccountabilityPin:
         _pin = null;
         _failedAttempts = 0;
         _lockedUntil = null;
+      case StrictOperationKind.deleteSelectionList:
+        // The stored selection goes with the list, and so does anything
+        // that was waiting to change it.
+        final slot = operation.intValue;
+        _listCounts.remove(slot);
+        _selectionDrafts.remove(slot);
+        _pending.removeWhere((pending) => pending.operation.referencedSlot == slot);
       case StrictOperationKind.upsertSchedule:
       case StrictOperationKind.deleteSchedule:
       case StrictOperationKind.setStrictMode:
       case StrictOperationKind.setCooldownMinutes:
       case StrictOperationKind.setDenyAppRemoval:
+      case StrictOperationKind.upsertSelectionList:
         break;
     }
   }
@@ -392,7 +511,10 @@ class FakeProtectionGateway implements ProtectionGateway {
         message: 'Allow Screen Time access before activating protection.',
       );
     }
-    if (_selection.isEmpty) {
+    final usesMainList = request.schedules.any(
+      (schedule) => schedule.listSlot == SelectionList.mainSlot,
+    );
+    if (usesMainList && _selection.isEmpty) {
       return _rejected('selection_empty', 'Choose at least one app, category or website to block.');
     }
     if (_rules.activated && policyReadable) {
@@ -401,8 +523,17 @@ class FakeProtectionGateway implements ProtectionGateway {
     if (request.schedules.isEmpty) {
       return _rejected('no_schedules', 'Add at least one schedule before activating protection.');
     }
+    // A restored configuration brings its lists; otherwise they stay.
+    final lists = [
+      for (final list in request.selectionLists ?? _rules.selectionLists)
+        list.copyWith(name: list.name.trim()),
+    ];
     try {
-      ScheduleValidator.validatePolicy(request.schedules, cooldownMinutes: request.cooldownMinutes);
+      ScheduleValidator.validatePolicy(
+        request.schedules,
+        cooldownMinutes: request.cooldownMinutes,
+        lists: lists,
+      );
     } on ScheduleValidationException catch (error) {
       return _rejected(error.code, error.message);
     }
@@ -412,8 +543,10 @@ class FakeProtectionGateway implements ProtectionGateway {
       cooldownMinutes: request.cooldownMinutes,
       denyAppRemoval: request.denyAppRemoval,
       schedules: [
-        for (final schedule in request.schedules) schedule.copyWith(name: schedule.name.trim()),
+        for (final schedule in request.schedules)
+          schedule.copyWith(name: schedule.name.trim()).onList(schedule.selectionSlot),
       ],
+      selectionLists: lists,
     );
     _pending.clear();
     _activatedAt = _now();
@@ -456,40 +589,83 @@ class FakeProtectionGateway implements ProtectionGateway {
   @override
   Future<ProtectionStatus> reconcileProtection() => getProtectionStatus();
 
+  /// The facts the simulated engine can "observe" about itself. They are
+  /// judged by the same [IntegrityMonitor] rules the native engine uses.
+  IntegrityFacts _facts(DateTime now) {
+    final readable = policyReadable;
+    final approved = authorization.isApproved;
+    final judged = readable && _rules.activated && approved;
+    final minute = ScheduleEvaluator.minuteOfWeek(now);
+    final intended = readable
+        ? ScheduleEvaluator.activeSlots(
+            _rules.schedules,
+            activated: _rules.activated,
+            minuteOfWeek: minute,
+          )
+        : const <int>[];
+    final inUse = WeekCoverage.slotsInUse(_rules.schedules);
+    final planned = _rules.activated ? ActivityPlanner.plan(_rules.schedules) : const <String>[];
+    final shielding = judged && intended.any((slot) => _counts(slot).total > 0);
+    if (!shielding) {
+      _protectedSince = null;
+    } else {
+      _protectedSince ??= now;
+    }
+    final seen = lastShieldSeenAt;
+    final since = _protectedSince;
+    return IntegrityFacts(
+      authorization: authorization.state.name,
+      policy: readable ? 'loaded' : 'corrupt',
+      activated: readable && _rules.activated,
+      intendedSlots: intended,
+      nextStartKnown: !WeekCoverage.ofSchedules(_rules.schedules).isEmpty,
+      slots: [
+        for (final slot in [SelectionList.mainSlot, for (final list in _rules.selectionLists) list.slot])
+          SlotFact(
+            slot: slot,
+            referenced: inUse.contains(slot),
+            items: _counts(slot).total,
+            // The fake "applies" a shield whenever one is called for.
+            shieldApplied: judged && intended.contains(slot) && _counts(slot).total > 0,
+          ),
+      ],
+      monitoringPlanned: planned,
+      monitoringRegistered: approved ? planned : const [],
+      missedBoundaries: missedBoundaries,
+      secondsSinceShieldSeen: seen == null ? null : now.difference(seen).inSeconds,
+      secondsSinceWindowStart: since == null ? null : now.difference(since).inSeconds,
+    );
+  }
+
+  static ProtectionState _stateFor(IntegrityState state) => switch (state) {
+    IntegrityState.active => ProtectionState.active,
+    IntegrityState.scheduled => ProtectionState.scheduled,
+    IntegrityState.idle || IntegrityState.notConfigured => ProtectionState.inactive,
+    IntegrityState.awaitingAuthorization => ProtectionState.authorizationRequired,
+    IntegrityState.degraded || IntegrityState.unavailable => ProtectionState.degraded,
+    IntegrityState.recoveryRequired => ProtectionState.configurationError,
+  };
+
   @override
   Future<ProtectionStatus> getProtectionStatus() async {
     _maybeFail();
     _applyDueChanges();
     final now = _now();
-    final issues = <String>[];
-    ProtectionState state;
-    var evaluation = WeekEvaluation.inactive;
-
-    if (!policyReadable) {
-      state = ProtectionState.configurationError;
-      issues.add('policy_corrupt');
-    } else if (!_rules.activated) {
-      state = ProtectionState.inactive;
-    } else if (!authorization.isApproved) {
-      state = ProtectionState.authorizationRequired;
-      issues.add('authorization_required');
-    } else {
-      evaluation = ScheduleEvaluator.evaluate(
-        _rules.schedules,
-        activated: true,
-        minuteOfWeek: ScheduleEvaluator.minuteOfWeek(now),
-      );
-      if (_selection.isEmpty) {
-        state = ProtectionState.degraded;
-        issues.add('selection_empty');
-      } else if (evaluation.isActive) {
-        state = ProtectionState.active;
-      } else if (evaluation.minutesUntilNextStart != null) {
-        state = ProtectionState.scheduled;
-      } else {
-        state = ProtectionState.inactive;
-      }
-    }
+    final report = IntegrityMonitor.assess(_facts(now)).copyWith(
+      shieldsSeenCount: shieldsSeenCount,
+      missedBoundaries: missedBoundaries,
+      lastShieldSeenAt: lastShieldSeenAt,
+      protectedSince: _protectedSince,
+    );
+    final state = _stateFor(report.state);
+    final issues = [for (final finding in report.findings) finding.code];
+    final evaluation = policyReadable && _rules.activated && authorization.isApproved
+        ? ScheduleEvaluator.evaluate(
+            _rules.schedules,
+            activated: true,
+            minuteOfWeek: ScheduleEvaluator.minuteOfWeek(now),
+          )
+        : WeekEvaluation.inactive;
 
     final applied = state == ProtectionState.active ? evaluation.activeKinds : <ScheduleKind>{};
     for (final kind in ScheduleKind.values) {
@@ -529,6 +705,8 @@ class FakeProtectionGateway implements ProtectionGateway {
           : const [],
       isContinuous: evaluation.isContinuous,
       issues: issues,
+      shieldsVerified: report.observed == ObservedState.match,
+      integrity: report,
       policyVersion: _version,
       strictMode: _rules.strictMode,
       applicationCount: _selection.applicationCount,
@@ -565,6 +743,7 @@ class FakeProtectionGateway implements ProtectionGateway {
         operation,
         _rules,
         selectionReduces: request.kind == PolicyOperationKind.commitSelectionDraft,
+        listSupersets: listSupersets,
       );
       return PolicyChangePreview(
         isValid: true,
@@ -598,7 +777,8 @@ class FakeProtectionGateway implements ProtectionGateway {
     }
     final operation = request.strictOperation;
     final isSelection = request.kind == PolicyOperationKind.commitSelectionDraft;
-    if (isSelection && _selectionDraft == null) {
+    final draft = isSelection ? _selectionDrafts[operation.listSlot] : null;
+    if (isSelection && draft == null) {
       return _rejected('no_draft', 'There is no selection waiting for a PIN.');
     }
     if (operation.kind == StrictOperationKind.removeAccountabilityPin && _pin == null) {
@@ -607,7 +787,12 @@ class FakeProtectionGateway implements ProtectionGateway {
 
     final ChangeAssessment assessment;
     try {
-      assessment = StrictPolicy.assess(operation, _rules, selectionReduces: isSelection);
+      assessment = StrictPolicy.assess(
+        operation,
+        _rules,
+        selectionReduces: isSelection,
+        listSupersets: listSupersets,
+      );
     } on ScheduleValidationException catch (error) {
       return _rejected(error.code, error.message);
     }
@@ -640,17 +825,11 @@ class FakeProtectionGateway implements ProtectionGateway {
       }
     }
 
-    final draft = _selectionDraft;
     _pending.removeWhere((pending) => pending.operation.targetKey == operation.targetKey);
     if (assessment.willBeDelayed) {
-      final pending = _makePending(
-        operation,
-        assessment,
-        request.kind,
-        selection: isSelection ? draft : null,
-      );
+      final pending = _makePending(operation, assessment, request.kind, selection: draft);
       _pending.add(pending);
-      if (isSelection) _selectionDraft = null;
+      if (isSelection) _selectionDrafts.remove(operation.listSlot);
       _version++;
       return PolicyChangeResult(
         outcome: PolicyChangeOutcome.scheduled,
@@ -663,8 +842,8 @@ class FakeProtectionGateway implements ProtectionGateway {
     }
 
     _rules = StrictPolicy.applying(operation, _rules);
-    _applySideEffects(operation, selection: isSelection ? draft : null);
-    if (isSelection) _selectionDraft = null;
+    _applySideEffects(operation, selection: draft);
+    if (isSelection) _selectionDrafts.remove(operation.listSlot);
     _version++;
     return PolicyChangeResult(
       outcome: PolicyChangeOutcome.applied,
@@ -681,6 +860,47 @@ class FakeProtectionGateway implements ProtectionGateway {
     _pending.removeWhere((pending) => pending.change.id == changeId);
     if (_pending.length != before) _version++;
     return _snapshot();
+  }
+
+  @override
+  Future<PolicySimulation> simulatePolicy({List<FocusSchedule>? draftSchedules, int dayCount = 7}) async {
+    _maybeFail();
+    final now = _now();
+    final count = dayCount < 1 ? 1 : (dayCount > 14 ? 14 : dayCount);
+    final days = PolicySimulator.ordinaryDays(now, count: count);
+    final rules = _rulesWithCounts();
+    final PolicySimulation simulation;
+    if (draftSchedules != null) {
+      simulation = PolicySimulator.simulate(
+        rules.copyWith(schedules: draftSchedules),
+        days,
+        const [],
+      );
+    } else {
+      final changes = <SimulationChange>[];
+      for (final pending in _pending) {
+        final position = PolicySimulator.position(
+          pending.change.effectiveAt,
+          now,
+          dayCount: days.length,
+        );
+        if (position == null) continue;
+        final touchesPolicy =
+            pending.operation.kind != StrictOperationKind.replaceSelection &&
+            pending.operation.kind != StrictOperationKind.removeAccountabilityPin;
+        changes.add(
+          SimulationChange(
+            id: pending.change.id,
+            dayIndex: position.$1,
+            minuteOfDay: position.$2,
+            operation: touchesPolicy ? pending.operation : null,
+            summary: pending.change.summary,
+          ),
+        );
+      }
+      simulation = PolicySimulator.simulate(rules, days, changes);
+    }
+    return simulation.startingAt(DateTime(now.year, now.month, now.day));
   }
 
   // --- Accountability -------------------------------------------------------
@@ -882,6 +1102,13 @@ class FakeProtectionGateway implements ProtectionGateway {
       return false;
     }
     _reminderMinutes = minutes;
+    return true;
+  }
+
+  @override
+  Future<bool> openSystemSettings() async {
+    _maybeFail();
+    systemSettingsOpened++;
     return true;
   }
 }

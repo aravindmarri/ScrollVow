@@ -25,10 +25,67 @@ class WeekCoverage {
     return coverage;
   }
 
+  /// Minutes in which the enabled schedules shield the blocked list in [slot].
+  factory WeekCoverage.ofSlot(Iterable<FocusSchedule> schedules, int slot) {
+    final coverage = WeekCoverage();
+    for (final schedule in schedules) {
+      if (!schedule.isEnabled || schedule.listSlot != slot) continue;
+      schedule.windows.forEach(coverage.insert);
+    }
+    return coverage;
+  }
+
   static const int minutesPerDay = 1440;
   static const int minutesPerWeek = 10080;
 
   final Uint8List _bits;
+
+  /// The blocked lists that at least one enabled schedule shields, in order.
+  static List<int> slotsInUse(Iterable<FocusSchedule> schedules) {
+    final slots = {
+      for (final schedule in schedules)
+        if (schedule.isEnabled) schedule.listSlot,
+    }.toList()..sort();
+    return slots;
+  }
+
+  /// Minutes of the week in which something [before] shielded is no longer
+  /// shielded by [after].
+  ///
+  /// Protection is a set of (minute, list) pairs, not of minutes. A minute
+  /// that list A covered stays protected only if [after] covers that minute
+  /// with A itself or with a list known to contain everything in A.
+  /// [supersets] holds those facts as `[smaller, larger]` pairs.
+  static int minutesRemoved(
+    Iterable<FocusSchedule> before,
+    Iterable<FocusSchedule> after, {
+    List<List<int>> supersets = const [],
+  }) {
+    bool covers(int larger, int smaller) =>
+        larger == smaller ||
+        supersets.any((pair) => pair.length == 2 && pair[0] == smaller && pair[1] == larger);
+
+    final afterSlots = slotsInUse(after);
+    final afterCoverage = {for (final slot in afterSlots) slot: WeekCoverage.ofSlot(after, slot)};
+    final removed = WeekCoverage();
+    for (final slot in slotsInUse(before)) {
+      final was = WeekCoverage.ofSlot(before, slot);
+      final still = WeekCoverage();
+      for (final other in afterSlots) {
+        if (covers(other, slot)) still.formUnion(afterCoverage[other]!);
+      }
+      for (var minute = 0; minute < minutesPerWeek; minute++) {
+        if (was._bits[minute] == 1 && still._bits[minute] == 0) removed._bits[minute] = 1;
+      }
+    }
+    return removed.totalMinutes;
+  }
+
+  void formUnion(WeekCoverage other) {
+    for (var index = 0; index < minutesPerWeek; index++) {
+      if (other._bits[index] == 1) _bits[index] = 1;
+    }
+  }
 
   static int normalize(int minuteOfWeek) => minuteOfWeek % minutesPerWeek;
 

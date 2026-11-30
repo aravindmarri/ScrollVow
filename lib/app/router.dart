@@ -4,13 +4,16 @@ import 'package:material_ui/material_ui.dart';
 
 import '../features/ai_assistant/presentation/assistant_screen.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
+import '../features/health/presentation/health_screen.dart';
 import '../features/insights/presentation/insights_screen.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/protection/presentation/protection_controllers.dart';
 import '../features/protection/presentation/recovery.dart';
 import '../features/schedules/domain/schedule_models.dart';
+import '../features/schedules/presentation/blocked_lists_screen.dart';
 import '../features/schedules/presentation/schedule_editor_screen.dart';
 import '../features/schedules/presentation/schedule_screen.dart';
+import '../features/schedules/presentation/simulation_screen.dart';
 import '../features/settings/presentation/about_screens.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../shared/widgets/sv_logo.dart';
@@ -61,7 +64,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: [
           StatefulShellBranch(
             routes: [
-              GoRoute(path: Routes.home, builder: (context, state) => const DashboardScreen()),
+              GoRoute(
+                path: Routes.home,
+                builder: (context, state) => const DashboardScreen(),
+                routes: [
+                  GoRoute(path: 'health', builder: (context, state) => const HealthScreen()),
+                ],
+              ),
             ],
           ),
           StatefulShellBranch(
@@ -74,6 +83,14 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: 'edit',
                     builder: (context, state) =>
                         ScheduleEditorScreen(existing: state.extra as FocusSchedule?),
+                  ),
+                  GoRoute(
+                    path: 'preview',
+                    builder: (context, state) => const SimulationScreen(),
+                  ),
+                  GoRoute(
+                    path: 'lists',
+                    builder: (context, state) => const BlockedListsScreen(),
                   ),
                 ],
               ),

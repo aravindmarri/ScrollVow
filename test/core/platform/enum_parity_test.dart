@@ -29,5 +29,10 @@ void main() {
     _expectSameNames(ProtectionEventType.values, pg.ProtectionEventTypeDto.values);
     _expectSameNames(AIAvailabilityState.values, pg.AIAvailabilityStateDto.values);
     _expectSameNames(DiagnosticLevel.values, pg.DiagnosticLevelDto.values);
+    _expectSameNames(IntegrityState.values, pg.IntegrityStateDto.values);
+    _expectSameNames(ObservedState.values, pg.ObservedStateDto.values);
+    _expectSameNames(EvidenceLevel.values, pg.EvidenceLevelDto.values);
+    _expectSameNames(FindingSeverity.values, pg.FindingSeverityDto.values);
+    _expectSameNames(FindingAction.values, pg.FindingActionDto.values);
   });
 }

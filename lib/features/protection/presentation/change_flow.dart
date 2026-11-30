@@ -199,17 +199,20 @@ Future<void> _showMessage(BuildContext context, String title, String message) =>
 /// [announce] controls the brief "Blocked list updated." confirmation. A screen
 /// that shows the selection itself, such as onboarding, turns it off: there the
 /// snack bar would sit on top of the Continue button until it timed out.
+///
+/// [slot] names the blocked list to change; 0 is the main list.
 Future<SelectionSummary?> runSelectionChange(
   BuildContext context,
   WidgetRef ref, {
   bool announce = true,
+  int slot = SelectionList.mainSlot,
 }) async {
   final logger = ref.read(loggerProvider);
   final clock = ref.read(clockProvider);
 
   final SelectionSummary summary;
   try {
-    summary = await ref.read(selectionProvider.notifier).pick();
+    summary = await ref.read(selectionProvider.notifier).pick(slot: slot);
   } on Object catch (error) {
     logger.failure('selection', 'picker', error);
     if (context.mounted) {
@@ -238,7 +241,7 @@ Future<SelectionSummary?> runSelectionChange(
       await runPolicyChange(
         context,
         ref,
-        const PolicyChangeRequest.commitSelectionDraft(),
+        PolicyChangeRequest.commitSelectionDraft(slot: slot),
         description: 'Remove items from the blocked list',
       );
     case SelectionOutcome.limitExceeded:

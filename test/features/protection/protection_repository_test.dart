@@ -92,6 +92,38 @@ void main() {
       expect(request!.schedules, [Fixtures.office, Fixtures.sleep]);
       expect(request.strictMode, isTrue);
       expect(request.cooldownMinutes, 1440);
+      expect(request.selectionLists, isEmpty);
+    });
+
+    test('blocked lists are mirrored with the schedules that use them', () async {
+      gateway.seedActivePolicy(
+        schedules: const [Fixtures.office, Fixtures.evening],
+        lists: const [Fixtures.social],
+      );
+
+      await repository.syncPolicy();
+
+      expect(await repository.mirroredLists(), const [Fixtures.social]);
+      expect(await repository.mirroredSchedules(), [Fixtures.office, Fixtures.evening]);
+      // Recovery puts the lists back with the schedules that point at them.
+      final request = await repository.mirroredActivation();
+      expect(request!.selectionLists, const [Fixtures.social]);
+      expect(request.schedules.last.selectionSlot, 1);
+    });
+
+    test('a list that was renamed or deleted is not kept in the mirror', () async {
+      await gateway.requestPolicyChange(const PolicyChangeRequest.createSelectionList('Social'));
+      await gateway.requestPolicyChange(const PolicyChangeRequest.createSelectionList('Games'));
+      await repository.syncPolicy();
+      expect((await repository.mirroredLists()).map((list) => list.name), ['Social', 'Games']);
+
+      await gateway.requestPolicyChange(
+        const PolicyChangeRequest.renameSelectionList(1, 'Evenings'),
+      );
+      await gateway.requestPolicyChange(const PolicyChangeRequest.deleteSelectionList(2));
+      await repository.syncPolicy();
+
+      expect(await repository.mirroredLists(), const [SelectionList(slot: 1, name: 'Evenings')]);
     });
   });
 

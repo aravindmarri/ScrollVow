@@ -87,6 +87,17 @@ Future<void> letSnackBarsExpire(WidgetTester tester) async {
   await settle(tester);
 }
 
+/// A phone-wide surface tall enough for a long screen to be on stage all at
+/// once.
+///
+/// Finders skip list rows that are scrolled out of view, so a test that looks
+/// at a whole screen either scrolls to each row or uses this.
+void useTallSurface(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1170, 9000);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+}
+
 /// A tall phone-sized surface so long screens fit without scrolling surprises.
 void usePhoneSurface(WidgetTester tester, {double textScale = 1}) {
   tester.view.physicalSize = const Size(1170, 2532);

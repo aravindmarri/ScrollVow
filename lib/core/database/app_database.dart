@@ -38,8 +38,25 @@ class FocusSchedules extends Table {
   BoolColumn get isEnabled => boolean()();
   IntColumn get sortOrder => integer()();
 
+  /// The blocked list the schedule shields. Null is the main list.
+  IntColumn get selectionSlot => integer().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Mirror of the named blocked lists in the native policy. Names and counts
+/// only: the tokens never leave native code.
+@DataClassName('SelectionListRow')
+class SelectionLists extends Table {
+  IntColumn get slot => integer()();
+  TextColumn get name => text()();
+  IntColumn get applicationCount => integer().withDefault(const Constant(0))();
+  IntColumn get categoryCount => integer().withDefault(const Constant(0))();
+  IntColumn get webDomainCount => integer().withDefault(const Constant(0))();
+
+  @override
+  Set<Column<Object>> get primaryKey => {slot};
 }
 
 @DataClassName('ScheduleWindowRow')
@@ -213,6 +230,7 @@ class SchemaStep {
     AppConfigurations,
     SchemaMigrations,
     ProtectionEvents,
+    SelectionLists,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -221,7 +239,16 @@ class AppDatabase extends _$AppDatabase {
   /// Every schema version, oldest first. To change the schema: add a step
   /// here, bump nothing else, and add a test in
   /// test/core/database/app_database_test.dart.
-  static const List<SchemaStep> schemaSteps = [SchemaStep(1, 'Initial schema', null)];
+  static const List<SchemaStep> schemaSteps = [
+    SchemaStep(1, 'Initial schema', null),
+    SchemaStep(2, 'Blocked lists', _addBlockedLists),
+  ];
+
+  /// Version 2: a schedule can shield a named list of its own.
+  static Future<void> _addBlockedLists(Migrator migrator, AppDatabase database) async {
+    await migrator.addColumn(database.focusSchedules, database.focusSchedules.selectionSlot);
+    await migrator.createTable(database.selectionLists);
+  }
 
   @override
   int get schemaVersion => schemaSteps.last.version;

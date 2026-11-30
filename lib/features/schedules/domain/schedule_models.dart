@@ -119,6 +119,76 @@ class ScheduleWindow {
   String toString() => 'ScheduleWindow($weekdayMask, $startMinute-$endMinute)';
 }
 
+/// A named set of apps, categories and websites that schedules can shield.
+///
+/// Only the name and the counts exist in Dart. The tokens stay in the native
+/// token store, filed under [slot]. The main list (slot 0) always exists and
+/// is not represented by a [SelectionList].
+@immutable
+class SelectionList {
+  const SelectionList({
+    required this.slot,
+    required this.name,
+    this.applicationCount = 0,
+    this.categoryCount = 0,
+    this.webDomainCount = 0,
+  });
+
+  factory SelectionList.fromJson(Map<String, Object?> json) {
+    final counts = (json['counts']! as Map<Object?, Object?>).cast<String, Object?>();
+    return SelectionList(
+      slot: json['slot']! as int,
+      name: json['name']! as String,
+      applicationCount: counts['applications']! as int,
+      categoryCount: counts['categories']! as int,
+      webDomainCount: counts['webDomains']! as int,
+    );
+  }
+
+  /// The slot of the main list.
+  static const int mainSlot = 0;
+
+  /// What the main list is called wherever lists are named.
+  static const String mainName = 'Main list';
+
+  /// 1...[PolicyLimits.maxCustomLists].
+  final int slot;
+  final String name;
+  final int applicationCount;
+  final int categoryCount;
+  final int webDomainCount;
+
+  int get itemCount => applicationCount + categoryCount + webDomainCount;
+
+  SelectionList copyWith({
+    String? name,
+    int? applicationCount,
+    int? categoryCount,
+    int? webDomainCount,
+  }) => SelectionList(
+    slot: slot,
+    name: name ?? this.name,
+    applicationCount: applicationCount ?? this.applicationCount,
+    categoryCount: categoryCount ?? this.categoryCount,
+    webDomainCount: webDomainCount ?? this.webDomainCount,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is SelectionList &&
+      other.slot == slot &&
+      other.name == name &&
+      other.applicationCount == applicationCount &&
+      other.categoryCount == categoryCount &&
+      other.webDomainCount == webDomainCount;
+
+  @override
+  int get hashCode => Object.hash(slot, name, applicationCount, categoryCount, webDomainCount);
+
+  @override
+  String toString() => 'SelectionList($slot, $name, $itemCount items)';
+}
+
 @immutable
 class FocusSchedule {
   const FocusSchedule({
@@ -127,6 +197,7 @@ class FocusSchedule {
     required this.kind,
     required this.isEnabled,
     required this.windows,
+    this.selectionSlot,
   });
 
   factory FocusSchedule.fromJson(Map<String, Object?> json) => FocusSchedule(
@@ -138,6 +209,7 @@ class FocusSchedule {
       for (final window in json['windows']! as List<Object?>)
         ScheduleWindow.fromJson((window! as Map<Object?, Object?>).cast<String, Object?>()),
     ],
+    selectionSlot: json['selectionSlot'] as int?,
   );
 
   final String id;
@@ -145,6 +217,12 @@ class FocusSchedule {
   final ScheduleKind kind;
   final bool isEnabled;
   final List<ScheduleWindow> windows;
+
+  /// The blocked list this schedule shields. `null` is the main list.
+  final int? selectionSlot;
+
+  /// The slot as a number: 0 for the main list.
+  int get listSlot => selectionSlot ?? SelectionList.mainSlot;
 
   FocusSchedule copyWith({
     String? id,
@@ -158,6 +236,18 @@ class FocusSchedule {
     kind: kind ?? this.kind,
     isEnabled: isEnabled ?? this.isEnabled,
     windows: windows ?? this.windows,
+    selectionSlot: selectionSlot,
+  );
+
+  /// The same schedule shielding another list. Slot 0, like `null`, is the
+  /// main list and is stored as `null`.
+  FocusSchedule onList(int? slot) => FocusSchedule(
+    id: id,
+    name: name,
+    kind: kind,
+    isEnabled: isEnabled,
+    windows: windows,
+    selectionSlot: slot == null || slot == SelectionList.mainSlot ? null : slot,
   );
 
   Map<String, Object?> toJson() => {
@@ -166,6 +256,7 @@ class FocusSchedule {
     'kind': kind.name,
     'isEnabled': isEnabled,
     'windows': [for (final window in windows) window.toJson()],
+    'selectionSlot': ?selectionSlot,
   };
 
   static const ListEquality<ScheduleWindow> _windowEquality = ListEquality<ScheduleWindow>();
@@ -177,11 +268,14 @@ class FocusSchedule {
       other.name == name &&
       other.kind == kind &&
       other.isEnabled == isEnabled &&
+      other.selectionSlot == selectionSlot &&
       _windowEquality.equals(other.windows, windows);
 
   @override
-  int get hashCode => Object.hash(id, name, kind, isEnabled, _windowEquality.hash(windows));
+  int get hashCode =>
+      Object.hash(id, name, kind, isEnabled, selectionSlot, _windowEquality.hash(windows));
 
   @override
-  String toString() => 'FocusSchedule($id, $name, ${kind.name}, enabled: $isEnabled, $windows)';
+  String toString() =>
+      'FocusSchedule($id, $name, ${kind.name}, enabled: $isEnabled, list: $listSlot, $windows)';
 }

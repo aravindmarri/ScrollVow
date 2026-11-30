@@ -19,6 +19,10 @@ abstract final class PolicyLimits {
   /// Forgotten-PIN recovery never completes faster than this.
   static const int pinRecoveryMinimumMinutes = 72 * 60;
 
+  /// Blocked lists besides the main one. Each has its own native shield store.
+  static const int maxCustomLists = 8;
+  static const int maxListNameLength = 30;
+
   /// The change delays offered in Settings, in minutes.
   static const List<int> cooldownChoices = [60, 240, 720, 1440, 2880, 4320, 10080];
 }
@@ -105,8 +109,58 @@ abstract final class ScheduleValidator {
     }
   }
 
-  /// Validates a whole set of schedules together with the change delay.
-  static void validatePolicy(List<FocusSchedule> schedules, {required int cooldownMinutes}) {
+  static void validateListName(String name) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      throw const ScheduleValidationException('empty_list_name', 'Give the list a name.');
+    }
+    if (trimmed.length > PolicyLimits.maxListNameLength) {
+      throw const ScheduleValidationException(
+        'list_name_too_long',
+        'List names can be at most ${PolicyLimits.maxListNameLength} characters.',
+      );
+    }
+  }
+
+  /// The rules for the set of custom blocked lists as a whole.
+  static void validateLists(List<SelectionList> lists) {
+    if (lists.length > PolicyLimits.maxCustomLists) {
+      throw const ScheduleValidationException(
+        'too_many_lists',
+        'You can have at most ${PolicyLimits.maxCustomLists} blocked lists besides the main one.',
+      );
+    }
+    for (final list in lists) {
+      if (list.slot < 1 || list.slot > PolicyLimits.maxCustomLists) {
+        throw const ScheduleValidationException(
+          'invalid_list_slot',
+          'A blocked list has no valid place to be stored.',
+        );
+      }
+      validateListName(list.name);
+    }
+    if (lists.map((list) => list.slot).toSet().length != lists.length) {
+      throw const ScheduleValidationException(
+        'duplicate_list_slot',
+        'Two blocked lists share the same place.',
+      );
+    }
+    // Names are compared without regard to case or surrounding space.
+    if (lists.map((list) => list.name.trim().toLowerCase()).toSet().length != lists.length) {
+      throw const ScheduleValidationException(
+        'duplicate_list_name',
+        'Another list already has that name.',
+      );
+    }
+  }
+
+  /// Validates a whole set of schedules together with the blocked lists they
+  /// point at and the change delay.
+  static void validatePolicy(
+    List<FocusSchedule> schedules, {
+    required int cooldownMinutes,
+    List<SelectionList> lists = const [],
+  }) {
     if (schedules.length > PolicyLimits.maxSchedules) {
       throw const ScheduleValidationException(
         'too_many_schedules',
@@ -119,7 +173,17 @@ abstract final class ScheduleValidator {
         'Two schedules share the same identifier.',
       );
     }
-    schedules.forEach(validateSchedule);
+    validateLists(lists);
+    final known = {SelectionList.mainSlot, for (final list in lists) list.slot};
+    for (final schedule in schedules) {
+      validateSchedule(schedule);
+      if (!known.contains(schedule.listSlot)) {
+        throw const ScheduleValidationException(
+          'unknown_selection_list',
+          'That blocked list no longer exists.',
+        );
+      }
+    }
     validateCooldown(cooldownMinutes);
 
     final required = ActivityPlanner.plan(schedules).length;

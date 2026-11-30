@@ -106,7 +106,10 @@ abstract final class TimeFormat {
 
   /// "Mon 2 Mar".
   static String shortDate(DateTime moment) =>
-      '${_weekdays[moment.weekday - 1]} ${moment.day} ${_months[moment.month - 1]}';
+      '${_weekdays[moment.weekday - 1]} ${dayAndMonth(moment)}';
+
+  /// "2 Mar".
+  static String dayAndMonth(DateTime moment) => '${moment.day} ${_months[moment.month - 1]}';
 
   /// A sortable integer key for a calendar day, e.g. 20260302.
   static int dayKey(DateTime moment) => moment.year * 10000 + moment.month * 100 + moment.day;

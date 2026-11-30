@@ -12,6 +12,7 @@ import '../../protection/presentation/change_flow.dart';
 import '../../protection/presentation/protection_controllers.dart';
 import '../domain/schedule_models.dart';
 import '../domain/schedule_validator.dart';
+import 'simulation_screen.dart';
 
 /// Create or edit one schedule.
 ///
@@ -32,6 +33,9 @@ class _ScheduleEditorScreenState extends ConsumerState<ScheduleEditorScreen> {
   late ScheduleKind _kind;
   late bool _enabled;
   late List<ScheduleWindow> _windows;
+
+  /// The blocked list the schedule shields. 0 is the main list.
+  late int _slot;
   bool _nameEdited = false;
   bool _saving = false;
 
@@ -43,6 +47,7 @@ class _ScheduleEditorScreenState extends ConsumerState<ScheduleEditorScreen> {
     final existing = widget.existing;
     _kind = existing?.kind ?? ScheduleKind.custom;
     _enabled = existing?.isEnabled ?? true;
+    _slot = existing?.listSlot ?? SelectionList.mainSlot;
     _windows = [
       ...?existing?.windows,
       if (existing == null)
@@ -68,7 +73,7 @@ class _ScheduleEditorScreenState extends ConsumerState<ScheduleEditorScreen> {
     kind: _kind,
     isEnabled: _enabled,
     windows: _windows,
-  );
+  ).onList(_slot);
 
   String _newIdentifier() {
     final stamp = ref.read(clockProvider).now().microsecondsSinceEpoch.toRadixString(36);
@@ -109,6 +114,23 @@ class _ScheduleEditorScreenState extends ConsumerState<ScheduleEditorScreen> {
     if (result?.succeeded ?? false) context.go(Routes.schedule);
   }
 
+  /// Shows the coming week as it would be with this schedule saved. Nothing is
+  /// submitted: the engine is only asked to work the days out.
+  void _preview() {
+    final draft = _draft;
+    final current = ref.read(policyProvider).value?.schedules ?? const <FocusSchedule>[];
+    final replaces = current.any((schedule) => schedule.id == draft.id);
+    final schedules = [
+      for (final schedule in current) schedule.id == draft.id ? draft : schedule,
+      if (!replaces) draft,
+    ];
+    // Pushed on top of this screen, so the edits are still here on the way
+    // back.
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => SimulationScreen(draft: schedules)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -118,6 +140,11 @@ class _ScheduleEditorScreenState extends ConsumerState<ScheduleEditorScreen> {
         : policy?.pendingFor('schedule:${widget.existing!.id}');
     final problem = ScheduleValidator.problemWith(_draft);
     final strict = policy?.strictMode ?? true;
+    final lists = policy?.selectionLists ?? const <SelectionList>[];
+    final onCustomList = _slot != SelectionList.mainSlot;
+    // The list this schedule was on has since been deleted.
+    final listMissing = policy != null && onCustomList && !lists.any((list) => list.slot == _slot);
+    final listIsEmpty = policy != null && !listMissing && policy.rules.itemCount(_slot) == 0;
 
     return Scaffold(
       appBar: AppBar(
@@ -132,8 +159,8 @@ class _ScheduleEditorScreenState extends ConsumerState<ScheduleEditorScreen> {
         padding: const EdgeInsets.fromLTRB(SvSpacing.md, SvSpacing.sm, SvSpacing.md, SvSpacing.xl),
         children: [
           if (pending != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: SvSpacing.md),
+            const Padding(
+              padding: EdgeInsets.only(bottom: SvSpacing.md),
               child: SvNotice(
                 tone: SvNoticeTone.caution,
                 title: 'A change to this schedule is already waiting',
@@ -196,6 +223,51 @@ class _ScheduleEditorScreenState extends ConsumerState<ScheduleEditorScreen> {
                 label: const Text('Add another time window'),
               ),
             ),
+          // The choice of list only appears once there is more than one.
+          if (lists.isNotEmpty || onCustomList) ...[
+            const SvSectionHeader('Blocks'),
+            Wrap(
+              spacing: SvSpacing.sm,
+              runSpacing: SvSpacing.sm,
+              children: [
+                ChoiceChip(
+                  key: const Key('list-choice-0'),
+                  label: const Text(SelectionList.mainName),
+                  selected: !onCustomList,
+                  onSelected: (_) => setState(() => _slot = SelectionList.mainSlot),
+                ),
+                for (final list in lists)
+                  ChoiceChip(
+                    key: Key('list-choice-${list.slot}'),
+                    label: Text(list.name),
+                    selected: _slot == list.slot,
+                    onSelected: (_) => setState(() => _slot = list.slot),
+                  ),
+              ],
+            ),
+            const SizedBox(height: SvSpacing.sm),
+            if (listMissing)
+              const SvNotice(
+                tone: SvNoticeTone.problem,
+                message: 'The list this schedule used has been deleted. Choose another.',
+              )
+            else if (listIsEmpty)
+              const SvNotice(
+                key: Key('list-empty-notice'),
+                tone: SvNoticeTone.caution,
+                message:
+                    'Nothing is chosen for this list yet, so this schedule would block nothing. '
+                    'Choose what the list blocks under Schedule, Blocked lists.',
+              )
+            else
+              Text(
+                'Moving a schedule to another list counts as removing protection, unless the new '
+                'list contains everything the old one does.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+          ],
           const SizedBox(height: SvSpacing.sm),
           SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
@@ -217,8 +289,15 @@ class _ScheduleEditorScreenState extends ConsumerState<ScheduleEditorScreen> {
                 : 'Strict mode is off, so changes take effect at once.',
           ),
           const SizedBox(height: SvSpacing.lg),
+          OutlinedButton.icon(
+            key: const Key('preview-draft'),
+            onPressed: problem != null || listMissing ? null : _preview,
+            icon: const Icon(SvIcons.preview),
+            label: const Text('Preview the next 7 days'),
+          ),
+          const SizedBox(height: SvSpacing.sm),
           FilledButton(
-            onPressed: problem != null || _saving ? null : _save,
+            onPressed: problem != null || listMissing || _saving ? null : _save,
             child: Text(_saving ? 'Working…' : 'Save'),
           ),
           if (!_isNew) ...[

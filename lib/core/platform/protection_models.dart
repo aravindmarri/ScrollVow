@@ -1,9 +1,29 @@
 import 'package:meta/meta.dart';
 
+import '../../features/protection/domain/integrity.dart';
 import '../../features/protection/domain/strict_policy.dart';
 import '../../features/schedules/domain/schedule_models.dart';
 
+export '../../features/protection/domain/integrity.dart'
+    show
+        EvidenceLevel,
+        FindingAction,
+        FindingSeverity,
+        IntegrityCode,
+        IntegrityFinding,
+        IntegrityReport,
+        IntegrityState,
+        ObservedState;
+export '../../features/protection/domain/policy_simulator.dart'
+    show
+        PolicySimulation,
+        SimulatedDay,
+        SimulationMarker,
+        SimulationNote,
+        SimulationNoteCode,
+        SimulationSegment;
 export '../../features/protection/domain/strict_policy.dart' show ReductionReason;
+export '../../features/schedules/domain/schedule_models.dart' show SelectionList;
 
 // Domain models for everything that crosses the native bridge. The generated
 // Pigeon DTOs are converted to and from these in exactly one file
@@ -68,6 +88,7 @@ class SelectionSummary {
     this.outcome = SelectionOutcome.unchanged,
     this.pendingEffectiveAt,
     this.message,
+    this.slot = SelectionList.mainSlot,
   });
 
   static const SelectionSummary empty = SelectionSummary(
@@ -76,6 +97,8 @@ class SelectionSummary {
     webDomainCount: 0,
   );
 
+  /// The blocked list this is about. 0 is the main list.
+  final int slot;
   final int applicationCount;
   final int categoryCount;
   final int webDomainCount;
@@ -114,6 +137,8 @@ enum PolicyOperationKind {
   commitSelectionDraft,
   removeAccountabilityPin,
   resetAccountabilityPin,
+  upsertSelectionList,
+  deleteSelectionList,
 }
 
 @immutable
@@ -124,6 +149,7 @@ class PolicyChangeRequest {
     this.scheduleId,
     this.boolValue,
     this.intValue,
+    this.stringValue,
     this.accountabilityPin,
   });
 
@@ -142,8 +168,12 @@ class PolicyChangeRequest {
   const PolicyChangeRequest.setDenyAppRemoval({required bool enabled})
     : this._(kind: PolicyOperationKind.setDenyAppRemoval, boolValue: enabled);
 
-  const PolicyChangeRequest.commitSelectionDraft()
-    : this._(kind: PolicyOperationKind.commitSelectionDraft);
+  /// Schedules the selection draft parked for the list in [slot].
+  const PolicyChangeRequest.commitSelectionDraft({int slot = SelectionList.mainSlot})
+    : this._(
+        kind: PolicyOperationKind.commitSelectionDraft,
+        intValue: slot == SelectionList.mainSlot ? null : slot,
+      );
 
   const PolicyChangeRequest.removeAccountabilityPin()
     : this._(kind: PolicyOperationKind.removeAccountabilityPin);
@@ -151,11 +181,23 @@ class PolicyChangeRequest {
   const PolicyChangeRequest.resetAccountabilityPin()
     : this._(kind: PolicyOperationKind.resetAccountabilityPin);
 
+  /// Creates a blocked list. The engine picks its slot.
+  const PolicyChangeRequest.createSelectionList(String name)
+    : this._(kind: PolicyOperationKind.upsertSelectionList, stringValue: name);
+
+  const PolicyChangeRequest.renameSelectionList(int slot, String name)
+    : this._(kind: PolicyOperationKind.upsertSelectionList, intValue: slot, stringValue: name);
+
+  /// Refused by the engine while any schedule uses the list.
+  const PolicyChangeRequest.deleteSelectionList(int slot)
+    : this._(kind: PolicyOperationKind.deleteSelectionList, intValue: slot);
+
   final PolicyOperationKind kind;
   final FocusSchedule? schedule;
   final String? scheduleId;
   final bool? boolValue;
   final int? intValue;
+  final String? stringValue;
 
   /// Held only for the duration of one bridge call. Never logged or stored.
   final String? accountabilityPin;
@@ -166,6 +208,7 @@ class PolicyChangeRequest {
     scheduleId: scheduleId,
     boolValue: boolValue,
     intValue: intValue,
+    stringValue: stringValue,
     accountabilityPin: pin,
   );
 
@@ -192,8 +235,9 @@ class PolicyChangeRequest {
       kind: StrictOperationKind.setDenyAppRemoval,
       boolValue: boolValue,
     ),
-    PolicyOperationKind.commitSelectionDraft => const StrictOperation(
+    PolicyOperationKind.commitSelectionDraft => StrictOperation(
       kind: StrictOperationKind.replaceSelection,
+      intValue: intValue,
     ),
     PolicyOperationKind.removeAccountabilityPin => const StrictOperation(
       kind: StrictOperationKind.removeAccountabilityPin,
@@ -202,6 +246,15 @@ class PolicyChangeRequest {
     PolicyOperationKind.resetAccountabilityPin => const StrictOperation(
       kind: StrictOperationKind.removeAccountabilityPin,
       boolValue: true,
+    ),
+    PolicyOperationKind.upsertSelectionList => StrictOperation(
+      kind: StrictOperationKind.upsertSelectionList,
+      intValue: intValue,
+      stringValue: stringValue,
+    ),
+    PolicyOperationKind.deleteSelectionList => StrictOperation(
+      kind: StrictOperationKind.deleteSelectionList,
+      intValue: intValue,
     ),
   };
 }
@@ -283,6 +336,7 @@ class PolicySnapshot {
     required this.categoryCount,
     required this.webDomainCount,
     required this.isReadable,
+    this.selectionLists = const [],
     this.activatedAt,
     this.loadIssue,
   });
@@ -309,6 +363,11 @@ class PolicySnapshot {
   final bool denyAppRemoval;
   final List<FocusSchedule> schedules;
   final List<PendingChange> pendingChanges;
+
+  /// The blocked lists besides the main one, in slot order.
+  final List<SelectionList> selectionLists;
+
+  /// Counts of the main list.
   final int applicationCount;
   final int categoryCount;
   final int webDomainCount;
@@ -324,6 +383,8 @@ class PolicySnapshot {
     cooldownMinutes: cooldownMinutes,
     denyAppRemoval: denyAppRemoval,
     schedules: schedules,
+    selectionLists: selectionLists,
+    mainItemCount: applicationCount + categoryCount + webDomainCount,
   );
 
   SelectionSummary get selection => SelectionSummary(
@@ -331,6 +392,12 @@ class PolicySnapshot {
     categoryCount: categoryCount,
     webDomainCount: webDomainCount,
   );
+
+  /// The name of the list in [slot]: "Main list", or the name it was given.
+  String listName(int slot) => rules.listName(slot);
+
+  /// How many schedules, switched on or not, shield the list in [slot].
+  int schedulesUsing(int slot) => schedules.where((schedule) => schedule.listSlot == slot).length;
 
   PendingChange? pendingFor(String targetKey) {
     for (final change in pendingChanges) {
@@ -410,12 +477,17 @@ class ActivationRequest {
     required this.strictMode,
     required this.cooldownMinutes,
     required this.denyAppRemoval,
+    this.selectionLists,
   });
 
   final List<FocusSchedule> schedules;
   final bool strictMode;
   final int cooldownMinutes;
   final bool denyAppRemoval;
+
+  /// Only when a configuration is being restored: its blocked lists. Their
+  /// tokens are still held natively; only the names travel.
+  final List<SelectionList>? selectionLists;
 }
 
 // ---------------------------------------------------------------------------
@@ -451,9 +523,14 @@ class ProtectionStatus {
     this.nextStartAt,
     this.nextScheduleName,
     this.nextKind,
+    this.integrity = IntegrityReport.unknown,
   });
 
   final ProtectionState state;
+
+  /// Protection health in full. [state] is a coarser view of the same
+  /// judgement.
+  final IntegrityReport integrity;
   final DateTime evaluatedAt;
   final List<ScheduleKind> activeKinds;
   final List<String> activeScheduleNames;
@@ -465,7 +542,8 @@ class ProtectionStatus {
   /// Shields are held only because of clock or time-zone caution.
   final bool conservativeHold;
 
-  /// The native stores were read back and match what was intended.
+  /// The engine read back its own stores and registrations and they match
+  /// the plan. This is not evidence that iOS is shielding anything.
   final bool shieldsVerified;
   final int policyVersion;
   final bool strictMode;

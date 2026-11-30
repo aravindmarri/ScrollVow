@@ -78,10 +78,34 @@ class DashboardScreen extends ConsumerWidget {
     final ai = ref.watch(aiAvailabilityProvider).value;
     final databaseRecovered = ref.watch(databaseRecoveredProvider);
     final statusColors = SvStatusColors.of(context);
+    final policy = ref.watch(policyProvider).value;
+    final report = status.integrity;
 
     return [
       StatusHero(key: const Key('status-hero'), presentation: presentation),
-      for (final issue in StatusPresentation.issues(status))
+      // The way in to protection health: what the status above rests on.
+      Padding(
+        padding: const EdgeInsets.only(top: SvSpacing.sm),
+        child: SvCard(
+          padding: EdgeInsets.zero,
+          child: ListTile(
+            key: const Key('health-link'),
+            leading: Icon(
+              report.hasCritical ? SvIcons.warning : SvIcons.verified,
+              color: report.hasCritical ? statusColors.attention : theme.colorScheme.primary,
+            ),
+            title: const Text('Protection health'),
+            subtitle: Text(switch (report.findings.length) {
+              0 => 'Nothing needs attention',
+              1 => '1 thing to look at',
+              final count => '$count things to look at',
+            }),
+            trailing: const Icon(SvIcons.chevron),
+            onTap: () => context.go(Routes.health),
+          ),
+        ),
+      ),
+      for (final issue in StatusPresentation.issues(status, listName: policy?.listName))
         Padding(
           padding: const EdgeInsets.only(top: SvSpacing.sm),
           child: SvNotice(
@@ -93,8 +117,16 @@ class DashboardScreen extends ConsumerWidget {
                 child: const Text('Allow Screen Time access'),
               ),
               IssueAction.chooseApps => TextButton(
-                onPressed: () => runSelectionChange(context, ref),
+                onPressed: () => runSelectionChange(
+                  context,
+                  ref,
+                  slot: issue.slot ?? SelectionList.mainSlot,
+                ),
                 child: const Text('Choose what to block'),
+              ),
+              IssueAction.recheck => TextButton(
+                onPressed: () => ref.read(protectionStatusProvider.notifier).refresh(),
+                child: const Text('Apply protection again'),
               ),
               IssueAction.reregister => TextButton(
                 onPressed: () async {
@@ -242,12 +274,13 @@ class StatusHero extends StatelessWidget {
     final colors = SvStatusColors.of(context);
     final color = switch (presentation.tone) {
       StatusTone.protected => colors.protected,
+      StatusTone.active => theme.colorScheme.primary,
       StatusTone.attention => colors.attention,
       StatusTone.problem => colors.problem,
       StatusTone.neutral => colors.neutral,
     };
     final icon = switch (presentation.tone) {
-      StatusTone.protected => SvIcons.lock,
+      StatusTone.protected || StatusTone.active => SvIcons.lock,
       StatusTone.attention => SvIcons.warning,
       StatusTone.problem => SvIcons.error,
       StatusTone.neutral => SvIcons.clock,

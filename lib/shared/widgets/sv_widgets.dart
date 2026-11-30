@@ -39,6 +39,8 @@ abstract final class SvIcons {
   static const IconData close = Icons.close_rounded;
   static const IconData refresh = Icons.refresh_rounded;
   static const IconData back = Icons.arrow_back_ios_new_rounded;
+  static const IconData lists = Icons.list_alt_rounded;
+  static const IconData preview = Icons.date_range_rounded;
 
   static IconData forKind(ScheduleKind kind) => switch (kind) {
     ScheduleKind.office => Icons.work_rounded,

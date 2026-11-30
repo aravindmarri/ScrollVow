@@ -4,8 +4,11 @@ abstract final class Routes {
   static const String loading = '/';
   static const String onboarding = '/onboarding';
   static const String home = '/home';
+  static const String health = '/home/health';
   static const String schedule = '/schedule';
   static const String scheduleEdit = '/schedule/edit';
+  static const String schedulePreview = '/schedule/preview';
+  static const String blockedLists = '/schedule/lists';
   static const String insights = '/insights';
   static const String assistant = '/insights/assistant';
   static const String settings = '/settings';

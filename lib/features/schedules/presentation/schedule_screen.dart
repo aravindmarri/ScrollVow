@@ -86,6 +86,18 @@ class _ScheduleBody extends ConsumerWidget {
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
+                const SizedBox(height: SvSpacing.xs),
+                // The week above repeats. The preview is the coming days as
+                // they will actually fall, pending changes included.
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    key: const Key('preview-link'),
+                    onPressed: () => context.go(Routes.schedulePreview),
+                    icon: const Icon(SvIcons.preview, size: 18),
+                    label: const Text('Preview the next 7 days'),
+                  ),
+                ),
               ],
             ),
           ),
@@ -106,6 +118,10 @@ class _ScheduleBody extends ConsumerWidget {
                 child: _ScheduleTile(
                   schedule: schedule,
                   pending: policy.pendingFor('schedule:${schedule.id}'),
+                  // Only worth saying when it is not the main list.
+                  listName: schedule.listSlot == SelectionList.mainSlot
+                      ? null
+                      : policy.listName(schedule.listSlot),
                 ),
               ),
           if (activities > PolicyLimits.maxMonitoredActivities - 4)
@@ -122,12 +138,34 @@ class _ScheduleBody extends ConsumerWidget {
           const SvSectionHeader('Blocked during these hours'),
           SvCard(
             padding: EdgeInsets.zero,
-            child: ListTile(
-              leading: const Icon(SvIcons.apps),
-              title: Text(policy.selection.description),
-              subtitle: const Text('Adding applies at once. Removing follows the change delay.'),
-              trailing: const Icon(SvIcons.chevron),
-              onTap: () => runSelectionChange(context, ref),
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(SvIcons.apps),
+                  title: Text(policy.selection.description),
+                  subtitle: Text(
+                    policy.selectionLists.isEmpty
+                        ? 'Adding applies at once. Removing follows the change delay.'
+                        : 'The main list. Adding applies at once. Removing follows the change '
+                              'delay.',
+                  ),
+                  trailing: const Icon(SvIcons.chevron),
+                  onTap: () => runSelectionChange(context, ref),
+                ),
+                const Divider(indent: SvSpacing.md),
+                ListTile(
+                  key: const Key('lists-link'),
+                  leading: const Icon(SvIcons.lists),
+                  title: const Text('Blocked lists'),
+                  subtitle: Text(switch (policy.selectionLists.length) {
+                    0 => 'Block different things at different times',
+                    1 => '1 list besides the main one',
+                    final count => '$count lists besides the main one',
+                  }),
+                  trailing: const Icon(SvIcons.chevron),
+                  onTap: () => context.go(Routes.blockedLists),
+                ),
+              ],
             ),
           ),
         ],
@@ -137,10 +175,14 @@ class _ScheduleBody extends ConsumerWidget {
 }
 
 class _ScheduleTile extends StatelessWidget {
-  const _ScheduleTile({required this.schedule, this.pending});
+  const _ScheduleTile({required this.schedule, this.pending, this.listName});
 
   final FocusSchedule schedule;
   final PendingChange? pending;
+
+  /// The name of the blocked list the schedule shields, when it is not the
+  /// main one.
+  final String? listName;
 
   @override
   Widget build(BuildContext context) {
@@ -177,6 +219,13 @@ class _ScheduleTile extends StatelessWidget {
                       Text(
                         '${Weekdays.describe(window.weekdayMask)} · '
                         '${TimeFormat.range(window.startMinute, window.endMinute, use24Hour: use24Hour)}',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    if (listName != null)
+                      Text(
+                        'Blocks “$listName”',
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),

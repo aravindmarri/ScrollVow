@@ -38,12 +38,12 @@ class PigeonProtectionGateway implements ProtectionGateway {
 
   // --- Selection ----------------------------------------------------------
   @override
-  Future<SelectionSummary> presentActivityPicker() =>
-      _call(() async => _selection(await _api.presentActivityPicker()));
+  Future<SelectionSummary> presentActivityPicker({int slot = SelectionList.mainSlot}) =>
+      _call(() async => _selection(await _api.presentActivityPicker(slot)));
 
   @override
-  Future<SelectionSummary> getSelectionSummary() =>
-      _call(() async => _selection(await _api.getSelectionSummary()));
+  Future<SelectionSummary> getSelectionSummary({int slot = SelectionList.mainSlot}) =>
+      _call(() async => _selection(await _api.getSelectionSummary(slot)));
 
   // --- Policy -------------------------------------------------------------
   @override
@@ -57,6 +57,7 @@ class PigeonProtectionGateway implements ProtectionGateway {
         strictMode: request.strictMode,
         cooldownMinutes: request.cooldownMinutes,
         denyAppRemoval: request.denyAppRemoval,
+        selectionLists: request.selectionLists?.map(_listDto).toList(),
       ),
     );
     return _changeResult(result);
@@ -101,6 +102,18 @@ class PigeonProtectionGateway implements ProtectionGateway {
   @override
   Future<PolicySnapshot> cancelPendingChange(String changeId) =>
       _call(() async => _policy(await _api.cancelPendingChange(changeId)));
+
+  @override
+  Future<PolicySimulation> simulatePolicy({List<FocusSchedule>? draftSchedules, int dayCount = 7}) =>
+      _call(() async {
+        final simulation = await _api.simulatePolicy(
+          pg.SimulationRequestDto(
+            dayCount: dayCount,
+            draftSchedules: draftSchedules?.map(_scheduleDto).toList(),
+          ),
+        );
+        return _simulation(simulation);
+      });
 
   // --- Accountability -----------------------------------------------------
   @override
@@ -236,6 +249,9 @@ class PigeonProtectionGateway implements ProtectionGateway {
   @override
   Future<bool> setReminderMinutes(int minutes) => _call(() => _api.setReminderMinutes(minutes));
 
+  @override
+  Future<bool> openSystemSettings() => _call(_api.openSystemSettings);
+
   // --- Mapping ------------------------------------------------------------
   // Enums are mapped by index. The declaration order of every domain enum in
   // protection_models.dart matches its DTO in pigeons/protection_api.dart, and
@@ -264,6 +280,23 @@ class PigeonProtectionGateway implements ProtectionGateway {
     outcome: SelectionOutcome.values[summary.outcome.index],
     pendingEffectiveAt: _date(summary.pendingEffectiveAtMs),
     message: summary.message,
+    slot: summary.slot,
+  );
+
+  static SelectionList _list(pg.SelectionListDto list) => SelectionList(
+    slot: list.slot,
+    name: list.name,
+    applicationCount: list.applicationCount,
+    categoryCount: list.categoryCount,
+    webDomainCount: list.webDomainCount,
+  );
+
+  static pg.SelectionListDto _listDto(SelectionList list) => pg.SelectionListDto(
+    slot: list.slot,
+    name: list.name,
+    applicationCount: list.applicationCount,
+    categoryCount: list.categoryCount,
+    webDomainCount: list.webDomainCount,
   );
 
   static FocusSchedule _schedule(pg.ScheduleDto schedule) => FocusSchedule(
@@ -279,6 +312,7 @@ class PigeonProtectionGateway implements ProtectionGateway {
           endMinute: window.endMinute,
         ),
     ],
+    selectionSlot: schedule.selectionSlot,
   );
 
   static pg.ScheduleDto _scheduleDto(FocusSchedule schedule) => pg.ScheduleDto(
@@ -294,6 +328,7 @@ class PigeonProtectionGateway implements ProtectionGateway {
           endMinute: window.endMinute,
         ),
     ],
+    selectionSlot: schedule.selectionSlot,
   );
 
   static pg.PolicyChangeRequestDto _requestDto(PolicyChangeRequest request) =>
@@ -303,6 +338,7 @@ class PigeonProtectionGateway implements ProtectionGateway {
         scheduleId: request.scheduleId,
         boolValue: request.boolValue,
         intValue: request.intValue,
+        stringValue: request.stringValue,
         accountabilityPin: request.accountabilityPin,
       );
 
@@ -344,6 +380,7 @@ class PigeonProtectionGateway implements ProtectionGateway {
     denyAppRemoval: policy.denyAppRemoval,
     schedules: policy.schedules.map(_schedule).toList(),
     pendingChanges: policy.pendingChanges.map(_pending).toList(),
+    selectionLists: policy.selectionLists.map(_list).toList(),
     applicationCount: policy.applicationCount,
     categoryCount: policy.categoryCount,
     webDomainCount: policy.webDomainCount,
@@ -383,6 +420,86 @@ class PigeonProtectionGateway implements ProtectionGateway {
     nextStartAt: _date(status.nextStartAtMs),
     nextScheduleName: status.nextScheduleName,
     nextKind: status.nextKind == null ? null : ScheduleKind.values[status.nextKind!.index],
+    integrity: _integrity(status.integrity),
+  );
+
+  static IntegrityReport _integrity(pg.IntegrityReportDto report) => IntegrityReport(
+    state: IntegrityState.values[report.state.index],
+    intended: report.intended,
+    observed: ObservedState.values[report.observed.index],
+    evidence: EvidenceLevel.values[report.evidence.index],
+    findings: [
+      for (final finding in report.findings)
+        IntegrityFinding(
+          code: finding.code,
+          severity: FindingSeverity.values[finding.severity.index],
+          action: FindingAction.values[finding.action.index],
+          slot: finding.slot,
+        ),
+    ],
+    shieldsSeenCount: report.shieldsSeenCount,
+    missedBoundaries: report.missedBoundaries,
+    lastShieldSeenAt: _date(report.lastShieldSeenAtMs),
+    protectedSince: _date(report.protectedSinceMs),
+    lastExtensionRunAt: _date(report.lastExtensionRunAtMs),
+  );
+
+  static (int, int)? _range(int? from, int? to) => from == null || to == null ? null : (from, to);
+
+  static PolicySimulation _simulation(pg.SimulationDto simulation) => PolicySimulation(
+    startOfFirstDay: DateTime.fromMillisecondsSinceEpoch(simulation.startOfFirstDayMs),
+    days: [
+      for (final day in simulation.days)
+        SimulatedDay(
+          weekday: day.weekday,
+          lengthMinutes: day.lengthMinutes,
+          protectedMinutes: day.protectedMinutes,
+          segments: [
+            for (final segment in day.segments)
+              SimulationSegment(
+                startMinute: segment.startMinute,
+                endMinute: segment.endMinute,
+                scheduleIds: segment.scheduleIds,
+                kinds: [for (final kind in segment.kinds) ScheduleKind.values[kind.index]],
+                slots: segment.slots,
+              ),
+          ],
+          skipped: _range(day.skippedFrom, day.skippedTo),
+          repeated: _range(day.repeatedFrom, day.repeatedTo),
+        ),
+    ],
+    totalProtectedMinutes: simulation.totalProtectedMinutes,
+    totalMinutes: simulation.totalMinutes,
+    changes: [
+      for (final marker in simulation.changes)
+        SimulationMarker(
+          changeId: marker.changeId,
+          dayIndex: marker.dayIndex,
+          minuteOfDay: marker.minuteOfDay,
+          altersTimeline: marker.altersTimeline,
+          summary: marker.summary,
+        ),
+    ],
+    notes: [
+      for (final note in simulation.notes)
+        SimulationNote(
+          note.code,
+          dayIndex: note.dayIndex,
+          minuteOfDay: note.minuteOfDay,
+          endMinute: note.endMinute,
+          untilDayIndex: note.untilDayIndex,
+          untilMinute: note.untilMinute,
+          minutes: note.minutes,
+          count: note.count,
+          scheduleId: note.scheduleId,
+          continuing: note.continuing,
+          sameList: note.sameList,
+          slot: note.slot,
+          changeId: note.changeId,
+        ),
+    ],
+    activitiesRequired: simulation.activitiesRequired,
+    activityLimit: simulation.activityLimit,
   );
 
   static PinOperationResult _pinResult(pg.PinOperationResultDto result) => PinOperationResult(

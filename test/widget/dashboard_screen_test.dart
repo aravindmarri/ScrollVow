@@ -39,12 +39,42 @@ void main() {
     usePhoneSurface(tester);
     await harness.pumpApp(tester);
 
-    expect(find.text('Protected'), findsOneWidget);
+    expect(find.text('Active'), findsOneWidget);
     expect(find.text('Office hours until 5:00 PM.'), findsOneWidget);
     expect(find.textContaining('There is no override'), findsOneWidget);
+    // No shield has been seen, so Home does not say that one is up.
+    expect(find.textContaining('cannot see whether iOS is showing a shield'), findsOneWidget);
 
     await _scrollTo(tester, find.text('Screen Time access'));
     expect(find.text('Granted'), findsOneWidget);
+  });
+
+  testWidgets('a shield that iOS drew is reported, with the time it was seen', (tester) async {
+    usePhoneSurface(tester);
+    harness.gateway.recordShieldSeen();
+    await harness.pumpApp(tester);
+
+    expect(find.text('Active'), findsOneWidget);
+    expect(find.textContaining('iOS last drew a shield 10:00 AM.'), findsOneWidget);
+  });
+
+  testWidgets('Home links to protection health and says what state it is in', (tester) async {
+    usePhoneSurface(tester);
+    await harness.pumpApp(tester);
+
+    expect(find.byKey(const Key('health-link')), findsOneWidget);
+    expect(find.text('Protection health'), findsOneWidget);
+    expect(find.text('Nothing needs attention'), findsOneWidget);
+  });
+
+  testWidgets('Home says how many things protection health has to show', (tester) async {
+    usePhoneSurface(tester);
+    harness.gateway.missedBoundaries = 3;
+    await harness.pumpApp(tester);
+
+    expect(find.text('1 thing to look at'), findsOneWidget);
+    // It does not stop protection, so the status itself is unchanged.
+    expect(find.text('Active'), findsOneWidget);
   });
 
   testWidgets('between windows it shows what comes next', (tester) async {
@@ -54,7 +84,7 @@ void main() {
 
     expect(find.text('Scheduled'), findsOneWidget);
     expect(find.textContaining('Sleep starts 11:00 PM'), findsOneWidget);
-    expect(find.text('Protected'), findsNothing);
+    expect(find.text('Active'), findsNothing);
   });
 
   testWidgets('revoked access is never shown as protected', (tester) async {
@@ -67,7 +97,7 @@ void main() {
     await harness.pumpApp(tester);
 
     expect(find.text('Access needed'), findsOneWidget);
-    expect(find.text('Protected'), findsNothing);
+    expect(find.text('Active'), findsNothing);
     expect(find.text('Allow Screen Time access'), findsOneWidget);
 
     await _scrollTo(tester, find.text('Screen Time access'));
@@ -85,7 +115,7 @@ void main() {
     await tester.tap(find.text('Allow Screen Time access'));
     await settle(tester);
 
-    expect(find.text('Protected'), findsOneWidget);
+    expect(find.text('Active'), findsOneWidget);
     expect(find.text('Access needed'), findsNothing);
   });
 
@@ -100,7 +130,34 @@ void main() {
     expect(find.text('Needs attention'), findsOneWidget);
     expect(find.text('Nothing is selected to block.'), findsOneWidget);
     expect(find.text('Choose what to block'), findsOneWidget);
-    expect(find.text('Protected'), findsNothing);
+    expect(find.text('Active'), findsNothing);
+  });
+
+  testWidgets('an empty list is named, and choosing fills that list', (tester) async {
+    usePhoneSurface(tester);
+    final gateway = FakeProtectionGateway(now: harness.clock.now)
+      ..seedActivePolicy(
+        schedules: const [Fixtures.office, Fixtures.evening],
+        lists: const [SelectionList(slot: 1, name: 'Social')],
+      );
+    final degraded = TestHarness(gateway: gateway);
+    addTearDown(degraded.dispose);
+    await degraded.pumpApp(tester);
+
+    expect(find.text('Needs attention'), findsOneWidget);
+    expect(
+      find.text('“Social” is empty, so the schedules that use it block nothing.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Choose what to block'));
+    await settle(tester);
+    await letSnackBarsExpire(tester);
+
+    expect((await gateway.getSelectionSummary(slot: 1)).total, 4);
+    expect((await gateway.getSelectionSummary()).total, 4, reason: 'the main list is untouched');
+    expect(find.text('Active'), findsOneWidget);
+    expect(find.text('Needs attention'), findsNothing);
   });
 
   testWidgets('an unreadable configuration offers recovery, not reassurance', (tester) async {
@@ -110,7 +167,7 @@ void main() {
 
     expect(find.text('Configuration problem'), findsOneWidget);
     expect(find.text('Restore configuration'), findsOneWidget);
-    expect(find.text('Protected'), findsNothing);
+    expect(find.text('Active'), findsNothing);
   });
 
   testWidgets('a failed status check claims nothing', (tester) async {
@@ -123,7 +180,7 @@ void main() {
     await unreachable.pumpApp(tester);
 
     expect(find.text('Status unknown'), findsOneWidget);
-    expect(find.text('Protected'), findsNothing);
+    expect(find.text('Active'), findsNothing);
     expect(find.text('Try again'), findsOneWidget);
   });
 

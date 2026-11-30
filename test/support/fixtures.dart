@@ -41,6 +41,20 @@ abstract final class Fixtures {
     windows: [ScheduleWindow(weekdayMask: Weekdays.workdays, startMinute: 480, endMinute: 1080)],
   );
 
+  /// A blocked list of its own, in the first slot after the main list.
+  static const SelectionList social = SelectionList(slot: 1, name: 'Social', applicationCount: 2);
+
+  /// Weekday evenings, 18:00 to 21:00, shielding [social] and not the main
+  /// list.
+  static const FocusSchedule evening = FocusSchedule(
+    id: 'evening',
+    name: 'Evening',
+    kind: ScheduleKind.custom,
+    isEnabled: true,
+    windows: [ScheduleWindow(weekdayMask: Weekdays.workdays, startMinute: 1080, endMinute: 1260)],
+    selectionSlot: 1,
+  );
+
   static const SelectionSummary selection = SelectionSummary(
     applicationCount: 3,
     categoryCount: 1,

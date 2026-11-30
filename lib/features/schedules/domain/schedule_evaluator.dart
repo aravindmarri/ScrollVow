@@ -59,6 +59,23 @@ abstract final class ScheduleEvaluator {
   static DateTime addWallMinutes(DateTime local, int minutes) =>
       DateTime(local.year, local.month, local.day, local.hour, local.minute + minutes);
 
+  /// The blocked lists that should be shielded at a minute of the week, in
+  /// order. Empty until protection has been activated.
+  static List<int> activeSlots(
+    List<FocusSchedule> schedules, {
+    required bool activated,
+    required int minuteOfWeek,
+  }) {
+    if (!activated) return const [];
+    final minute = WeekCoverage.normalize(minuteOfWeek);
+    final slots = <int>{};
+    for (final schedule in schedules) {
+      if (!schedule.isEnabled || slots.contains(schedule.listSlot)) continue;
+      if (WeekCoverage.ofWindows(schedule.windows).contains(minute)) slots.add(schedule.listSlot);
+    }
+    return slots.toList()..sort();
+  }
+
   static WeekEvaluation evaluate(
     List<FocusSchedule> schedules, {
     required bool activated,

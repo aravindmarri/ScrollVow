@@ -79,6 +79,21 @@ class ProtectionRepository {
             ),
           );
 
+      await database.delete(database.selectionLists).go();
+      for (final list in policy.selectionLists) {
+        await database
+            .into(database.selectionLists)
+            .insert(
+              SelectionListsCompanion.insert(
+                slot: Value(list.slot),
+                name: list.name,
+                applicationCount: Value(list.applicationCount),
+                categoryCount: Value(list.categoryCount),
+                webDomainCount: Value(list.webDomainCount),
+              ),
+            );
+      }
+
       await database.delete(database.scheduleWindows).go();
       await database.delete(database.focusSchedules).go();
       for (final (index, schedule) in policy.schedules.indexed) {
@@ -91,6 +106,7 @@ class ProtectionRepository {
                 kind: schedule.kind.name,
                 isEnabled: schedule.isEnabled,
                 sortOrder: index,
+                selectionSlot: Value(schedule.selectionSlot),
               ),
             );
         for (final window in schedule.windows) {
@@ -146,7 +162,26 @@ class ProtectionRepository {
       strictMode: row.strictMode,
       cooldownMinutes: row.cooldownMinutes,
       denyAppRemoval: row.denyAppRemoval,
+      // The lists go back with the schedules that point at them. Their
+      // tokens never left the native store; only the names are restored.
+      selectionLists: await mirroredLists(),
     );
+  }
+
+  Future<List<SelectionList>> mirroredLists() async {
+    final rows = await (database.select(
+      database.selectionLists,
+    )..orderBy([(table) => OrderingTerm.asc(table.slot)])).get();
+    return [
+      for (final row in rows)
+        SelectionList(
+          slot: row.slot,
+          name: row.name,
+          applicationCount: row.applicationCount,
+          categoryCount: row.categoryCount,
+          webDomainCount: row.webDomainCount,
+        ),
+    ];
   }
 
   Future<List<FocusSchedule>> mirroredSchedules() async {
@@ -172,6 +207,7 @@ class ProtectionRepository {
                   endMinute: window.endMinute,
                 ),
           ],
+          selectionSlot: row.selectionSlot,
         ),
     ];
   }
