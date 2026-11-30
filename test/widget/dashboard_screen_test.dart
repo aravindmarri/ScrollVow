@@ -201,17 +201,21 @@ void main() {
     expect(find.text('1 change is waiting to take effect'), findsOneWidget);
   });
 
-  testWidgets('the four tabs are present and navigable', (tester) async {
+  testWidgets('the five tabs are present and navigable', (tester) async {
     usePhoneSurface(tester);
     await harness.pumpApp(tester);
 
-    expect(find.byType(NavigationDestination), findsNWidgets(4));
+    expect(find.byType(NavigationDestination), findsNWidgets(5));
 
     await tester.tap(find.text('Schedule'));
     await settle(tester);
     // Section headers are rendered in capitals.
     expect(find.text('YOUR WEEK'), findsOneWidget);
     expect(find.text('Office hours'), findsWidgets);
+
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Vows'));
+    await settle(tester);
+    expect(find.text('Commit to a stretch of days'), findsOneWidget);
 
     await tester.tap(find.text('Insights'));
     await settle(tester);

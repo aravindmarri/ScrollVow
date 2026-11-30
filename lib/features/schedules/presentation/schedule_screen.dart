@@ -78,7 +78,7 @@ class _ScheduleBody extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                WeeklyTimeline(schedules: policy.schedules, highlightDay: now.weekday - 1),
+                WeeklyTimeline(schedules: live, highlightDay: now.weekday - 1),
                 const SizedBox(height: SvSpacing.md),
                 Text(
                   '${TimeFormat.hours(weekly)} protected hours per week · '
@@ -87,6 +87,17 @@ class _ScheduleBody extends ConsumerWidget {
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
+                if (policy.vows.any((vow) => !vow.isDraft))
+                  Padding(
+                    padding: const EdgeInsets.only(top: SvSpacing.xs),
+                    child: Text(
+                      'A vow’s schedules count only on the vow’s days. The preview shows the '
+                      'real dates.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
                 const SizedBox(height: SvSpacing.xs),
                 // The week above repeats. The preview is the coming days as
                 // they will actually fall, pending changes included.
@@ -123,6 +134,9 @@ class _ScheduleBody extends ConsumerWidget {
                   listName: schedule.listSlot == SelectionList.mainSlot
                       ? null
                       : policy.listName(schedule.listSlot),
+                  vowName: schedule.vowId == null
+                      ? null
+                      : policy.vowWithId(schedule.vowId!)?.name,
                 ),
               ),
           if (activities > PolicyLimits.maxMonitoredActivities - 4)
@@ -176,7 +190,7 @@ class _ScheduleBody extends ConsumerWidget {
 }
 
 class _ScheduleTile extends StatelessWidget {
-  const _ScheduleTile({required this.schedule, this.pending, this.listName});
+  const _ScheduleTile({required this.schedule, this.pending, this.listName, this.vowName});
 
   final FocusSchedule schedule;
   final PendingChange? pending;
@@ -184,6 +198,9 @@ class _ScheduleTile extends StatelessWidget {
   /// The name of the blocked list the schedule shields, when it is not the
   /// main one.
   final String? listName;
+
+  /// The name of the vow the schedule belongs to, if any.
+  final String? vowName;
 
   @override
   Widget build(BuildContext context) {
@@ -195,7 +212,11 @@ class _ScheduleTile extends StatelessWidget {
       padding: EdgeInsets.zero,
       child: InkWell(
         borderRadius: BorderRadius.circular(SvSpacing.radius),
-        onTap: () => context.go(Routes.scheduleEdit, extra: schedule),
+        // A vow's schedule is edited from the vow, which is where its rules
+        // are explained.
+        onTap: () => schedule.vowId == null
+            ? context.go(Routes.scheduleEdit, extra: schedule)
+            : context.go(Routes.vowSchedule(schedule.vowId!), extra: schedule),
         child: Padding(
           padding: const EdgeInsets.all(SvSpacing.md),
           child: Row(
@@ -227,6 +248,13 @@ class _ScheduleTile extends StatelessWidget {
                     if (listName != null)
                       Text(
                         'Blocks “$listName”',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    if (vowName != null)
+                      Text(
+                        'Part of the vow “$vowName”',
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),

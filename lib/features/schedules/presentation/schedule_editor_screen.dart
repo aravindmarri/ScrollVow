@@ -10,6 +10,7 @@ import '../../../shared/widgets/schedule_inputs.dart';
 import '../../../shared/widgets/sv_widgets.dart';
 import '../../protection/presentation/change_flow.dart';
 import '../../protection/presentation/protection_controllers.dart';
+import '../../vows/domain/vow_presentation.dart';
 import '../domain/schedule_models.dart';
 import '../domain/schedule_validator.dart';
 import 'simulation_screen.dart';
@@ -20,9 +21,12 @@ import 'simulation_screen.dart';
 /// the change, and the engine decides whether it applies now (it keeps or adds
 /// protected time) or has to wait (it removes some).
 class ScheduleEditorScreen extends ConsumerStatefulWidget {
-  const ScheduleEditorScreen({super.key, this.existing});
+  const ScheduleEditorScreen({super.key, this.existing, this.vowId});
 
   final FocusSchedule? existing;
+
+  /// The vow a new schedule belongs to. An existing schedule keeps its own.
+  final String? vowId;
 
   @override
   ConsumerState<ScheduleEditorScreen> createState() => _ScheduleEditorScreenState();
@@ -40,6 +44,16 @@ class _ScheduleEditorScreenState extends ConsumerState<ScheduleEditorScreen> {
   bool _saving = false;
 
   bool get _isNew => widget.existing == null;
+
+  /// The vow this schedule belongs to, if any. Editing never moves a
+  /// schedule in or out of a vow.
+  String? get _vowId => widget.existing?.vowId ?? widget.vowId;
+
+  /// Where the editor came from.
+  String get _back {
+    final vowId = _vowId;
+    return vowId == null ? Routes.schedule : Routes.vow(vowId);
+  }
 
   @override
   void initState() {
@@ -73,7 +87,7 @@ class _ScheduleEditorScreenState extends ConsumerState<ScheduleEditorScreen> {
     kind: _kind,
     isEnabled: _enabled,
     windows: _windows,
-  ).onList(_slot);
+  ).onList(_slot).inVow(_vowId);
 
   String _newIdentifier() {
     final stamp = ref.read(clockProvider).now().microsecondsSinceEpoch.toRadixString(36);
@@ -96,7 +110,7 @@ class _ScheduleEditorScreenState extends ConsumerState<ScheduleEditorScreen> {
     );
     if (!mounted) return;
     setState(() => _saving = false);
-    if (result?.succeeded ?? false) context.go(Routes.schedule);
+    if (result?.succeeded ?? false) context.go(_back);
   }
 
   Future<void> _delete() async {
@@ -111,7 +125,7 @@ class _ScheduleEditorScreenState extends ConsumerState<ScheduleEditorScreen> {
     );
     if (!mounted) return;
     setState(() => _saving = false);
-    if (result?.succeeded ?? false) context.go(Routes.schedule);
+    if (result?.succeeded ?? false) context.go(_back);
   }
 
   /// Shows the coming week as it would be with this schedule saved. Nothing is
@@ -144,11 +158,13 @@ class _ScheduleEditorScreenState extends ConsumerState<ScheduleEditorScreen> {
     // The list this schedule was on has since been deleted.
     final listMissing = policy != null && onCustomList && !lists.any((list) => list.slot == _slot);
     final listIsEmpty = policy != null && !listMissing && policy.rules.itemCount(_slot) == 0;
+    final vowId = _vowId;
+    final vow = vowId == null ? null : policy?.vowWithId(vowId);
 
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          onPressed: () => context.go(Routes.schedule),
+          onPressed: () => context.go(_back),
           icon: const Icon(SvIcons.back),
           tooltip: 'Back',
         ),
@@ -282,10 +298,18 @@ class _ScheduleEditorScreenState extends ConsumerState<ScheduleEditorScreen> {
             ),
           const SizedBox(height: SvSpacing.md),
           SvNotice(
-            message: strict
-                ? 'Adding protected time takes effect at once. Anything that removes protected '
-                      'time waits for the change delay first.'
-                : 'Strict mode is off, so changes take effect at once.',
+            key: const Key('schedule-rule'),
+            message: switch (vow) {
+              null when strict =>
+                'Adding protected time takes effect at once. Anything that removes protected '
+                    'time waits for the change delay first.',
+              null => 'Strict mode is off, so changes take effect at once.',
+              final Vow draft when draft.isDraft =>
+                'Part of the draft “${draft.name}”. It protects nothing until the vow is made.',
+              final Vow made =>
+                'Part of the vow “${made.name}”, on its days only. Adding protected time takes '
+                    'effect at once. ${VowPresentation.rule(made)}',
+            },
           ),
           const SizedBox(height: SvSpacing.lg),
           OutlinedButton.icon(

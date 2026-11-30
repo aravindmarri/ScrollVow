@@ -246,6 +246,29 @@ void main() {
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       handle.dispose();
     });
+
+    testWidgets('vows and a vow meet the iOS tap target guideline', (tester) async {
+      useTallSurface(tester);
+      final handle = tester.ensureSemantics();
+      harness.gateway.seedActivePolicy(
+        schedules: const [Fixtures.office, Fixtures.sleep, Fixtures.vowEvening],
+        vows: const [Fixtures.evenings],
+      );
+      await harness.pumpApp(tester);
+      await tester.tap(find.widgetWithText(NavigationDestination, 'Vows'));
+      await settle(tester);
+
+      expect(find.text('Reclaim my evenings'), findsOneWidget);
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+
+      await tester.tap(find.byKey(const Key('vow-evenings')));
+      await settle(tester);
+      expect(find.text('Day 1 of 30'), findsOneWidget);
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      handle.dispose();
+    });
   });
 
   group('dynamic type', () {
@@ -306,6 +329,36 @@ void main() {
         await _bringIntoView(tester, find.text('Social'));
         expect(tester.takeException(), isNull);
         expect(find.text('Social'), findsOneWidget);
+      });
+    }
+  });
+
+  group('dynamic type for vows', () {
+    for (final scale in const [1.0, 1.3, 1.6]) {
+      testWidgets('vows, a vow and a new vow lay out at text scale $scale', (tester) async {
+        usePhoneSurface(tester, textScale: scale);
+        harness.gateway.seedActivePolicy(
+          schedules: const [Fixtures.office, Fixtures.sleep, Fixtures.vowEvening],
+          vows: const [Fixtures.evenings],
+        );
+        await harness.pumpApp(tester);
+        await tester.tap(find.widgetWithText(NavigationDestination, 'Vows'));
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+
+        await _bringIntoView(tester, find.byKey(const Key('vow-evenings')));
+        await tester.tap(find.byKey(const Key('vow-evenings')));
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(const Key('vow-progress')), findsOneWidget);
+
+        await tester.tap(find.byTooltip('Back'));
+        await settle(tester);
+        await _bringIntoView(tester, find.byKey(const Key('make-vow')));
+        await tester.tap(find.byKey(const Key('make-vow')));
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(const Key('vow-name')), findsOneWidget);
       });
     }
   });

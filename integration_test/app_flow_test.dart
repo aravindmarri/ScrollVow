@@ -95,7 +95,7 @@ void main() {
     // The simulated engine never looks like real protection.
     expect(find.textContaining('Nothing is being blocked'), findsOneWidget);
 
-    for (final tab in const ['Schedule', 'Insights', 'Settings', 'Home']) {
+    for (final tab in const ['Schedule', 'Vows', 'Insights', 'Settings', 'Home']) {
       await tester.tap(find.widgetWithText(NavigationDestination, tab));
       await _settle(tester);
       expect(tester.takeException(), isNull, reason: 'the $tab tab threw');
