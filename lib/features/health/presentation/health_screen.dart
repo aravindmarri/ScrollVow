@@ -165,10 +165,7 @@ class HealthScreen extends ConsumerWidget {
         for (final finding in findings)
           Padding(
             padding: const EdgeInsets.only(bottom: SvSpacing.sm),
-            child: _FindingNotice(
-              finding: finding,
-              listName: policy == null ? null : policy.listName,
-            ),
+            child: _FindingNotice(finding: finding, listName: policy?.listName),
           ),
       const SvSectionHeader('Details'),
       SvCard(

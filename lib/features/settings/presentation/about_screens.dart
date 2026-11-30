@@ -68,6 +68,13 @@ class LimitationsScreen extends StatelessWidget {
             'Time passcode on your iPhone in the Settings app, and to hold the ScrollVow partner PIN.',
       ),
       (
+        'ScrollVow cannot see whether something is blocked',
+        'iOS does the blocking and does not report it. ScrollVow knows what it asked for, and it '
+            'knows when iOS last asked it to draw a shield. So Home says "Active" when your plan '
+            'calls for a shield and ScrollVow’s own settings agree, and turns green only once a '
+            'shield has been drawn. Protection health shows what each statement rests on.',
+      ),
+      (
         'Schedules follow the device clock',
         'iOS starts and ends protected windows by the device’s clock and time zone. ScrollVow '
             'keeps shields up when the clock or time zone changes unexpectedly, and measures the '
@@ -88,9 +95,9 @@ class LimitationsScreen extends StatelessWidget {
       ),
       (
         'How much can be blocked',
-        'iOS can shield at most 50 apps, 50 categories and 50 websites at once, and can watch at '
-            'most 20 distinct daily time windows. Choosing whole categories keeps you well inside '
-            'those limits.',
+        'A blocked list can hold at most 50 apps, 50 categories and 50 websites, and iOS can watch '
+            'at most 20 distinct daily time windows. Choosing whole categories keeps you well '
+            'inside those limits. There is room for eight lists besides the main one.',
       ),
       (
         'Statistics',
@@ -189,6 +196,18 @@ class RecoveryScreen extends StatelessWidget {
         'Open ScrollVow once: it re-checks the schedule and applies anything that is due. If it '
             'keeps happening, turn on Developer diagnostics in Settings and share the log with the '
             'project.',
+      ),
+      (
+        'I want to know what state protection is in',
+        'On Home, open Protection health. It shows what your plan calls for, whether ScrollVow’s '
+            'own settings match it, and whether iOS has been seen to draw a shield. Every problem '
+            'it lists has a button that deals with it.',
+      ),
+      (
+        'I am not sure what a schedule will do',
+        'On the Schedule tab, Preview the next 7 days lists the coming days hour by hour, with '
+            'the changes that are waiting. It shows what your rules say will happen, not what the '
+            'iPhone is doing.',
       ),
     ],
   );
