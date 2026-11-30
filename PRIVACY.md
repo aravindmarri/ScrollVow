@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Last updated: 28 November 2026._
+_Last updated: 30 November 2026._
 
 ScrollVow collects nothing. It has no server, no account, no analytics, no advertising, no crash-reporting service and no cloud sync, and it makes no network requests. Everything it stores stays on your iPhone.
 
@@ -11,7 +11,9 @@ This describes the app as written. See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATU
 | Data | Where | Purpose |
 | --- | --- | --- |
 | Your schedules, strict-mode settings and pending changes | App Group container (files) and the app's database | Deciding what to block and when |
-| The selection you made in Apple's picker | App Group container | Telling iOS what to shield. These are opaque tokens: ScrollVow cannot read which apps or sites they stand for |
+| The selections you made in Apple's picker, one for each blocked list | App Group container | Telling iOS what to shield. These are opaque tokens: ScrollVow cannot read which apps or sites they stand for |
+| The names you give your blocked lists, and how many items each holds | App Group container and the app's database | Telling the lists apart. The names are not written to the diagnostics file |
+| The time iOS last drew a ScrollVow shield, and how many times it has | App Group container | Showing you whether a shield has been seen. Nothing about which app or site it was for |
 | When ScrollVow's shields were applied, and when the shield button was pressed | The app's database | Your statistics |
 | Shield messages you approved, your goal text, appearance and reminder preferences | The app's database and the App Group container | Showing them back to you |
 | A salted, deliberately slow one-way derivation of the partner PIN, if you set one | iOS Keychain, this device only | Checking the PIN. The PIN itself is never stored or logged |
