@@ -366,7 +366,9 @@ abstract final class StrictPolicy {
         }
         if (vow.startDay < today) throw _vowStartInPast;
         if (vow.startDay > today + PolicyLimits.maxVowLeadDays) throw _vowStartTooFar;
-        next = policy.copyWith(vows: _replacing(policy.vows, index, vow.copyWith(committedOn: today)));
+        next = policy.copyWith(
+          vows: _replacing(policy.vows, index, vow.copyWith(committedOn: today)),
+        );
       case StrictOperationKind.endVow:
         final index = _vowIndex(operation, policy);
         final vow = policy.vows[index];

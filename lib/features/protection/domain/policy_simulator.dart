@@ -302,10 +302,7 @@ abstract final class PolicySimulator {
   /// supplies them.
   static List<SimulationDay> ordinaryDays(DateTime start, {int count = 7}) => [
     for (var offset = 0; offset < count; offset++)
-      SimulationDay(
-        weekday: (start.weekday - 1 + offset) % 7,
-        day: LocalDay.of(start) + offset,
-      ),
+      SimulationDay(weekday: (start.weekday - 1 + offset) % 7, day: LocalDay.of(start) + offset),
   ];
 
   /// Where a moment falls on the simulated days. Moments before the first day

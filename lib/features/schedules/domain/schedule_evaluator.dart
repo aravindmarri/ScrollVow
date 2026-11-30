@@ -104,7 +104,11 @@ abstract final class ScheduleEvaluator {
   /// For a policy without vows the two agree. With vows the search looks far
   /// enough ahead to see the last vow end and a week beyond it, so "until"
   /// and "next" are real dates rather than a weekly pattern.
-  static WeekEvaluation evaluateOn(PolicyRules policy, {required int day, required int minuteOfDay}) {
+  static WeekEvaluation evaluateOn(
+    PolicyRules policy, {
+    required int day,
+    required int minuteOfDay,
+  }) {
     if (!policy.activated) return WeekEvaluation.inactive;
 
     const perDay = WeekCoverage.minutesPerDay;

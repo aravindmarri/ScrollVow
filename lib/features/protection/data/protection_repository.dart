@@ -414,9 +414,7 @@ class ProtectionRepository {
               .get();
       final compromised = dayEvents.any((event) => _compromisingEvents.contains(event.eventType));
       final dismissals = dayEvents.where((event) => event.eventType == 'shieldDismissed').length;
-      final scheduled = activated
-          ? Statistics.configuredMinutesOn(day, schedules, vows: vows)
-          : 0;
+      final scheduled = activated ? Statistics.configuredMinutesOn(day, schedules, vows: vows) : 0;
 
       await database
           .into(database.dailySummaries)

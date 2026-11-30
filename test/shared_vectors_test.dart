@@ -111,8 +111,7 @@ void main() {
         // weekly answer for a policy without vows on any matching day.
         final normalized = WeekCoverage.normalize(minuteOfWeek);
         for (final week in const [0, 10]) {
-          final calendarDay =
-              _vectorToday + week * 7 + normalized ~/ WeekCoverage.minutesPerDay;
+          final calendarDay = _vectorToday + week * 7 + normalized ~/ WeekCoverage.minutesPerDay;
           final minuteOfDay = normalized % WeekCoverage.minutesPerDay;
           _expectEvaluation(
             ScheduleEvaluator.evaluateOn(policy, day: calendarDay, minuteOfDay: minuteOfDay),
@@ -246,13 +245,10 @@ void main() {
         ];
         final expected = _map(vector['expect']);
 
-        expect(
-          {
-            for (final vow in policy.vows)
-              vow.id: VowEngine.state(vow, policy, today: today, pending: pending).name,
-          },
-          expected['states'],
-        );
+        expect({
+          for (final vow in policy.vows)
+            vow.id: VowEngine.state(vow, policy, today: today, pending: pending).name,
+        }, expected['states']);
 
         final settled = VowEngine.settling(policy, today: today);
         final expectedSettled = expected['settled'];

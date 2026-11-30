@@ -18,7 +18,11 @@ void main() {
   group('LocalDay', () {
     test('day numbers agree with the calendar', () {
       final epoch = DateTime.utc(1970);
-      for (var date = DateTime.utc(1999, 12, 25); date.year < 2061; date = date.add(const Duration(days: 11))) {
+      for (
+        var date = DateTime.utc(1999, 12, 25);
+        date.year < 2061;
+        date = date.add(const Duration(days: 11))
+      ) {
         expect(LocalDay.number(date.year, date.month, date.day), date.difference(epoch).inDays);
       }
       expect(LocalDay.number(2026, 3, 2), Fixtures.today);
@@ -30,7 +34,10 @@ void main() {
       expect(LocalDay.of(DateTime(2026, 3, 2, 23, 59)), Fixtures.today);
       expect(LocalDay.of(DateTime(2026, 3, 3)), Fixtures.today + 1);
       expect(LocalDay.start(Fixtures.today), DateTime(2026, 3, 2));
-      expect(ScheduleEvaluator.calendarPosition(DateTime(2026, 3, 2, 19, 30)), (Fixtures.today, 1170));
+      expect(ScheduleEvaluator.calendarPosition(DateTime(2026, 3, 2, 19, 30)), (
+        Fixtures.today,
+        1170,
+      ));
     });
   });
 
@@ -49,7 +56,11 @@ void main() {
       expect(
         () => Vow.fromJson(json),
         throwsA(
-          isA<ScheduleValidationException>().having((error) => error.code, 'code', 'invalid_vow_mode'),
+          isA<ScheduleValidationException>().having(
+            (error) => error.code,
+            'code',
+            'invalid_vow_mode',
+          ),
         ),
       );
     });
@@ -104,7 +115,10 @@ void main() {
     }
 
     Future<void> makeTheVow() async {
-      expect((await request(PolicyChangeRequest.upsertVow(draft))).outcome, PolicyChangeOutcome.applied);
+      expect(
+        (await request(PolicyChangeRequest.upsertVow(draft))).outcome,
+        PolicyChangeOutcome.applied,
+      );
       expect(
         (await request(const PolicyChangeRequest.upsertSchedule(Fixtures.vowEvening))).outcome,
         PolicyChangeOutcome.applied,
@@ -187,7 +201,10 @@ void main() {
     });
 
     test('a Vow-mode vow stays strict with strict mode off', () async {
-      gateway.seedActivePolicy(schedules: const [Fixtures.office, Fixtures.sleep], strictMode: false);
+      gateway.seedActivePolicy(
+        schedules: const [Fixtures.office, Fixtures.sleep],
+        strictMode: false,
+      );
       await makeTheVow();
 
       final shorten = await request(
@@ -219,7 +236,9 @@ void main() {
 
     test('moving a schedule out of a vow waits for the vow', () async {
       await makeTheVow();
-      final moved = await request(PolicyChangeRequest.upsertSchedule(Fixtures.vowEvening.inVow(null)));
+      final moved = await request(
+        PolicyChangeRequest.upsertSchedule(Fixtures.vowEvening.inVow(null)),
+      );
       // Strict mode is on with the same delay, so the policy's own rules are
       // as strict as the vow's and nothing is lost.
       expect(moved.outcome, PolicyChangeOutcome.applied);
@@ -229,7 +248,9 @@ void main() {
         strictMode: false,
         vows: const [Fixtures.evenings],
       );
-      final loosened = await request(PolicyChangeRequest.upsertSchedule(Fixtures.vowEvening.inVow(null)));
+      final loosened = await request(
+        PolicyChangeRequest.upsertSchedule(Fixtures.vowEvening.inVow(null)),
+      );
       expect(loosened.outcome, PolicyChangeOutcome.scheduled);
       expect(loosened.reasons, [ReductionReason.coverageReduced]);
     });
