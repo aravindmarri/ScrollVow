@@ -19,6 +19,14 @@ enum PolicyValidationError: Error, Equatable, Sendable {
     case scheduleNotFound
     case missingPayload
     case noSchedules
+    case tooManyLists(limit: Int)
+    case invalidListSlot
+    case emptyListName
+    case listNameTooLong(limit: Int)
+    case duplicateListSlot
+    case duplicateListName
+    case unknownSelectionList
+    case listInUse
 
     var code: String {
         switch self {
@@ -38,6 +46,14 @@ enum PolicyValidationError: Error, Equatable, Sendable {
         case .scheduleNotFound: return "schedule_not_found"
         case .missingPayload: return "missing_payload"
         case .noSchedules: return "no_schedules"
+        case .tooManyLists: return "too_many_lists"
+        case .invalidListSlot: return "invalid_list_slot"
+        case .emptyListName: return "empty_list_name"
+        case .listNameTooLong: return "list_name_too_long"
+        case .duplicateListSlot: return "duplicate_list_slot"
+        case .duplicateListName: return "duplicate_list_name"
+        case .unknownSelectionList: return "unknown_selection_list"
+        case .listInUse: return "list_in_use"
         }
     }
 
@@ -75,6 +91,22 @@ enum PolicyValidationError: Error, Equatable, Sendable {
             return "The request is missing required information."
         case .noSchedules:
             return "Add at least one schedule before activating protection."
+        case .tooManyLists(let limit):
+            return "You can have at most \(limit) blocked lists besides the main one."
+        case .invalidListSlot:
+            return "A blocked list has no valid place to be stored."
+        case .emptyListName:
+            return "Give the list a name."
+        case .listNameTooLong(let limit):
+            return "List names can be at most \(limit) characters."
+        case .duplicateListSlot:
+            return "Two blocked lists share the same place."
+        case .duplicateListName:
+            return "Another list already has that name."
+        case .unknownSelectionList:
+            return "That blocked list no longer exists."
+        case .listInUse:
+            return "A schedule still uses this list. Move the schedule to another list first."
         }
     }
 }
@@ -119,8 +151,12 @@ enum PolicyValidator {
         guard Set(policy.schedules.map(\.id)).count == policy.schedules.count else {
             throw PolicyValidationError.duplicateScheduleId
         }
+        try validate(policy.selectionLists)
         for schedule in policy.schedules {
             try validate(schedule)
+            guard policy.hasList(inSlot: schedule.listSlot) else {
+                throw PolicyValidationError.unknownSelectionList
+            }
         }
         try validateCooldown(policy.cooldownMinutes)
 
@@ -131,6 +167,38 @@ enum PolicyValidator {
                 limit: PolicyLimits.maxMonitoredActivities
             )
         }
+    }
+
+    /// The rules for the set of custom blocked lists as a whole.
+    static func validate(_ lists: [SelectionList]) throws {
+        guard lists.count <= PolicyLimits.maxCustomLists else {
+            throw PolicyValidationError.tooManyLists(limit: PolicyLimits.maxCustomLists)
+        }
+        for list in lists {
+            guard (1...PolicyLimits.maxCustomLists).contains(list.slot) else {
+                throw PolicyValidationError.invalidListSlot
+            }
+            try validateListName(list.name)
+        }
+        guard Set(lists.map(\.slot)).count == lists.count else {
+            throw PolicyValidationError.duplicateListSlot
+        }
+        guard Set(lists.map { normalizedListName($0.name) }).count == lists.count else {
+            throw PolicyValidationError.duplicateListName
+        }
+    }
+
+    static func validateListName(_ name: String) throws {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { throw PolicyValidationError.emptyListName }
+        guard trimmed.count <= PolicyLimits.maxListNameLength else {
+            throw PolicyValidationError.listNameTooLong(limit: PolicyLimits.maxListNameLength)
+        }
+    }
+
+    /// Names are compared without regard to case or surrounding space.
+    static func normalizedListName(_ name: String) -> String {
+        name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
     }
 
     static func validateCooldown(_ minutes: Int) throws {

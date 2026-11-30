@@ -4,6 +4,15 @@ import UIKit
 
 // MARK: - Result types
 
+/// Times and counts behind the integrity report, for display.
+struct StatusEvidence {
+    var lastShieldSeenAt: Date?
+    var shieldsSeenCount: Int
+    var protectedSince: Date?
+    var lastExtensionReconcileAt: Date?
+    var missedBoundaries: Int
+}
+
 struct EngineStatus {
     enum State {
         case active
@@ -24,12 +33,16 @@ struct EngineStatus {
     var nextKind: ScheduleKind?
     var issues: [String]
     var conservativeHold: Bool
+    /// The app's own stores and registrations read back as the plan intends.
+    /// This is not evidence that iOS is shielding anything.
     var shieldsVerified: Bool
     var policyVersion: Int
     var strictMode: Bool
     var selection: SelectionCounts
     var pendingChangeCount: Int
     var evaluatedAt: Date
+    var integrity: IntegrityReport
+    var evidence: StatusEvidence
 }
 
 /// The policy as the UI should see it, together with how it was loaded.
@@ -67,6 +80,13 @@ struct ChangeResult {
 /// `ProtectionBridge`. This class is the only writer of the policy document,
 /// and every write goes through `StrictModeEngine`; there is no method that
 /// simply clears shields or overwrites the policy.
+///
+/// Writing rule: a method that changes the policy does all of its waiting
+/// first (authorization, the PIN check, Apple's picker) and only then reads
+/// the policy, decides and saves, with nothing awaited in between. Everything
+/// here runs on the main actor, so a read-decide-save with no suspension
+/// point cannot be interleaved with another one, and no change can be built
+/// on a copy of the policy that somebody else has replaced in the meantime.
 @MainActor
 final class AppEngine {
     static let shared = AppEngine()
@@ -167,8 +187,8 @@ final class AppEngine {
             )
         case .missing:
             // A missing file is normal on a fresh install, but not while
-            // shields are up.
-            let unexpected = !runtime.activeKinds.isEmpty
+            // something is shielded.
+            let unexpected = !runtime.activeKinds.isEmpty || context.shields.isAnyShieldApplied()
             return PolicyView(
                 policy: .initial(now: now),
                 isReadable: !unexpected,
@@ -179,6 +199,27 @@ final class AppEngine {
         case .corrupt(let reason):
             return PolicyView(policy: .initial(now: now), isReadable: false, loadIssue: reason, credits: credits, now: now)
         }
+    }
+
+    /// Saves the policy with the counts of every list brought up to date.
+    /// Throws when the file cannot be written; nothing is swallowed.
+    func save(_ policy: PolicyDocument) throws -> PolicyDocument {
+        guard let context else { throw CocoaError(.fileNoSuchFile) }
+        var updated = policy
+        updated.selectionCounts = context.selectionStore.counts(slot: SelectionList.mainSlot)
+        for index in updated.selectionLists.indices {
+            let slot = updated.selectionLists[index].slot
+            updated.selectionLists[index].counts = context.selectionStore.counts(slot: slot)
+        }
+        try context.policyStore.save(updated)
+        return updated
+    }
+
+    /// What is known about which lists contain which. See `ListRelations`.
+    func listRelations(for policy: PolicyDocument) -> ListRelations {
+        guard let context else { return .none }
+        let slots = [SelectionList.mainSlot] + policy.selectionLists.map(\.slot)
+        return context.selectionStore.relations(among: slots)
     }
 
     // MARK: Authorization
@@ -194,7 +235,7 @@ final class AppEngine {
 
     private func recordAuthorization(_ status: AuthorizationService.Status) {
         guard let context else { return }
-        let hasSelection = context.selectionStore.exists(.current)
+        let storedSlots = context.selectionStore.slotsWithSelection(among: Array(SelectionList.allSlots))
         var changed = false
 
         updateRuntime { runtime, journal in
@@ -208,10 +249,9 @@ final class AppEngine {
             } else if wasApproved {
                 journal.append(ProtectionEvent(type: .authorizationLost, at: Date()))
                 // Apple voids every token the picker handed out before access
-                // was revoked, so the stored selection can no longer shield.
-                if hasSelection {
-                    runtime.selectionVoided = true
-                }
+                // was revoked, so no stored list can shield until it has been
+                // chosen again.
+                runtime.voidedSlots = Array(Set(runtime.voidedSlots).union(storedSlots)).sorted()
                 changed = true
             }
             runtime.authorizationApproved = status.isApproved
@@ -236,26 +276,25 @@ final class AppEngine {
         authorization status: AuthorizationService.Status
     ) async -> EngineStatus {
         guard let context else {
-            return unavailableStatus(issue: "app_group_unavailable")
+            return unavailableStatus(authorization: status)
         }
 
-        let canEnforce = status.isApproved && !runtime.selectionVoided
-        var outcome = context.reconciler.reconcile(trigger: trigger, enforcementAvailable: canEnforce)
-
+        // Nothing is awaited from here until the due changes are saved.
+        var outcome = context.reconciler.reconcile(trigger: trigger, enforcementAvailable: status.isApproved)
         if let policy = outcome.policy, !policy.pendingChanges.isEmpty {
             if applyDueChanges(in: policy, now: outcome.evaluatedAt) {
-                outcome = context.reconciler.reconcile(trigger: .policyChanged, enforcementAvailable: canEnforce)
+                outcome = context.reconciler.reconcile(trigger: .policyChanged, enforcementAvailable: status.isApproved)
             }
         }
 
-        var report = runtime.monitoring
         if let policy = outcome.policy, status.isApproved {
-            report = ensureMonitoring(for: policy, force: false)
+            ensureMonitoring(for: policy, force: false)
         }
+        let result = makeStatus(outcome: outcome, authorization: status)
         if let policy = outcome.policy {
             await notifications.syncPendingChangeNotifications(for: policy, now: Date())
         }
-        return makeStatus(outcome: outcome, authorization: status, monitoring: report)
+        return result
     }
 
     /// Returns true when the policy changed.
@@ -270,11 +309,8 @@ final class AppEngine {
         for change in due.applied {
             performSideEffects(of: change.operation)
         }
-        var updated = due.policy
-        updated.selectionCounts = context.selectionStore.currentCounts()
-
         do {
-            try context.policyStore.save(updated)
+            _ = try save(due.policy)
         } catch {
             log(.error, "policy", "could not save after applying due changes")
             return false
@@ -291,10 +327,18 @@ final class AppEngine {
         guard let context else { return }
         switch operation.kind {
         case .replaceSelection:
-            context.selectionStore.promote(.pending)
+            context.selectionStore.promote(slot: operation.listSlot, .pending)
         case .removeAccountabilityPin:
             pinVault.removePin()
-        case .upsertSchedule, .deleteSchedule, .setStrictMode, .setCooldownMinutes, .setDenyAppRemoval:
+        case .deleteSelectionList:
+            if let slot = operation.intValue {
+                // The tokens go with the list. Its shield store is cleared by
+                // the next reconciliation, which visits every store.
+                context.selectionStore.removeAll(slot: slot)
+                updateRuntime { runtime, _ in runtime.voidedSlots.removeAll { $0 == slot } }
+            }
+        case .upsertSchedule, .deleteSchedule, .setStrictMode, .setCooldownMinutes, .setDenyAppRemoval,
+             .upsertSelectionList:
             break
         }
     }
@@ -338,8 +382,39 @@ final class AppEngine {
 
     // MARK: Status
 
-    func unavailableStatus(issue: String) -> EngineStatus {
-        EngineStatus(
+    private static func fact(for status: AuthorizationService.Status) -> AuthorizationFact {
+        switch status.state {
+        case .approved: return .approved
+        case .notDetermined: return .notDetermined
+        case .denied: return .denied
+        case .revoked: return .revoked
+        case .restricted: return .restricted
+        case .unavailable: return .unavailable
+        case .missingEntitlement: return .missingEntitlement
+        case .unsupportedEnvironment: return .unsupportedEnvironment
+        }
+    }
+
+    private static func state(for report: IntegrityReport) -> EngineStatus.State {
+        switch report.state {
+        case .active: return .active
+        case .scheduled: return .scheduled
+        case .idle, .notConfigured: return .inactive
+        case .awaitingAuthorization: return .authorizationRequired
+        case .degraded, .unavailable: return .degraded
+        case .recoveryRequired: return .configurationError
+        }
+    }
+
+    /// The status when the App Group container cannot be reached at all.
+    func unavailableStatus(authorization status: AuthorizationService.Status) -> EngineStatus {
+        let report = IntegrityMonitor.assess(
+            .withoutSharedStorage(
+                authorization: AppEngine.fact(for: status),
+                isSimulator: AuthorizationService.isSimulator
+            )
+        )
+        return EngineStatus(
             state: .configurationError,
             activeKinds: [],
             activeScheduleNames: [],
@@ -348,90 +423,65 @@ final class AppEngine {
             nextStartAt: nil,
             nextScheduleName: nil,
             nextKind: nil,
-            issues: [issue],
+            issues: report.findings.map(\.code.rawValue),
             conservativeHold: false,
             shieldsVerified: false,
             policyVersion: 0,
             strictMode: false,
             selection: .empty,
             pendingChangeCount: 0,
-            evaluatedAt: Date()
+            evaluatedAt: Date(),
+            integrity: report,
+            evidence: StatusEvidence(
+                lastShieldSeenAt: nil,
+                shieldsSeenCount: 0,
+                protectedSince: nil,
+                lastExtensionReconcileAt: nil,
+                missedBoundaries: 0
+            )
         )
     }
 
-    /// Builds the status the dashboard shows. "Active" is only ever reported
-    /// when access is approved, something is selected, monitoring is healthy
-    /// and the ManagedSettings stores read back as expected.
+    /// Builds the status the interface shows.
+    ///
+    /// Every judgement comes from `IntegrityMonitor`, which is a pure function
+    /// with its own tests. This method only collects the facts it is given:
+    /// what the reconciliation found, what the stores and DeviceActivity read
+    /// back, and what the shield extension has recorded.
     private func makeStatus(
         outcome: ReconcileOutcome,
-        authorization status: AuthorizationService.Status,
-        monitoring report: MonitoringReport?
+        authorization status: AuthorizationService.Status
     ) -> EngineStatus {
-        guard let context else { return unavailableStatus(issue: "app_group_unavailable") }
+        guard let context else { return unavailableStatus(authorization: status) }
 
-        var issues = outcome.issues.map(\.rawValue)
-        let selection = context.selectionStore.currentCounts()
         let current = runtime
-        var state: EngineStatus.State
-        var verified = false
+        let shieldEvidence = StateFiles.load(ShieldEvidence.self, from: context.directory.evidenceURL)
 
-        if outcome.failedClosed || outcome.policy == nil {
-            state = .configurationError
-        } else if let policy = outcome.policy, !policy.isActivated {
-            state = .inactive
-        } else if !status.isApproved {
-            state = .authorizationRequired
-            issues.append("authorization_required")
-        } else {
-            var degraded = false
-            if current.selectionVoided {
-                issues.append("selection_voided")
-                degraded = true
-            } else if selection.isEmpty {
-                if !issues.contains(ProtectionIssue.selectionEmpty.rawValue) {
-                    issues.append(ProtectionIssue.selectionEmpty.rawValue)
-                }
-                degraded = true
-            }
-
-            let needsMonitoring = outcome.policy.map { !ActivityPlanner.plan(for: $0).isEmpty } ?? false
-            if let report {
-                if !report.isHealthy {
-                    issues.append("monitoring_failed")
-                    degraded = true
-                }
-            } else if needsMonitoring {
-                issues.append("monitoring_not_registered")
-                degraded = true
-            }
-
-            if AuthorizationService.isSimulator {
-                issues.append("environment_simulator")
-                degraded = true
-            }
-
-            verified = ScheduleKind.allCases.allSatisfy { kind in
-                context.shields.isShieldApplied(for: kind) == outcome.appliedKinds.contains(kind)
-            }
-            if !verified && !current.selectionVoided {
-                issues.append("shield_not_verified")
-                degraded = true
-            }
-
-            if degraded {
-                state = .degraded
-            } else if !outcome.appliedKinds.isEmpty {
-                state = .active
-            } else if outcome.primaryEvaluation.nextStartAt != nil {
-                state = .scheduled
-            } else {
-                state = .inactive
-            }
+        var pendingDue = 0
+        if let policy = outcome.policy {
+            let credits = StateFiles.load(TimeLedger.self, from: context.directory.ledgerURL)?.pendingCredits ?? [:]
+            pendingDue = policy.pendingChanges.filter {
+                StrictModeEngine.isDue($0, now: outcome.evaluatedAt, creditedSeconds: credits[$0.id] ?? 0)
+            }.count
         }
+
+        let facts = IntegrityFacts.gather(
+            outcome: outcome,
+            runtime: current,
+            evidence: shieldEvidence,
+            shields: context.shields,
+            storedItems: { context.selectionStore.counts(slot: $0).total },
+            authorization: AppEngine.fact(for: status),
+            isSimulator: AuthorizationService.isSimulator,
+            registeredActivities: monitoring.registeredActivityNames(),
+            pendingDue: pendingDue,
+            now: outcome.evaluatedAt
+        )
+        let report = IntegrityMonitor.assess(facts)
 
         let evaluation = outcome.primaryEvaluation
         return EngineStatus(
-            state: state,
+            state: AppEngine.state(for: report),
             activeKinds: ScheduleKind.allCases.filter { outcome.appliedKinds.contains($0) },
             activeScheduleNames: evaluation.activeScheduleNames,
             releaseAt: evaluation.releaseAt,
@@ -439,15 +489,67 @@ final class AppEngine {
             nextStartAt: evaluation.nextStartAt,
             nextScheduleName: evaluation.nextScheduleName,
             nextKind: evaluation.nextKind,
-            issues: issues,
+            issues: report.findings.map(\.code.rawValue),
             conservativeHold: outcome.conservativeHold,
-            shieldsVerified: verified,
+            shieldsVerified: report.observed == .match,
             policyVersion: outcome.policy?.version ?? 0,
             strictMode: outcome.policy?.strictMode ?? false,
-            selection: selection,
+            selection: context.selectionStore.counts(slot: SelectionList.mainSlot),
             pendingChangeCount: outcome.policy?.pendingChanges.count ?? 0,
-            evaluatedAt: outcome.evaluatedAt
+            evaluatedAt: outcome.evaluatedAt,
+            integrity: report,
+            evidence: StatusEvidence(
+                lastShieldSeenAt: shieldEvidence?.lastShownAt,
+                shieldsSeenCount: shieldEvidence?.shownCount ?? 0,
+                protectedSince: outcome.appliedSlots.isEmpty ? nil : current.protectedSince,
+                lastExtensionReconcileAt: current.lastExtensionReconcileAt,
+                missedBoundaries: current.missedBoundaries
+            )
         )
+    }
+
+    // MARK: Simulation
+
+    /// What the policy is expected to do over the coming days. A preview of
+    /// the rules, not a report of what the device is doing.
+    ///
+    /// - Parameter draftSchedules: when given, simulated in place of the
+    ///   schedules in force and without the pending changes, for previewing
+    ///   an edit before it is submitted.
+    func simulate(draftSchedules: [FocusSchedule]?, dayCount: Int) -> (simulation: Simulation, start: Date, summaries: [String: String]) {
+        let view = policyView()
+        let timeZone = TimeZone.current
+        let count = min(max(dayCount, 1), 14)
+        let days = PolicySimulator.days(startingAt: view.now, in: timeZone, count: count)
+        let start = WeekClock.calendar(in: timeZone).startOfDay(for: view.now)
+
+        var policy = view.policy
+        var changes: [SimulationChange] = []
+        var summaries: [String: String] = [:]
+        if let draftSchedules {
+            policy.schedules = draftSchedules
+        } else {
+            for change in policy.pendingChanges {
+                guard let position = PolicySimulator.position(
+                    of: change.effectiveAt,
+                    startingAt: view.now,
+                    in: timeZone,
+                    dayCount: days.count
+                ) else { continue }
+                let touchesPolicy = change.operation.kind != .replaceSelection
+                    && change.operation.kind != .removeAccountabilityPin
+                changes.append(
+                    SimulationChange(
+                        id: change.id,
+                        dayIndex: position.dayIndex,
+                        minuteOfDay: position.minuteOfDay,
+                        operation: touchesPolicy ? change.operation : nil
+                    )
+                )
+                summaries[change.id] = change.summary
+            }
+        }
+        return (PolicySimulator.simulate(policy, days: days, changes: changes), start, summaries)
     }
 
     // MARK: Environment
@@ -478,5 +580,12 @@ final class AppEngine {
             "simulator": String(AuthorizationService.isSimulator),
             "app group": context == nil ? "unavailable" : "available",
         ]
+    }
+
+    /// Opens ScrollVow's page in the Settings app, where Screen Time access
+    /// and notifications are managed.
+    func openSystemSettings() async -> Bool {
+        guard let url = URL(string: UIApplication.openSettingsURLString) else { return false }
+        return await UIApplication.shared.open(url)
     }
 }

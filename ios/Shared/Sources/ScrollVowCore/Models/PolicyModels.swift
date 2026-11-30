@@ -20,6 +20,11 @@ enum PolicyLimits {
     static let maxCooldownMinutes = 7 * 24 * 60
     /// Forgotten-PIN recovery never completes faster than this.
     static let pinRecoveryMinimumMinutes = 72 * 60
+    /// Blocked lists besides the main one. Every list owns a named
+    /// ManagedSettings store, and every store is visited on every
+    /// reconciliation, so the number is kept small on purpose.
+    static let maxCustomLists = 8
+    static let maxListNameLength = 30
 }
 
 // MARK: - Schedules
@@ -78,6 +83,11 @@ struct FocusSchedule: Codable, Equatable, Identifiable, Sendable {
     var kind: ScheduleKind
     var isEnabled: Bool
     var windows: [ScheduleWindow]
+    /// The blocked list this schedule shields. `nil` is the main list.
+    var selectionSlot: Int? = nil
+
+    /// The slot as a number: 0 for the main list.
+    var listSlot: Int { selectionSlot ?? SelectionList.mainSlot }
 }
 
 // MARK: - Selection
@@ -95,6 +105,57 @@ struct SelectionCounts: Codable, Equatable, Sendable {
     var total: Int { applications + categories + webDomains }
 }
 
+/// A named set of apps, categories and websites that schedules can shield.
+///
+/// The tokens themselves live in the native token store, filed under `slot`.
+/// This record carries the name and the counts, which is all that is ever
+/// shown or sent across the bridge. The main list (slot 0) always exists and
+/// is not stored as a `SelectionList`; its counts are `selectionCounts`.
+struct SelectionList: Codable, Equatable, Identifiable, Sendable {
+    static let mainSlot = 0
+
+    /// 1...`PolicyLimits.maxCustomLists`.
+    var slot: Int
+    var name: String
+    var counts: SelectionCounts
+
+    var id: Int { slot }
+
+    /// Every slot a shield store exists for, the main list included.
+    static var allSlots: ClosedRange<Int> { mainSlot...PolicyLimits.maxCustomLists }
+}
+
+/// What is known about how blocked lists contain one another.
+///
+/// The rules in this module cannot look inside a list: tokens are opaque and
+/// stay in the token store. The caller, who can compare them, states which
+/// lists contain everything another list contains. With nothing stated, every
+/// list is treated as unrelated to every other, which is the cautious reading.
+struct ListRelations: Equatable, Sendable {
+    struct Pair: Hashable, Sendable {
+        var smaller: Int
+        var larger: Int
+    }
+
+    var pairs: Set<Pair>
+
+    static let none = ListRelations(pairs: [])
+
+    init(pairs: Set<Pair>) {
+        self.pairs = pairs
+    }
+
+    /// From `[smaller, larger]` pairs, the form used in the shared vectors.
+    init(_ raw: [[Int]]) {
+        pairs = Set(raw.filter { $0.count == 2 }.map { Pair(smaller: $0[0], larger: $0[1]) })
+    }
+
+    /// True when everything `slot` shields is also shielded by `other`.
+    func isCovered(_ slot: Int, by other: Int) -> Bool {
+        slot == other || pairs.contains(Pair(smaller: slot, larger: other))
+    }
+}
+
 // MARK: - Operations
 
 /// A requested change to the policy. Modelled as a kind plus optional payload
@@ -106,10 +167,15 @@ struct PolicyOperation: Codable, Equatable, Sendable {
         case setStrictMode
         case setCooldownMinutes
         case setDenyAppRemoval
-        /// Replace the active selection with the parked pending selection.
+        /// Replace the selection of a list with its parked pending selection.
+        /// `intValue` is the slot of the list; `nil` is the main list.
         case replaceSelection
         /// Remove the accountability PIN. `boolValue == true` marks forgotten-PIN recovery.
         case removeAccountabilityPin
+        /// Create a blocked list (`intValue == nil`) or rename one. `stringValue` is the name.
+        case upsertSelectionList
+        /// Delete the blocked list in slot `intValue`. Refused while a schedule uses it.
+        case deleteSelectionList
     }
 
     var kind: Kind
@@ -117,6 +183,7 @@ struct PolicyOperation: Codable, Equatable, Sendable {
     var scheduleId: String?
     var boolValue: Bool?
     var intValue: Int?
+    var stringValue: String? = nil
 
     static func upsertSchedule(_ schedule: FocusSchedule) -> PolicyOperation {
         PolicyOperation(kind: .upsertSchedule, schedule: schedule, scheduleId: schedule.id, boolValue: nil, intValue: nil)
@@ -138,7 +205,31 @@ struct PolicyOperation: Codable, Equatable, Sendable {
         PolicyOperation(kind: .setDenyAppRemoval, schedule: nil, scheduleId: nil, boolValue: enabled, intValue: nil)
     }
 
+    /// A change to the selection of the main list.
     static let replaceSelection = PolicyOperation(kind: .replaceSelection, schedule: nil, scheduleId: nil, boolValue: nil, intValue: nil)
+
+    /// A change to the selection of the list in `slot`.
+    static func selectionChange(slot: Int) -> PolicyOperation {
+        PolicyOperation(
+            kind: .replaceSelection,
+            schedule: nil,
+            scheduleId: nil,
+            boolValue: nil,
+            intValue: slot == SelectionList.mainSlot ? nil : slot
+        )
+    }
+
+    /// Pass `slot: nil` to create a list in the lowest free slot.
+    static func upsertSelectionList(slot: Int?, name: String) -> PolicyOperation {
+        PolicyOperation(kind: .upsertSelectionList, schedule: nil, scheduleId: nil, boolValue: nil, intValue: slot, stringValue: name)
+    }
+
+    static func deleteSelectionList(slot: Int) -> PolicyOperation {
+        PolicyOperation(kind: .deleteSelectionList, schedule: nil, scheduleId: nil, boolValue: nil, intValue: slot)
+    }
+
+    /// The list a selection operation is about. Meaningless for other kinds.
+    var listSlot: Int { intValue ?? SelectionList.mainSlot }
 
     static func removeAccountabilityPin(recovery: Bool) -> PolicyOperation {
         PolicyOperation(kind: .removeAccountabilityPin, schedule: nil, scheduleId: nil, boolValue: recovery, intValue: nil)
@@ -177,7 +268,10 @@ struct PendingChange: Codable, Equatable, Identifiable, Sendable {
 /// The native source of truth for enforcement. Persisted in the App Group
 /// container by `PolicyStore`; only the main app ever writes it.
 struct PolicyDocument: Codable, Equatable, Sendable {
-    static let currentSchemaVersion = 1
+    /// Version 2 added blocked lists (`selectionLists`, and the
+    /// `selectionSlot` of a schedule). A version 1 document is a version 2
+    /// document with no custom lists, so reading one needs no conversion.
+    static let currentSchemaVersion = 2
 
     var schemaVersion: Int
     /// Monotonically increasing; bumped on every persisted change.
@@ -192,7 +286,18 @@ struct PolicyDocument: Codable, Equatable, Sendable {
     var denyAppRemoval: Bool
     var schedules: [FocusSchedule]
     var pendingChanges: [PendingChange]
+    /// Counts of the main list (slot 0).
     var selectionCounts: SelectionCounts
+    /// The custom blocked lists.
+    var selectionLists: [SelectionList] = []
+
+    // Written out so that `init(from:)` below can tolerate documents that
+    // predate a field. Declaring the keys here, and the initializer in an
+    // extension, keeps the memberwise initializer.
+    enum CodingKeys: String, CodingKey {
+        case schemaVersion, version, updatedAt, activatedAt, strictMode, cooldownMinutes
+        case denyAppRemoval, schedules, pendingChanges, selectionCounts, selectionLists
+    }
 
     static func initial(now: Date) -> PolicyDocument {
         PolicyDocument(
@@ -218,5 +323,52 @@ struct PolicyDocument: Codable, Equatable, Sendable {
 
     func schedule(withId id: String) -> FocusSchedule? {
         schedules.first { $0.id == id }
+    }
+
+    func selectionList(inSlot slot: Int) -> SelectionList? {
+        selectionLists.first { $0.slot == slot }
+    }
+
+    /// True for the main list and for every custom list that exists.
+    func hasList(inSlot slot: Int) -> Bool {
+        slot == SelectionList.mainSlot || selectionLists.contains { $0.slot == slot }
+    }
+
+    /// Number of items in a list. Zero for a slot that holds no list.
+    func itemCount(inSlot slot: Int) -> Int {
+        if slot == SelectionList.mainSlot {
+            return selectionCounts.total
+        }
+        return selectionList(inSlot: slot)?.counts.total ?? 0
+    }
+
+    /// "Main list", or the name the user gave a custom list.
+    func listName(inSlot slot: Int) -> String {
+        if slot == SelectionList.mainSlot {
+            return "Main list"
+        }
+        return selectionList(inSlot: slot)?.name ?? "List \(slot)"
+    }
+
+    /// Slots that at least one enabled schedule shields.
+    var slotsInUse: Set<Int> {
+        Set(enabledSchedules.map(\.listSlot))
+    }
+}
+
+extension PolicyDocument {
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
+        version = try container.decode(Int.self, forKey: .version)
+        updatedAt = try container.decode(Date.self, forKey: .updatedAt)
+        activatedAt = try container.decodeIfPresent(Date.self, forKey: .activatedAt)
+        strictMode = try container.decode(Bool.self, forKey: .strictMode)
+        cooldownMinutes = try container.decode(Int.self, forKey: .cooldownMinutes)
+        denyAppRemoval = try container.decode(Bool.self, forKey: .denyAppRemoval)
+        schedules = try container.decode([FocusSchedule].self, forKey: .schedules)
+        pendingChanges = try container.decode([PendingChange].self, forKey: .pendingChanges)
+        selectionCounts = try container.decode(SelectionCounts.self, forKey: .selectionCounts)
+        selectionLists = try container.decodeIfPresent([SelectionList].self, forKey: .selectionLists) ?? []
     }
 }

@@ -56,9 +56,38 @@ struct ProtectionEvaluation: Equatable, Sendable {
     )
 }
 
+/// One reason a shield is up: a kind of schedule, shielding one blocked list.
+struct ActiveSource: Hashable, Sendable {
+    var kind: ScheduleKind
+    var slot: Int
+}
+
 /// Pure, deterministic evaluation of a policy against wall-clock time.
 /// Nothing here reads a clock, a file or a system service.
 enum ScheduleEvaluator {
+    /// Every (kind, list) pair with an enabled schedule covering the minute.
+    /// Empty until protection has been activated.
+    static func activeSources(_ policy: PolicyDocument, minuteOfWeek: Int) -> Set<ActiveSource> {
+        guard policy.isActivated else { return [] }
+        var sources = Set<ActiveSource>()
+        for schedule in policy.enabledSchedules {
+            let source = ActiveSource(kind: schedule.kind, slot: schedule.listSlot)
+            if !sources.contains(source), schedule.coverage.contains(minuteOfWeek: minuteOfWeek) {
+                sources.insert(source)
+            }
+        }
+        return sources
+    }
+
+    static func activeSources(_ policy: PolicyDocument, at instant: EvaluationInstant) -> Set<ActiveSource> {
+        activeSources(policy, minuteOfWeek: WeekClock.minuteOfWeek(instant))
+    }
+
+    /// Blocked lists that should be shielded at the minute.
+    static func activeSlots(_ policy: PolicyDocument, minuteOfWeek: Int) -> Set<Int> {
+        Set(activeSources(policy, minuteOfWeek: minuteOfWeek).map(\.slot))
+    }
+
     /// Kinds that should be shielded at `instant`. Empty until protection has
     /// been activated.
     static func activeKinds(_ policy: PolicyDocument, at instant: EvaluationInstant) -> Set<ScheduleKind> {

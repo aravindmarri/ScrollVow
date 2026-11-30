@@ -74,9 +74,25 @@ enum StrictModeEngine {
         case .setDenyAppRemoval:
             return "denyAppRemoval"
         case .replaceSelection:
-            return "selection"
+            // The main list keeps the key it had before lists existed.
+            let slot = operation.listSlot
+            return slot == SelectionList.mainSlot ? "selection" : "selection:\(slot)"
         case .removeAccountabilityPin:
             return "accountabilityPin"
+        case .upsertSelectionList, .deleteSelectionList:
+            return "list:" + (operation.intValue.map { String($0) } ?? "new")
+        }
+    }
+
+    /// The blocked list a pending change refers to, if it refers to one.
+    static func referencedSlot(of operation: PolicyOperation) -> Int? {
+        switch operation.kind {
+        case .replaceSelection:
+            return operation.listSlot
+        case .upsertSchedule:
+            return operation.schedule?.listSlot
+        default:
+            return nil
         }
     }
 
@@ -90,6 +106,10 @@ enum StrictModeEngine {
         case .upsertSchedule:
             guard var schedule = operation.schedule else { throw PolicyValidationError.missingPayload }
             schedule.name = schedule.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            if schedule.selectionSlot == SelectionList.mainSlot {
+                // The main list is written as "no slot".
+                schedule.selectionSlot = nil
+            }
             try PolicyValidator.validate(schedule)
             if let index = next.schedules.firstIndex(where: { $0.id == schedule.id }) {
                 next.schedules[index] = schedule
@@ -112,10 +132,41 @@ enum StrictModeEngine {
         case .setDenyAppRemoval:
             guard let enabled = operation.boolValue else { throw PolicyValidationError.missingPayload }
             next.denyAppRemoval = enabled
-        case .replaceSelection, .removeAccountabilityPin:
-            // The effect lives outside the policy document (token store and
-            // Keychain). The caller performs it when the change is applied.
+        case .replaceSelection:
+            // The effect lives in the token store. The caller performs it
+            // when the change is applied; here only the list must exist.
+            guard next.hasList(inSlot: operation.listSlot) else {
+                throw PolicyValidationError.unknownSelectionList
+            }
+        case .removeAccountabilityPin:
+            // The effect lives in the Keychain.
             break
+        case .upsertSelectionList:
+            guard let rawName = operation.stringValue else { throw PolicyValidationError.missingPayload }
+            let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
+            if let slot = operation.intValue {
+                guard let index = next.selectionLists.firstIndex(where: { $0.slot == slot }) else {
+                    throw PolicyValidationError.unknownSelectionList
+                }
+                next.selectionLists[index].name = name
+            } else {
+                // A new list takes the lowest free slot.
+                let used = Set(next.selectionLists.map(\.slot))
+                guard let free = (1...PolicyLimits.maxCustomLists).first(where: { !used.contains($0) }) else {
+                    throw PolicyValidationError.tooManyLists(limit: PolicyLimits.maxCustomLists)
+                }
+                next.selectionLists.append(SelectionList(slot: free, name: name, counts: .empty))
+            }
+        case .deleteSelectionList:
+            guard let slot = operation.intValue else { throw PolicyValidationError.missingPayload }
+            guard next.selectionLists.contains(where: { $0.slot == slot }) else {
+                throw PolicyValidationError.unknownSelectionList
+            }
+            // A paused schedule counts: it could be switched back on.
+            guard !next.schedules.contains(where: { $0.listSlot == slot }) else {
+                throw PolicyValidationError.listInUse
+            }
+            next.selectionLists.removeAll { $0.slot == slot }
         }
         try PolicyValidator.validate(next)
         return next
@@ -125,13 +176,17 @@ enum StrictModeEngine {
 
     /// Classifies a change without applying it.
     ///
-    /// - Parameter selectionReduces: for `.replaceSelection`, whether the new
-    ///   selection drops any token the current one contains. Tokens are opaque
-    ///   to this module, so the caller answers that question.
+    /// - Parameters:
+    ///   - selectionReduces: for `.replaceSelection`, whether the new
+    ///     selection drops any token the current one contains. Tokens are
+    ///     opaque to this module, so the caller answers that question.
+    ///   - relations: which blocked lists are known to contain which. Used to
+    ///     tell whether moving time from one list to another loses anything.
     static func assess(
         _ operation: PolicyOperation,
         in policy: PolicyDocument,
-        selectionReduces: Bool = false
+        selectionReduces: Bool = false,
+        relations: ListRelations = .none
     ) throws -> ChangeAssessment {
         let next = try applying(operation, to: policy)
         var reasons: [ReductionReason] = []
@@ -139,7 +194,10 @@ enum StrictModeEngine {
 
         switch operation.kind {
         case .upsertSchedule, .deleteSchedule:
-            removedMinutes = next.coverage().minutesMissing(from: policy.coverage())
+            // Protection is a set of (minute, list) pairs. Comparing minutes
+            // alone would let a schedule with a short list stand in for one
+            // with a long list.
+            removedMinutes = WeekCoverage.minutesRemoved(from: policy, to: next, relations: relations)
             if removedMinutes > 0 {
                 reasons.append(.coverageReduced)
             }
@@ -156,11 +214,17 @@ enum StrictModeEngine {
                 reasons.append(.removalGuardDisabled)
             }
         case .replaceSelection:
-            if selectionReduces {
+            // Taking items off a list only weakens anything if a schedule
+            // that is switched on uses the list.
+            if selectionReduces && policy.slotsInUse.contains(operation.listSlot) {
                 reasons.append(.selectionReduced)
             }
         case .removeAccountabilityPin:
             reasons.append(.accountabilityPinRemoved)
+        case .upsertSelectionList, .deleteSelectionList:
+            // Naming a list shields nothing, and a list can only be deleted
+            // when no schedule uses it.
+            break
         }
 
         return ChangeAssessment(
@@ -192,13 +256,20 @@ enum StrictModeEngine {
         to policy: PolicyDocument,
         now: Date,
         selectionReduces: Bool = false,
+        relations: ListRelations = .none,
         makeIdentifier: () -> String = { UUID().uuidString }
     ) throws -> SubmissionResult {
-        let assessment = try assess(operation, in: policy, selectionReduces: selectionReduces)
+        let assessment = try assess(operation, in: policy, selectionReduces: selectionReduces, relations: relations)
         let key = targetKey(for: operation)
 
         var next = policy
         next.pendingChanges.removeAll { $0.targetKey == key }
+        if operation.kind == .deleteSelectionList, let slot = operation.intValue {
+            // A waiting change that points at the deleted list must not come
+            // due against whatever list takes the slot next. Dropping a
+            // waiting reduction keeps protection, so it is always safe.
+            next.pendingChanges.removeAll { referencedSlot(of: $0.operation) == slot }
+        }
 
         if assessment.willBeDelayed {
             let change = PendingChange(
@@ -273,15 +344,27 @@ enum StrictModeEngine {
         strictMode: Bool,
         cooldownMinutes: Int,
         denyAppRemoval: Bool,
+        selectionLists: [SelectionList]? = nil,
         now: Date
     ) throws -> PolicyDocument {
         guard !policy.isActivated else { throw StrictModeError.alreadyActivated }
         guard !schedules.isEmpty else { throw PolicyValidationError.noSchedules }
 
         var next = policy
+        if let selectionLists {
+            // Restoring a configuration brings its lists with it.
+            next.selectionLists = selectionLists.map { list in
+                var copy = list
+                copy.name = copy.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                return copy
+            }
+        }
         next.schedules = schedules.map { schedule in
             var copy = schedule
             copy.name = copy.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            if copy.selectionSlot == SelectionList.mainSlot {
+                copy.selectionSlot = nil
+            }
             return copy
         }
         next.strictMode = strictMode
@@ -320,9 +403,17 @@ enum StrictModeEngine {
         case .setDenyAppRemoval:
             return "Allow app removal during protected hours"
         case .replaceSelection:
-            return "Remove items from the blocked list"
+            let slot = operation.listSlot
+            if slot == SelectionList.mainSlot {
+                return "Remove items from the blocked list"
+            }
+            return "Remove items from \u{201C}\(policy.listName(inSlot: slot))\u{201D}"
         case .removeAccountabilityPin:
             return operation.isPinRecovery ? "Reset the forgotten accountability PIN" : "Remove the accountability PIN"
+        case .upsertSelectionList:
+            return "Name a blocked list"
+        case .deleteSelectionList:
+            return "Delete a blocked list"
         }
     }
 

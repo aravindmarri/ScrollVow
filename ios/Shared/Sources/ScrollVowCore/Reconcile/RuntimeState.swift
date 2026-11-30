@@ -26,6 +26,10 @@ struct MonitoringReport: Codable, Equatable, Sendable {
 struct RuntimeState: Codable, Equatable, Sendable {
     /// Kinds whose shield is currently applied.
     var activeKinds: [ScheduleKind]
+    /// Blocked lists whose store is currently shielding.
+    var activeSlots: [Int]
+    /// When the present uninterrupted stretch of protection began.
+    var protectedSince: Date?
     var lastReconcileAt: Date?
     var lastTrigger: String?
     /// Shields are up only because of clock or time-zone caution.
@@ -34,43 +38,106 @@ struct RuntimeState: Codable, Equatable, Sendable {
     var everAuthorized: Bool
     /// Whether access was approved the last time the app checked.
     var authorizationApproved: Bool
-    /// iOS voids selection tokens when authorization is revoked.
-    var selectionVoided: Bool
+    /// Lists whose tokens iOS voided when authorization was revoked. Each has
+    /// to be chosen again before it can shield anything.
+    var voidedSlots: [Int]
     var monitoring: MonitoringReport?
     /// Policy version the DeviceActivity registrations were built from.
     var registeredPolicyVersion: Int?
     var lastIssueCodes: [String]
+    /// When the monitor extension last reconciled.
+    var lastExtensionReconcileAt: Date?
+    /// When the monitor extension last found the configuration unreadable.
+    var lastExtensionErrorAt: Date?
+    /// Schedule boundaries in a row that passed without the monitor extension
+    /// being seen to run. See `BoundaryAudit`.
+    var missedBoundaries: Int
 
     init() {
         activeKinds = []
+        activeSlots = []
+        protectedSince = nil
         lastReconcileAt = nil
         lastTrigger = nil
         conservativeHold = false
         everAuthorized = false
         authorizationApproved = false
-        selectionVoided = false
+        voidedSlots = []
         monitoring = nil
         registeredPolicyVersion = nil
         lastIssueCodes = []
+        lastExtensionReconcileAt = nil
+        lastExtensionErrorAt = nil
+        missedBoundaries = 0
     }
 
+    /// True when any list has to be chosen again.
+    var selectionVoided: Bool { !voidedSlots.isEmpty }
+
     private enum CodingKeys: String, CodingKey {
-        case activeKinds, lastReconcileAt, lastTrigger, conservativeHold, everAuthorized
-        case authorizationApproved, selectionVoided, monitoring, registeredPolicyVersion, lastIssueCodes
+        case activeKinds, activeSlots, protectedSince, lastReconcileAt, lastTrigger, conservativeHold
+        case everAuthorized, authorizationApproved, voidedSlots, monitoring, registeredPolicyVersion
+        case lastIssueCodes, lastExtensionReconcileAt, lastExtensionErrorAt, missedBoundaries
+    }
+
+    /// Written by versions that had a single blocked list.
+    private enum LegacyKeys: String, CodingKey {
+        case selectionVoided
     }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         activeKinds = try container.decodeIfPresent([ScheduleKind].self, forKey: .activeKinds) ?? []
+        activeSlots = try container.decodeIfPresent([Int].self, forKey: .activeSlots) ?? []
+        protectedSince = try container.decodeIfPresent(Date.self, forKey: .protectedSince)
         lastReconcileAt = try container.decodeIfPresent(Date.self, forKey: .lastReconcileAt)
         lastTrigger = try container.decodeIfPresent(String.self, forKey: .lastTrigger)
         conservativeHold = try container.decodeIfPresent(Bool.self, forKey: .conservativeHold) ?? false
         everAuthorized = try container.decodeIfPresent(Bool.self, forKey: .everAuthorized) ?? false
         authorizationApproved = try container.decodeIfPresent(Bool.self, forKey: .authorizationApproved) ?? false
-        selectionVoided = try container.decodeIfPresent(Bool.self, forKey: .selectionVoided) ?? false
         monitoring = try container.decodeIfPresent(MonitoringReport.self, forKey: .monitoring)
         registeredPolicyVersion = try container.decodeIfPresent(Int.self, forKey: .registeredPolicyVersion)
         lastIssueCodes = try container.decodeIfPresent([String].self, forKey: .lastIssueCodes) ?? []
+        lastExtensionReconcileAt = try container.decodeIfPresent(Date.self, forKey: .lastExtensionReconcileAt)
+        lastExtensionErrorAt = try container.decodeIfPresent(Date.self, forKey: .lastExtensionErrorAt)
+        missedBoundaries = try container.decodeIfPresent(Int.self, forKey: .missedBoundaries) ?? 0
+
+        if let slots = try container.decodeIfPresent([Int].self, forKey: .voidedSlots) {
+            voidedSlots = slots
+        } else {
+            let legacy = try decoder.container(keyedBy: LegacyKeys.self)
+            let wasVoided = try legacy.decodeIfPresent(Bool.self, forKey: .selectionVoided) ?? false
+            voidedSlots = wasVoided ? [SelectionList.mainSlot] : []
+        }
+    }
+}
+
+/// What the shield extension has seen.
+///
+/// iOS does not tell an app that a shield is up. It does ask the shield
+/// configuration extension how to draw one, and that request is the only
+/// evidence the app ever gets that a shield was really shown. Its absence
+/// proves nothing: nobody may have opened a blocked app, and iOS may reuse a
+/// configuration it already has.
+struct ShieldEvidence: Codable, Equatable, Sendable {
+    var lastShownAt: Date?
+    var shownCount: Int
+
+    init(lastShownAt: Date? = nil, shownCount: Int = 0) {
+        self.lastShownAt = lastShownAt
+        self.shownCount = shownCount
+    }
+
+    /// Records one request to draw a shield. Called by the shield
+    /// configuration extension; it must stay cheap and must never fail loudly.
+    static func recordShown(in directory: StateDirectory, at date: Date) {
+        try? directory.prepare()
+        FileLock(url: directory.lockURL).withLock {
+            var evidence = StateFiles.load(ShieldEvidence.self, from: directory.evidenceURL) ?? ShieldEvidence()
+            evidence.lastShownAt = date
+            evidence.shownCount += 1
+            StateFiles.save(evidence, to: directory.evidenceURL)
+        }
     }
 }
 

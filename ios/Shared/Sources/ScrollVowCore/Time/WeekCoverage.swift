@@ -58,6 +58,15 @@ struct WeekCoverage: Equatable, Sendable {
         return true
     }
 
+    /// The minutes this coverage has and `other` does not.
+    func subtracting(_ other: WeekCoverage) -> WeekCoverage {
+        var copy = self
+        for index in 0..<WeekCoverage.minutesPerWeek where other.bits[index] {
+            copy.bits[index] = false
+        }
+        return copy
+    }
+
     /// Number of minutes that `other` covers and this coverage does not.
     func minutesMissing(from other: WeekCoverage) -> Int {
         var missing = 0
@@ -101,6 +110,36 @@ struct WeekCoverage: Equatable, Sendable {
         let modulo = minuteOfWeek % minutesPerWeek
         return modulo < 0 ? modulo + minutesPerWeek : modulo
     }
+
+    /// Minutes of the week in which something `before` shielded is no longer
+    /// shielded by `after`.
+    ///
+    /// Protection is a set of (minute, list) pairs, not of minutes. A minute
+    /// that list A covered stays protected only if `after` covers that minute
+    /// with A itself or with a list that `relations` says contains A.
+    static func minutesRemoved(
+        from before: PolicyDocument,
+        to after: PolicyDocument,
+        relations: ListRelations
+    ) -> Int {
+        let afterSlots = after.slotsInUse.sorted()
+        var afterCoverage: [Int: WeekCoverage] = [:]
+        for slot in afterSlots {
+            afterCoverage[slot] = after.coverage(slot: slot)
+        }
+
+        var removed = WeekCoverage()
+        for slot in before.slotsInUse.sorted() {
+            var still = WeekCoverage()
+            for other in afterSlots where relations.isCovered(slot, by: other) {
+                if let coverage = afterCoverage[other] {
+                    still.formUnion(coverage)
+                }
+            }
+            removed.formUnion(before.coverage(slot: slot).subtracting(still))
+        }
+        return removed.totalMinutes
+    }
 }
 
 extension FocusSchedule {
@@ -112,6 +151,17 @@ extension PolicyDocument {
     func coverage(kind: ScheduleKind? = nil) -> WeekCoverage {
         var result = WeekCoverage()
         for schedule in enabledSchedules where kind == nil || schedule.kind == kind {
+            for window in schedule.windows {
+                result.insert(window)
+            }
+        }
+        return result
+    }
+
+    /// Minutes in which the enabled schedules shield the list in `slot`.
+    func coverage(slot: Int) -> WeekCoverage {
+        var result = WeekCoverage()
+        for schedule in enabledSchedules where schedule.listSlot == slot {
             for window in schedule.windows {
                 result.insert(window)
             }

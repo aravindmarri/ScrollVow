@@ -38,6 +38,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -78,6 +84,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -105,6 +117,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -132,6 +150,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -165,6 +189,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -205,6 +235,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -216,6 +252,12 @@
     "cooldownMinutes": 1440,
     "denyAppRemoval": false,
     "schedules": [],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -285,6 +327,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   }

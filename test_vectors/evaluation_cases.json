@@ -8,6 +8,9 @@
     "activeScheduleNames": [
      "Sleep"
     ],
+    "activeSlots": [
+     0
+    ],
     "isContinuous": false,
     "minutesUntilNextStart": null,
     "minutesUntilRelease": 30,
@@ -48,6 +51,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -55,6 +64,7 @@
    "expect": {
     "activeKinds": [],
     "activeScheduleNames": [],
+    "activeSlots": [],
     "isContinuous": false,
     "minutesUntilNextStart": 60,
     "minutesUntilRelease": null,
@@ -95,6 +105,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -105,6 +121,9 @@
     ],
     "activeScheduleNames": [
      "Office hours"
+    ],
+    "activeSlots": [
+     0
     ],
     "isContinuous": false,
     "minutesUntilNextStart": null,
@@ -146,6 +165,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -153,6 +178,7 @@
    "expect": {
     "activeKinds": [],
     "activeScheduleNames": [],
+    "activeSlots": [],
     "isContinuous": false,
     "minutesUntilNextStart": 1,
     "minutesUntilRelease": null,
@@ -193,6 +219,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -203,6 +235,9 @@
     ],
     "activeScheduleNames": [
      "Office hours"
+    ],
+    "activeSlots": [
+     0
     ],
     "isContinuous": false,
     "minutesUntilNextStart": null,
@@ -244,6 +279,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -251,6 +292,7 @@
    "expect": {
     "activeKinds": [],
     "activeScheduleNames": [],
+    "activeSlots": [],
     "isContinuous": false,
     "minutesUntilNextStart": 360,
     "minutesUntilRelease": null,
@@ -291,6 +333,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -298,6 +346,7 @@
    "expect": {
     "activeKinds": [],
     "activeScheduleNames": [],
+    "activeSlots": [],
     "isContinuous": false,
     "minutesUntilNextStart": 180,
     "minutesUntilRelease": null,
@@ -338,6 +387,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -348,6 +403,9 @@
     ],
     "activeScheduleNames": [
      "Sleep"
+    ],
+    "activeSlots": [
+     0
     ],
     "isContinuous": false,
     "minutesUntilNextStart": null,
@@ -389,6 +447,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -396,6 +460,7 @@
    "expect": {
     "activeKinds": [],
     "activeScheduleNames": [],
+    "activeSlots": [],
     "isContinuous": false,
     "minutesUntilNextStart": 600,
     "minutesUntilRelease": null,
@@ -436,6 +501,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -446,6 +517,9 @@
     ],
     "activeScheduleNames": [
      "Sleep"
+    ],
+    "activeSlots": [
+     0
     ],
     "isContinuous": false,
     "minutesUntilNextStart": null,
@@ -487,6 +561,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -499,6 +579,9 @@
     "activeScheduleNames": [
      "Night shift",
      "Sleep"
+    ],
+    "activeSlots": [
+     0
     ],
     "isContinuous": false,
     "minutesUntilNextStart": null,
@@ -540,6 +623,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -547,6 +636,7 @@
    "expect": {
     "activeKinds": [],
     "activeScheduleNames": [],
+    "activeSlots": [],
     "isContinuous": false,
     "minutesUntilNextStart": 6720,
     "minutesUntilRelease": null,
@@ -574,6 +664,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -581,6 +677,7 @@
    "expect": {
     "activeKinds": [],
     "activeScheduleNames": [],
+    "activeSlots": [],
     "isContinuous": false,
     "minutesUntilNextStart": 6360,
     "minutesUntilRelease": null,
@@ -608,6 +705,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -618,6 +721,9 @@
     ],
     "activeScheduleNames": [
      "Always"
+    ],
+    "activeSlots": [
+     0
     ],
     "isContinuous": true,
     "minutesUntilNextStart": null,
@@ -646,6 +752,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -653,6 +765,7 @@
    "expect": {
     "activeKinds": [],
     "activeScheduleNames": [],
+    "activeSlots": [],
     "isContinuous": false,
     "minutesUntilNextStart": null,
     "minutesUntilRelease": null,
@@ -666,6 +779,12 @@
     "cooldownMinutes": 1440,
     "denyAppRemoval": false,
     "schedules": [],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -673,6 +792,7 @@
    "expect": {
     "activeKinds": [],
     "activeScheduleNames": [],
+    "activeSlots": [],
     "isContinuous": false,
     "minutesUntilNextStart": 600,
     "minutesUntilRelease": null,
@@ -713,6 +833,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -720,6 +846,7 @@
    "expect": {
     "activeKinds": [],
     "activeScheduleNames": [],
+    "activeSlots": [],
     "isContinuous": false,
     "minutesUntilNextStart": null,
     "minutesUntilRelease": null,
@@ -760,6 +887,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -767,6 +900,7 @@
    "expect": {
     "activeKinds": [],
     "activeScheduleNames": [],
+    "activeSlots": [],
     "isContinuous": false,
     "minutesUntilNextStart": 15,
     "minutesUntilRelease": null,
@@ -799,6 +933,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -809,6 +949,9 @@
     ],
     "activeScheduleNames": [
      "Sleep"
+    ],
+    "activeSlots": [
+     0
     ],
     "isContinuous": false,
     "minutesUntilNextStart": null,
@@ -842,6 +985,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -854,6 +1003,9 @@
     "activeScheduleNames": [
      "Office hours",
      "Study"
+    ],
+    "activeSlots": [
+     0
     ],
     "isContinuous": false,
     "minutesUntilNextStart": null,
@@ -895,6 +1047,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -905,6 +1063,9 @@
     ],
     "activeScheduleNames": [
      "Study"
+    ],
+    "activeSlots": [
+     0
     ],
     "isContinuous": false,
     "minutesUntilNextStart": null,
@@ -946,6 +1107,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -958,6 +1125,9 @@
     "activeScheduleNames": [
      "Gym",
      "Sleep"
+    ],
+    "activeSlots": [
+     0
     ],
     "isContinuous": false,
     "minutesUntilNextStart": null,
@@ -999,6 +1169,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -1006,6 +1182,7 @@
    "expect": {
     "activeKinds": [],
     "activeScheduleNames": [],
+    "activeSlots": [],
     "isContinuous": false,
     "minutesUntilNextStart": 1,
     "minutesUntilRelease": null,
@@ -1033,6 +1210,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -1043,6 +1226,9 @@
     ],
     "activeScheduleNames": [
      "Sunday wind-down"
+    ],
+    "activeSlots": [
+     0
     ],
     "isContinuous": false,
     "minutesUntilNextStart": null,
@@ -1071,6 +1257,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -1081,6 +1273,9 @@
     ],
     "activeScheduleNames": [
      "Sleep"
+    ],
+    "activeSlots": [
+     0
     ],
     "isContinuous": false,
     "minutesUntilNextStart": null,
@@ -1122,6 +1317,279 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true
+   }
+  },
+  {
+   "expect": {
+    "activeKinds": [
+     "office"
+    ],
+    "activeScheduleNames": [
+     "Office hours"
+    ],
+    "activeSlots": [
+     1
+    ],
+    "isContinuous": false,
+    "minutesUntilNextStart": null,
+    "minutesUntilRelease": 240,
+    "nextKind": null,
+    "nextScheduleName": null
+   },
+   "minuteOfWeek": 780,
+   "name": "a schedule on its own list",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "selectionSlot": 1,
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [
+     {
+      "counts": {
+       "applications": 2,
+       "categories": 0,
+       "webDomains": 0
+      },
+      "name": "Social",
+      "slot": 1
+     }
+    ],
+    "strictMode": true
+   }
+  },
+  {
+   "expect": {
+    "activeKinds": [
+     "office",
+     "study"
+    ],
+    "activeScheduleNames": [
+     "Office hours",
+     "Study"
+    ],
+    "activeSlots": [
+     0,
+     1
+    ],
+    "isContinuous": false,
+    "minutesUntilNextStart": null,
+    "minutesUntilRelease": 120,
+    "nextKind": null,
+    "nextScheduleName": null
+   },
+   "minuteOfWeek": 2430,
+   "name": "two lists shielded at once",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "selectionSlot": 1,
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "study",
+      "isEnabled": true,
+      "kind": "study",
+      "name": "Study",
+      "windows": [
+       {
+        "endMinute": 1110,
+        "startMinute": 960,
+        "weekdayMask": 10
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [
+     {
+      "counts": {
+       "applications": 2,
+       "categories": 0,
+       "webDomains": 0
+      },
+      "name": "Social",
+      "slot": 1
+     }
+    ],
+    "strictMode": true
+   }
+  },
+  {
+   "expect": {
+    "activeKinds": [
+     "office",
+     "study"
+    ],
+    "activeScheduleNames": [
+     "Office hours",
+     "Deep work"
+    ],
+    "activeSlots": [
+     1
+    ],
+    "isContinuous": false,
+    "minutesUntilNextStart": null,
+    "minutesUntilRelease": 360,
+    "nextKind": null,
+    "nextScheduleName": null
+   },
+   "minuteOfWeek": 3540,
+   "name": "two schedules sharing one custom list",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "selectionSlot": 1,
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "deep",
+      "isEnabled": true,
+      "kind": "study",
+      "name": "Deep work",
+      "selectionSlot": 1,
+      "windows": [
+       {
+        "endMinute": 720,
+        "startMinute": 600,
+        "weekdayMask": 31
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [
+     {
+      "counts": {
+       "applications": 2,
+       "categories": 0,
+       "webDomains": 0
+      },
+      "name": "Social",
+      "slot": 1
+     }
+    ],
+    "strictMode": true
+   }
+  },
+  {
+   "expect": {
+    "activeKinds": [
+     "office"
+    ],
+    "activeScheduleNames": [
+     "Office hours"
+    ],
+    "activeSlots": [
+     0
+    ],
+    "isContinuous": false,
+    "minutesUntilNextStart": null,
+    "minutesUntilRelease": 240,
+    "nextKind": null,
+    "nextScheduleName": null
+   },
+   "minuteOfWeek": 780,
+   "name": "slot zero written out is the main list",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "selectionSlot": 0,
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   }

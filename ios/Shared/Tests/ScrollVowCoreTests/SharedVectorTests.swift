@@ -41,6 +41,7 @@ final class SharedVectorTests: XCTestCase {
     private struct EvaluationCase: Decodable {
         struct Expectation: Decodable {
             var activeKinds: [ScheduleKind]
+            var activeSlots: [Int]
             var activeScheduleNames: [String]
             var minutesUntilRelease: Int?
             var isContinuous: Bool
@@ -68,9 +69,15 @@ final class SharedVectorTests: XCTestCase {
             XCTAssertEqual(result.minutesUntilNextStart, vector.expect.minutesUntilNextStart, vector.name)
             XCTAssertEqual(result.nextScheduleName, vector.expect.nextScheduleName, vector.name)
             XCTAssertEqual(result.nextKind, vector.expect.nextKind, vector.name)
+            let minute = WeekCoverage.normalize(vector.minuteOfWeek)
             XCTAssertEqual(
-                ScheduleEvaluator.activeKinds(policy, minuteOfWeek: WeekCoverage.normalize(vector.minuteOfWeek)),
+                ScheduleEvaluator.activeKinds(policy, minuteOfWeek: minute),
                 Set(vector.expect.activeKinds),
+                vector.name
+            )
+            XCTAssertEqual(
+                ScheduleEvaluator.activeSlots(policy, minuteOfWeek: minute).sorted(),
+                vector.expect.activeSlots,
                 vector.name
             )
         }
@@ -90,6 +97,7 @@ final class SharedVectorTests: XCTestCase {
         var policy: Vectors.PolicyFixture
         var operation: PolicyOperation
         var selectionReduces: Bool
+        var listSupersets: [[Int]]
         var expect: Expectation
     }
 
@@ -102,7 +110,8 @@ final class SharedVectorTests: XCTestCase {
                 let assessment = try StrictModeEngine.assess(
                     vector.operation,
                     in: policy,
-                    selectionReduces: vector.selectionReduces
+                    selectionReduces: vector.selectionReduces,
+                    relations: ListRelations(vector.listSupersets)
                 )
                 XCTAssertNil(vector.expect.error, "\(vector.name): expected error \(vector.expect.error ?? "")")
                 XCTAssertEqual(assessment.reasons, vector.expect.reasons, vector.name)
@@ -149,6 +158,53 @@ final class SharedVectorTests: XCTestCase {
         for vector in cases {
             let names = ActivityPlanner.plan(for: vector.policy.document).map(\.activityName)
             XCTAssertEqual(names, vector.activityNames, vector.name)
+        }
+    }
+
+    // MARK: Policy simulator
+
+    private struct SimulationCase: Decodable {
+        var name: String
+        var policy: Vectors.PolicyFixture
+        var days: [SimulationDay]
+        var changes: [SimulationChange]
+        var expect: Simulation
+    }
+
+    func testSimulationVectors() throws {
+        let cases = try Vectors.load("simulation_cases.json", as: SimulationCase.self)
+        XCTAssertFalse(cases.isEmpty)
+        for vector in cases {
+            let result = PolicySimulator.simulate(vector.policy.document, days: vector.days, changes: vector.changes)
+            // Compared piece by piece so that a failure says which part differs.
+            XCTAssertEqual(result.days, vector.expect.days, "\(vector.name): days")
+            XCTAssertEqual(result.totalProtectedMinutes, vector.expect.totalProtectedMinutes, vector.name)
+            XCTAssertEqual(result.totalMinutes, vector.expect.totalMinutes, vector.name)
+            XCTAssertEqual(result.changes, vector.expect.changes, "\(vector.name): changes")
+            XCTAssertEqual(result.notes, vector.expect.notes, "\(vector.name): notes")
+            XCTAssertEqual(result.activitiesRequired, vector.expect.activitiesRequired, vector.name)
+            XCTAssertEqual(result.activityLimit, vector.expect.activityLimit, vector.name)
+        }
+    }
+
+    // MARK: Protection integrity
+
+    private struct IntegrityCase: Decodable {
+        var name: String
+        var facts: IntegrityFacts
+        var expect: IntegrityReport
+    }
+
+    func testIntegrityVectors() throws {
+        let cases = try Vectors.load("integrity_cases.json", as: IntegrityCase.self)
+        XCTAssertFalse(cases.isEmpty)
+        for vector in cases {
+            let report = IntegrityMonitor.assess(vector.facts)
+            XCTAssertEqual(report.state, vector.expect.state, "\(vector.name): state")
+            XCTAssertEqual(report.intended, vector.expect.intended, "\(vector.name): intended")
+            XCTAssertEqual(report.observed, vector.expect.observed, "\(vector.name): observed")
+            XCTAssertEqual(report.evidence, vector.expect.evidence, "\(vector.name): evidence")
+            XCTAssertEqual(report.findings, vector.expect.findings, "\(vector.name): findings")
         }
     }
 }

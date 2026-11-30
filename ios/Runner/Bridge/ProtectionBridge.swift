@@ -49,12 +49,18 @@ final class ProtectionBridge: ProtectionHostApi {
 
     // MARK: Selection
 
-    func presentActivityPicker() async throws -> SelectionSummaryDto {
-        await engine.presentPicker().dto
+    func presentActivityPicker(slot: Int64) async throws -> SelectionSummaryDto {
+        await engine.presentPicker(slot: ProtectionBridge.listSlot(slot)).dto
     }
 
-    func getSelectionSummary() async throws -> SelectionSummaryDto {
-        engine.selectionSummary().dto
+    func getSelectionSummary(slot: Int64) async throws -> SelectionSummaryDto {
+        engine.selectionSummary(slot: ProtectionBridge.listSlot(slot)).dto
+    }
+
+    /// A slot number from the bridge, kept inside the range that exists.
+    private static func listSlot(_ raw: Int64?) -> Int {
+        guard let raw else { return SelectionList.mainSlot }
+        return min(max(Int(clamping: raw), SelectionList.mainSlot), PolicyLimits.maxCustomLists)
     }
 
     // MARK: Policy
@@ -68,7 +74,8 @@ final class ProtectionBridge: ProtectionHostApi {
             schedules: request.schedules.map(FocusSchedule.init(dto:)),
             strictMode: request.strictMode,
             cooldownMinutes: Int(clamping: request.cooldownMinutes),
-            denyAppRemoval: request.denyAppRemoval
+            denyAppRemoval: request.denyAppRemoval,
+            selectionLists: request.selectionLists?.map(SelectionList.init(dto:))
         ).dto
     }
 
@@ -94,7 +101,7 @@ final class ProtectionBridge: ProtectionHostApi {
         let operation: PolicyOperation
         var selectionReduces = false
         if request.kind == .commitSelectionDraft {
-            operation = .replaceSelection
+            operation = .selectionChange(slot: ProtectionBridge.listSlot(request.intValue))
             selectionReduces = true
         } else if let parsed = PolicyOperation(request: request) {
             operation = parsed
@@ -141,7 +148,10 @@ final class ProtectionBridge: ProtectionHostApi {
 
     func requestPolicyChange(request: PolicyChangeRequestDto) async throws -> PolicyChangeResultDto {
         if request.kind == .commitSelectionDraft {
-            return await engine.commitSelectionDraft(pin: request.accountabilityPin).dto
+            return await engine.commitSelectionDraft(
+                slot: ProtectionBridge.listSlot(request.intValue),
+                pin: request.accountabilityPin
+            ).dto
         }
         guard let operation = PolicyOperation(request: request) else {
             return ChangeResult(
@@ -159,6 +169,18 @@ final class ProtectionBridge: ProtectionHostApi {
 
     func cancelPendingChange(changeId: String) async throws -> PolicySnapshotDto {
         await engine.cancelPendingChange(id: changeId).dto
+    }
+
+    func simulatePolicy(request: SimulationRequestDto) async throws -> SimulationDto {
+        // A preview of what the rules say. It reads the policy and writes
+        // nothing.
+        let dayCount = Int(clamping: request.dayCount)
+        let result = engine.simulate(
+            draftSchedules: request.draftSchedules?.map(FocusSchedule.init(dto:)),
+            dayCount: dayCount
+        )
+        let days = PolicySimulator.days(startingAt: result.start, in: TimeZone.current, count: result.simulation.days.count)
+        return result.simulation.dto(start: result.start, days: days, summaries: result.summaries)
     }
 
     // MARK: Accountability
@@ -331,5 +353,9 @@ final class ProtectionBridge: ProtectionHostApi {
         engine.updateSettings { $0.reminderMinutes = clamped }
         await engine.notifications.rescheduleReminders(for: engine.policyView().policy, minutesBefore: clamped)
         return true
+    }
+
+    func openSystemSettings() async throws -> Bool {
+        await engine.openSystemSettings()
     }
 }

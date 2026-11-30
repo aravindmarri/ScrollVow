@@ -40,7 +40,13 @@ enum DiagnosticsExporter {
             lines.append("  schedules: \(policy.schedules.count) (\(policy.enabledSchedules.count) enabled, \(windowCount) windows)")
             lines.append("  monitored activities needed: \(ActivityPlanner.plan(for: policy).count)")
             lines.append("  pending changes: \(policy.pendingChanges.count)")
-            lines.append("  selection: \(policy.selectionCounts.applications) apps, \(policy.selectionCounts.categories) categories, \(policy.selectionCounts.webDomains) sites")
+            lines.append("  main list: \(policy.selectionCounts.applications) apps, \(policy.selectionCounts.categories) categories, \(policy.selectionCounts.webDomains) sites")
+            // Lists are reported by slot and size. Their names were typed by
+            // the user and do not belong in a file that may be shared.
+            for list in policy.selectionLists.sorted(by: { $0.slot < $1.slot }) {
+                let users = policy.schedules.filter { $0.listSlot == list.slot }.count
+                lines.append("  list \(list.slot): \(list.counts.total) items, used by \(users) schedules")
+            }
             lines.append("  recovered from backup: \(recovered)")
         case .missing:
             lines.append("  not configured")
@@ -54,7 +60,11 @@ enum DiagnosticsExporter {
             lines.append("  active sources: \(runtime.activeKinds.map(\.rawValue).joined(separator: ", "))")
             lines.append("  last trigger: \(runtime.lastTrigger ?? "none")")
             lines.append("  conservative hold: \(runtime.conservativeHold)")
-            lines.append("  selection voided: \(runtime.selectionVoided)")
+            lines.append("  shielded lists: \(runtime.activeSlots.map { String($0) }.joined(separator: ", "))")
+            lines.append("  lists to choose again: \(runtime.voidedSlots.map { String($0) }.joined(separator: ", "))")
+            lines.append("  boundaries missed in a row: \(runtime.missedBoundaries)")
+            lines.append("  monitor extension has run: \(runtime.lastExtensionReconcileAt != nil)")
+            lines.append("  monitor extension reported an error: \(runtime.lastExtensionErrorAt != nil)")
             lines.append("  issues: \(runtime.lastIssueCodes.joined(separator: ", "))")
             if let monitoring = runtime.monitoring {
                 lines.append("  monitoring: \(monitoring.registered)/\(monitoring.requested) registered")
@@ -67,6 +77,11 @@ enum DiagnosticsExporter {
         } else {
             lines.append("  no runtime state yet")
         }
+
+        let evidence = StateFiles.load(ShieldEvidence.self, from: context.directory.evidenceURL)
+        lines.append("")
+        lines.append("Evidence")
+        lines.append("  shields drawn by iOS (requests seen): \(evidence?.shownCount ?? 0)")
 
         if let ledger = StateFiles.load(TimeLedger.self, from: context.directory.ledgerURL) {
             lines.append("")
