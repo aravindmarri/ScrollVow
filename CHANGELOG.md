@@ -6,6 +6,35 @@ Entries say what changed in the code. Whether a change has been compiled, tested
 
 ## Unreleased
 
+### Phase 2: commitment platform
+
+#### Added
+
+- **Vows**, on a new Vows tab. A vow has a name, an optional private reason, a first day, a length (1, 7, 14, 30, 60 or 90 days, any length up to 365, or open-ended), a mode and a change delay of its own, and schedules that belong to it and shield only on its days. It is written as a draft, given schedules, and made after a confirmation that says what will wait. States: draft, starting later, in force, change waiting, ending early, completed, ended early.
+- **Modes.** Mindful makes no change wait and puts a reflection question on the shield. Focus may make weakening changes wait for a delay of 1 hour to 7 days, or not at all. Vow always makes them wait, whatever strict mode says.
+- **Focus now**: a session from the current minute for 25 minutes to 3 hours, on any blocked list, held to by default (ending early waits an hour).
+- **FutureMe**: up to three lines per vow, written by the user, chosen from their reason, or suggested on device and then approved, shown on the shield only while that vow is blocking. The shield also says which day of the vow it is, without the vow's name.
+- **Milestones** (days 1, 7, 14, 30, 60, 90, 180 and 365, as far as the vow goes) and a **private journal** on each vow's page.
+- **Change history**: the native engine records every request and what became of it (applied, waiting, cancelled, applied after the wait, dropped, activation), the latest 200, shown in Settings and, per vow, on its page. Read-only over the bridge.
+- Shared vectors for vows (20 cases) and vow cases in the strict-mode, validation, evaluation, planner and simulation vectors.
+- Device scenarios 29 to 35 in [docs/acceptance-tests.md](docs/acceptance-tests.md).
+
+#### Changed
+
+- Shields are evaluated on calendar days, so that a vow's schedules count only within its period. For schedules outside any vow every answer is the same as before.
+- A change that weakens protection waits for the longest delay among the owners it weakens: the policy's own rules for schedules outside any vow, each vow's own for that vow. Removing protection is judged per owner, so moving a schedule from a strict vow to a gentler one is not a way around the delay.
+- Restoring a configuration from the app's own copy brings its vows back as they were.
+- The policy file is at schema version 3 (vows); version 2 files are read unchanged. The Flutter database is at schema version 3 and upgrades in place.
+- Approved shield messages can belong to a vow; messages saved by earlier versions are read as messages for any time.
+- The Schedule tab names the vow a schedule belongs to, and opens a vow's schedules from the vow.
+- The diagnostics file gives the number of vows by state and the number of history entries, never names or reasons.
+
+#### Fixed
+
+- Whether a vow had finished would have been read from the device clock alone, so moving the date forward could have ended and deleted a vow at once. Vow decisions now use the earliest believable day (found by the automated security review of the first native commit, before anything shipped).
+- A vow far in the future could have made the engine and the monitor extension allocate without bound. Vows now start at most a year ahead and every calendar search is capped.
+- The schedule editor rebuilt a schedule without its vow, so saving a vow's schedule from the Schedule tab would have moved it out of the vow.
+
 ### Phase 1: reliability
 
 #### Added

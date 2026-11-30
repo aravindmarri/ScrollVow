@@ -214,7 +214,7 @@ Registration is idempotent. An activity whose schedule is already what the polic
 
 1. Before protection is activated, every change applies immediately.
 2. A change that keeps or increases protection always applies immediately.
-3. With strict mode on, a change that reduces protection becomes a pending change and applies no sooner than the configured delay (24 hours by default, one hour to seven days).
+3. A change that reduces protection becomes a pending change and applies no sooner than the longest delay among the owners it weakens: the policy's own (strict mode and its delay, 24 hours by default, one hour to seven days) for schedules outside any vow, and each vow's own for that vow. With no vows this is exactly "with strict mode on, wait for the delay".
 4. Forgotten-PIN recovery always waits at least 72 hours once protection is active, whether or not strict mode is on.
 5. At most one change waits per target (a schedule, strict mode, the delay, the removal guard, the selection of each list, the PIN). A newer request replaces the older one.
 6. Cancelling a pending change keeps protection, so it is always allowed.
@@ -239,6 +239,18 @@ stateDiagram-v2
 ```
 
 A pending change is due only when **both** the wall clock has reached its effective time **and** enough monotonic time has been credited to it. Only the app applies due changes; the monitor extension never edits the policy.
+
+### Vows
+
+A vow is part of the policy document (schema version 3): a name, a private reason, a first and last day as `LocalDay` numbers (days since 1 January 1970), a mode (Mindful, Focus or Vow) and a change delay. A schedule belongs to a vow through its `vowId`; the others follow the policy's own rules.
+
+- **When a vow's schedules count.** A window belongs to the day it starts. A vow's window is in force if the vow has been made, the day is within its period and before any early end. Evaluation therefore works on calendar days (`ScheduleEvaluator.activeSources(_:day:minuteOfDay:)`); for a schedule outside any vow the calendar answer is the weekly answer, and the shared vectors check that on every weekly case.
+- **What weakening a vow means.** Removal is compared on the calendar from today until a week after the last vow ends, as (minute, list) pairs, per owner. A pair an owner loses is still covered only by the same owner or one whose changes wait at least as long, so a schedule cannot be moved from a strict vow to a gentle one to dodge the wait. Shortening a vow, ending it early, a gentler mode and a shorter delay are reductions in their own right.
+- **States** are worked out, never stored: draft, scheduled, active, change pending, completed, recovery pending (an early end is waiting), interrupted (ended early). `VowEngine.state`.
+- **Settling.** Two days after a vow's last day nothing of it can still be running, so its schedules are filed away with it (`VowEngine.settling`), freeing their monitoring slots. The app does this when it reconciles.
+- **Which day it is.** Every vow decision uses `ConservativeClock.decisionDay`: the earliest day any believable reading gives (the device clock, the monotonic time while they disagree, the previous zone during the grace). A vow therefore never ends early because the date was moved; the remaining gap is that a moved clock is believed after a day, as for shields.
+- **Bounds.** A vow starts at most a year ahead and names at most 365 days, every day number lies between 1970 and 2243, and no calendar search looks further than the longest vow the operations can create, so a corrupt or hostile document cannot make the monitor extension allocate without bound.
+- **Focus sessions** are one-day Focus vows with one schedule from the current minute, made in three requests. **FutureMe** lines are approved shield messages with a `vowId`; the shield extension shows one only while that vow is shielding, with "Day N of your M-day vow" and never the vow's name. **The change history** is a bounded file (`history.json`) written by `AppEngine` after every request, cancellation, due change and activation, and read through `getChangeHistory`.
 
 ### Time
 

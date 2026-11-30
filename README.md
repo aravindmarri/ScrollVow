@@ -20,6 +20,7 @@ Everything stays on the device. There is no account, no server, no analytics, no
 3. At each boundary iOS wakes a small extension, which re-evaluates the whole policy and raises or lowers system shields (`ManagedSettings`). Each blocked list owns its own shield store, so one schedule ending cannot release what another still blocks.
 4. A shielded app shows ScrollVow's shield with one button: **Go Back**.
 5. With strict mode on, any change that would reduce protection — deleting a schedule, shortening a window, unblocking an app, turning strict mode off — waits for a delay (24 hours by default) before it takes effect. Changes that add protection apply immediately.
+6. A **vow** is a commitment for a number of days with schedules of its own. Its mode decides how weakening it is treated: Mindful applies changes at once, Focus can make them wait, Vow always does, for the vow's own delay, whether or not strict mode is on.
 
 ```mermaid
 flowchart LR
@@ -72,6 +73,9 @@ If you need a barrier you cannot remove yourself, have someone you trust set a S
 | Onboarding | Eight steps: welcome, privacy, Screen Time access, office hours, sleeping hours, what to block, strict mode, review and activate |
 | Schedules | Office, sleep, study, gym and custom schedules; several windows each; overnight windows; weekly timeline; overlap handling |
 | Blocked lists | The main list and up to eight named ones, so different hours can block different things. Only names and counts are kept outside Apple's picker |
+| Vows | Commitments of 1 to 365 days or open-ended, each with its own schedules, mode (Mindful, Focus or Vow) and change delay. Weakening a vow waits for its delay; strengthening applies at once. Milestones, a private journal, and lines to your future self (FutureMe) shown on the shield while that vow is blocking |
+| Focus now | A session from this minute for 25 minutes to 3 hours, held to by default |
+| Change history | A record on the phone of every change requested, what waited, what was cancelled and what applied |
 | Preview | The next seven days, hour by hour, with waiting changes, overlaps, short gaps and clock changes, worked out by the rules that enforce. Also for an edit that has not been saved yet |
 | Enforcement | A native shield store per blocked list, daily DeviceActivity wake-ups, whole-policy reconciliation, fail-closed when configuration is unreadable |
 | Protection health | One report that keeps apart what the plan intends, what the app's own settings read back, and whether iOS has been seen to draw a shield, with a remedy wherever the app can offer one |

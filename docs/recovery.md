@@ -117,6 +117,18 @@ The app's database holds history and a copy of the configuration. If the file is
 
 Schedule → **Preview the next 7 days** lists the coming days hour by hour, with the changes that are waiting drawn from the moment they may take effect. The schedule editor has the same preview for a change you have not saved yet. It is what the rules say will happen, not a report of what the iPhone is doing.
 
+### A vow I want to stop
+
+Open the vow and choose **End early**. In Vow mode, and in Focus mode with a delay, the request waits for the vow's delay; until then the vow stays exactly as it is and the request can be cancelled. When it applies, the vow's schedules stop from that day on. Your other schedules and vows are not affected.
+
+### A vow cannot be deleted
+
+Only drafts and finished vows can be deleted. A vow that is in force is ended early first. A finished vow keeps its schedules for two days after its last day (a window that started on that day may still be running), then files them away.
+
+### A vow ended or started on an unexpected day
+
+Vow days are read cautiously. After the device clock or the time zone changes, a vow is treated as having more days left, not fewer, for up to a day. Check the date and time in the Settings app; the vow's page shows which day of the vow ScrollVow is counting.
+
 ### A list I want to delete cannot be deleted
 
 A blocked list cannot be deleted while any schedule uses it, including a paused one. Move those schedules to another list first. Moving a schedule to a different list counts as removing protection unless the new list contains everything the old one does, so it follows the change delay.

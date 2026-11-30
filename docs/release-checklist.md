@@ -20,7 +20,7 @@ Publishing — pushing a tag, uploading to TestFlight, submitting to the App Sto
 ## 2. It blocks
 
 - [ ] A signed build carries the Family Controls entitlement on all five bundles and the App Group on four (the signing workflow checks this; so does `codesign -d --entitlements`).
-- [ ] All twenty-eight scenarios in [acceptance-tests.md](acceptance-tests.md) have been run on a physical iPhone with this build, and the run record is filled in.
+- [ ] All thirty-five scenarios in [acceptance-tests.md](acceptance-tests.md) have been run on a physical iPhone with this build, and the run record is filled in.
 - [ ] Scenarios 1, 2, 3 and 5 — shields appear, and persist with the app closed and across a restart — pass without qualification. If any of them does not, there is no release.
 - [ ] Every other scenario either passes or its actual behaviour is written into [known-limitations.md](known-limitations.md) and, where users are affected, into the in-app "What ScrollVow cannot do" screen.
 - [ ] Tested on the oldest supported iOS (17) and the newest, and on at least one device without Apple Intelligence.

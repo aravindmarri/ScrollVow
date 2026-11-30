@@ -105,6 +105,19 @@ Removing any token from a list that a schedule uses counts as a reduction, even 
 - A list cannot be deleted while any schedule uses it, including a paused one.
 - ScrollVow knows a list by its name and by how many items it has. It cannot show what is on it; only Apple's picker can.
 
+### Vows
+
+- **A vow's days follow the calendar, read cautiously.** Whether a vow has started, has finished or may be deleted is decided on the earliest day any believable reading gives: the device clock, the time implied by the monotonic clock while the two disagree, and the previous time zone for a day after a zone change. Moving the date forward therefore does not end a vow at once.
+- **Known gap: a clock moved forward is believed after a day.** After 24 hours of monotonic time the device clock is accepted, for vows as for shields. A vow whose last day then appears to have passed counts as finished, its schedules stop, and it can be deleted. Across a restart a clock moved forward cannot be told apart from the phone having been off, the same gap as for schedules. Turning off Screen Time access in Settings remains the quicker way round any vow, and nothing can prevent that.
+- **Ending a vow early waits for the vow's delay, and then takes effect from that day.** Windows that started earlier on that day, or the evening before, run to their end.
+- **A vow starts at most a year ahead and names at most 365 days**, or is open-ended. There can be twelve vows, drafts and finished ones included; finished focus sessions are cleared when a new session starts.
+- **A vow's schedules use iOS's monitoring slots** from the moment the vow is made until two days after it ends, when they are filed away with the vow. They count towards the limit of 20 distinct start and end times even before the vow's first day.
+- **A vow in Vow mode keeps its delay when strict mode is off.** The policy's own schedules follow strict mode as before. A schedule cannot be moved from a stricter vow into a gentler one, or out of a vow into the policy's own rules while strict mode is off, without the stricter delay.
+- **Focus sessions start at the current minute** and end at their scheduled time. A session is a one-day Focus vow. With "Hold me to it", ending it early waits an hour, so a shorter session runs to its end.
+- **Mindful mode is deliberately small in this version.** It makes no change wait, and its shield adds a reflection question. It cannot let an app open after a pause, and there are no usage budgets yet: both need shield-action and DeviceActivity work planned for Phase 3.
+- **The shield never shows a vow's name or reason.** It says "Day 12 of your 30-day vow." Lines written for a vow (FutureMe) are shown only while that vow's schedules are blocking, and only lines the user added are ever shown.
+- **The change history is a record, not a safeguard.** It keeps the latest 200 entries on the phone. It cannot record Screen Time access being turned off in Settings or the app being deleted, and deleting the app deletes it.
+
 ### The preview is the plan, not a report
 
 Schedule → Preview the next 7 days is worked out from the rules, by the code that enforces them. It says what should happen. It cannot say what the iPhone did or will do, and a waiting change is drawn from the earliest moment it *may* apply: it is applied when ScrollVow is next opened after that.

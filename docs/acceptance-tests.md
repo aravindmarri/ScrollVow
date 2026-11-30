@@ -1,10 +1,10 @@
 # Physical-device acceptance tests
 
-These twenty-eight scenarios decide whether ScrollVow does what it says. They can only be run on a real iPhone with a signed build that carries the Family Controls entitlement; the iOS Simulator cannot enforce shields.
+These thirty-five scenarios decide whether ScrollVow does what it says. They can only be run on a real iPhone with a signed build that carries the Family Controls entitlement; the iOS Simulator cannot enforce shields.
 
 ## Status
 
-**Not executed. None of the twenty-eight scenarios has been run.** No signed build and no iPhone were available to the project. Every "Result" below reads *Not executed* until someone runs it and records what they saw.
+**Not executed. None of the thirty-five scenarios has been run.** No signed build and no iPhone were available to the project. Every "Result" below reads *Not executed* until someone runs it and records what they saw.
 
 Rules for filling this in:
 
@@ -56,8 +56,15 @@ Rules for filling this in:
 | 26 | The seven-day preview against what happens | Not executed |
 | 27 | Boundaries the background check missed | Not executed |
 | 28 | Lost state does not lift a shield | Not executed |
+| 29 | A vow shields only on its days | Not executed |
+| 30 | Ending a vow early waits, then stops it | Not executed |
+| 31 | Moving the date forward does not end a vow | Not executed |
+| 32 | A focus session starts at once and ends on time | Not executed |
+| 33 | FutureMe and the vow's day on the shield | Not executed |
+| 34 | A restore brings a vow back as it was | Not executed |
+| 35 | The change history records what happened | Not executed |
 
-Scenarios 21 to 28 were added with the reliability work (blocked lists, protection health, the preview). They are the only way to check the parts of it that automated tests cannot reach.
+Scenarios 21 to 28 were added with the reliability work (blocked lists, protection health, the preview), and 29 to 35 with the commitment platform (vows, focus sessions, FutureMe, the change history). They are the only way to check the parts of it that automated tests cannot reach.
 
 ## Common setup
 
@@ -404,6 +411,125 @@ For a development build, with access to the app's App Group container.
 - Step 1: the app is still shielded. ScrollVow shows the active state; nothing was cleared.
 - Step 2: the app is **still shielded**. ScrollVow does not take the missing files for a fresh install, because a shield store is set. It shows "Configuration problem", Protection health shows "Recovery required", and both offer to restore.
 - Step 3: the schedules and blocked lists come back as last saved, with the lists' names. Changes that were waiting are not restored.
+
+**Result.** Not executed.
+
+---
+
+## 29. A vow shields only on its days
+
+**Setup.** Office hours on the main list. A list "Evenings" holding Instagram, with nothing else using it.
+
+**Steps.**
+1. On the Vows tab, write a vow "Evenings" starting **tomorrow** for 7 days, Vow mode, delay 1 hour. Add a schedule 19:00 to 22:00 every day on the "Evenings" list. Make the vow.
+2. This evening at 20:00, open Instagram.
+3. Tomorrow at 20:00, open Instagram.
+4. On the vow's eighth day after its last day (day 9 from now) at 20:00, open Instagram. Then, two days after its last day, open the vow.
+
+**Expected.**
+- Step 2: Instagram opens. The vow is "Starts tomorrow"; its schedule blocks nothing before its first day.
+- Step 3: Instagram is shielded. The shield names the schedule and says "Day 1 of your 7-day vow."; it does not show the vow's name.
+- Step 4: Instagram opens; the vow is "Completed all 7 days". Two days after its last day its schedule appears under the vow as filed away, and the Schedule tab no longer lists it.
+
+**Result.** Not executed.
+
+---
+
+## 30. Ending a vow early waits, then stops it
+
+**Setup.** The vow from scenario 29, in force, with Instagram shielded at 20:00.
+
+**Steps.**
+1. At 19:30, open the vow, choose **End early** and confirm, then **Schedule the change**.
+2. At 20:00, open Instagram.
+3. After 20:30, open ScrollVow, then at 21:00 open Instagram. The next day at 20:00, open Instagram.
+
+**Expected.**
+- Step 1: the vow shows "Ending early" and a waiting change of 1 hour; nothing else changes. The change history lists it as "Requested, waiting".
+- Step 2: Instagram is still shielded: the vow is still in force while the request waits.
+- Step 3: after ScrollVow is opened past the wait, the vow is "Ended early". The window that started today keeps shielding until 22:00; the next day Instagram opens. Office hours and other vows are unaffected.
+
+**Result.** Not executed.
+
+---
+
+## 31. Moving the date forward does not end a vow
+
+**Setup.** A vow in force whose last day is tomorrow, with an evening schedule.
+
+**Steps.**
+1. In the Settings app, turn off automatic date and time and move the date forward three days. Open ScrollVow and try to delete the vow.
+2. Open a blocked app during the vow's evening hours by the real time.
+3. Put the date back and turn automatic time on again.
+
+**Expected.**
+- Step 1: the vow is still in force (not "Completed") and deleting it is refused. Protection health may report a suspicious clock.
+- Step 2: the app is shielded (the schedule is evaluated at the trusted time as well).
+- Step 3: nothing has changed about the vow.
+- Record what happens if the moved clock is left in place for more than a day: the documented gap is that it is then believed (see [known-limitations.md](known-limitations.md#vows)).
+
+**Result.** Not executed.
+
+---
+
+## 32. A focus session starts at once and ends on time
+
+**Steps.**
+1. Outside every schedule, open Vows → **Focus now**, choose 25 minutes, keep "Hold me to it" on, and start.
+2. Immediately open a blocked app.
+3. Open the session's vow and try **End early**.
+4. After the session's end time, open the blocked app without opening ScrollVow first.
+
+**Expected.**
+- Step 2: the app is shielded within a few seconds of starting.
+- Step 3: the request waits an hour, longer than the session.
+- Step 4: the app opens: the monitor extension lifted the shield at the scheduled end.
+- Starting another session the next day clears the finished one from the Vows list.
+
+**Result.** Not executed.
+
+---
+
+## 33. FutureMe and the vow's day on the shield
+
+**Setup.** A vow in force with an evening schedule, and one message for any time in Settings.
+
+**Steps.**
+1. On the vow's page, under **Messages from you**, add "Tonight is for the people you love."
+2. During the vow's hours, open a blocked app. Outside them, during office hours, open a blocked app.
+
+**Expected.**
+- During the vow: the shield shows "Day N of your M-day vow." and the vow's line. The vow's name and its reason are not shown.
+- During office hours: the shield shows the message for any time, and nothing about the vow.
+
+**Result.** Not executed.
+
+---
+
+## 34. A restore brings a vow back as it was
+
+For a development build, with access to the app's App Group container.
+
+**Steps.**
+1. With a vow in force, delete `policy.json`, `policy.backup.json` and `runtime.json` from the container. Open ScrollVow and tap **Restore configuration**.
+
+**Expected.**
+- The vow comes back in force, with its days, mode, delay and schedules, and its state is what it was. Ending it early still waits for its delay.
+
+**Result.** Not executed.
+
+---
+
+## 35. The change history records what happened
+
+**Steps.**
+1. Make a vow, add an hour to a schedule, request a reduction that waits, cancel it, and request another that waits until it applies.
+2. Open Settings → **Change history**, then the vow's page.
+3. Share diagnostics and read the file.
+
+**Expected.**
+- Each request appears once, with what became of it: applied, requested and waiting (with the reason and the delay), cancelled, applied after the wait. The vow's page shows the entries for the vow and its schedules.
+- The diagnostics file gives only the number of history entries and the vows' states, never names or reasons.
 
 **Result.** Not executed.
 

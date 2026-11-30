@@ -50,6 +50,19 @@ It does **not** promise that blocking cannot be bypassed. On a personal iPhone, 
 | Change the time zone | For 24 hours after a zone change, windows are honoured in both the old and the new zone | Real travellers get up to a day of protection at both sets of hours. That is the intended trade |
 | Restart the phone to reset the monotonic clock | After a restart only time since boot is credited to pending changes, so a restart lengthens a delay | **A clock moved forward across a restart cannot be told apart from the phone having been switched off for that long.** The wall-clock half of the due check can be satisfied this way; the monotonic half still has to be earned with real uptime |
 | Switch the phone off to wait out a delay | Powered-off time is not credited | The delay counts time the phone is on. A phone that is mostly off waits longer than the nominal delay |
+| Move the date forward so a vow looks finished, then delete it | Vow decisions are made on the earliest believable day: the trusted time while the device clock disagrees with the monotonic clock, and the earlier of two time zones during the grace after a change. Until then the vow is still in force, its schedules still shield (evaluated at both times), and deleting it is refused | **After 24 hours of monotonic time the forward clock is believed.** The vow then counts as finished and can be deleted or filed away, so the trick costs a day rather than the vow's delay. Across a restart it cannot be told apart from the phone having been off |
+| Commit a vow far in the future to overload the engine | A vow can start at most a year ahead, every day number must lie between 1970 and 2243, and no calendar search looks further than the longest vow the operations can create | — |
+
+### Vows
+
+| Attempt | What happens | Residual risk |
+| --- | --- | --- |
+| Shorten a vow, end it early, choose a gentler mode or a shorter delay | Each counts as weakening the vow and waits for the vow's own delay | — |
+| Turn off strict mode to loosen a vow | A vow in Vow mode keeps its own delay regardless of strict mode | A Mindful vow, or a Focus vow without a delay, was never strict |
+| Move a schedule from a strict vow into a gentle one, or out of a vow | Removal is judged per owner: the minutes the strict vow loses count as removed unless the new owner's changes wait at least as long | — |
+| Edit a vow's schedule from the Schedule tab to drop its vow | The editor keeps a schedule's vow; moving it out is a change like any other and is judged as above | — |
+| Delete a vow that is in force | Refused. Only drafts and finished vows can be deleted; a vow is ended early first, which waits | — |
+| Let the configuration be restored without a vow | Restoring from the app's own copy brings vows back as they were. Activation, the only call that takes them, is accepted only while nothing is enforced | The copy is in the app's own database; someone who can edit that file can edit anything |
 
 ### Around the app
 
