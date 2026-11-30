@@ -107,9 +107,8 @@ class _VowsBody extends ConsumerWidget {
           Text(
             '“In force” means the vow’s rules apply. Whether iOS is blocking something right '
             'now is shown on Home.',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
         ],
       ),

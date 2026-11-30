@@ -170,7 +170,10 @@ void main() {
 
     expect(find.text('Part of the vow “Reclaim my evenings”'), findsOneWidget);
     await _tap(tester, find.text('Quiet evening'));
-    expect(find.textContaining('Part of the vow “Reclaim my evenings”, on its days only'), findsOneWidget);
+    expect(
+      find.textContaining('Part of the vow “Reclaim my evenings”, on its days only'),
+      findsOneWidget,
+    );
     await _tap(tester, find.text('Save'));
 
     // Saved unchanged, back on the vow.

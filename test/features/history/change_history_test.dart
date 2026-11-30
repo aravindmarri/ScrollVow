@@ -23,7 +23,9 @@ void main() {
     });
 
     test('a change that applies at once', () async {
-      await gateway.requestPolicyChange(const PolicyChangeRequest.upsertSchedule(Fixtures.longerOffice));
+      await gateway.requestPolicyChange(
+        const PolicyChangeRequest.upsertSchedule(Fixtures.longerOffice),
+      );
 
       final history = await gateway.getChangeHistory();
       expect(history.single.event, ChangeEvent.applied);
@@ -41,10 +43,10 @@ void main() {
       await gateway.cancelPendingChange(result.policy.pendingChanges.single.id);
 
       final history = await gateway.getChangeHistory();
-      expect([for (final record in history) record.event], [
-        ChangeEvent.cancelled,
-        ChangeEvent.scheduled,
-      ]);
+      expect(
+        [for (final record in history) record.event],
+        [ChangeEvent.cancelled, ChangeEvent.scheduled],
+      );
       final scheduled = history.last;
       expect(scheduled.reasons, [ReductionReason.strictModeDisabled]);
       expect(scheduled.delaySeconds, 24 * 3600);

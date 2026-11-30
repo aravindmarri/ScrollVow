@@ -193,26 +193,19 @@ abstract final class VowActions {
           onPressed: () => Navigator.of(dialogContext).pop(false),
           child: const Text('Not now'),
         ),
-        FilledButton(
-          onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: Text(action),
-        ),
+        FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: Text(action)),
       ],
     ),
   );
 
-  static Future<void> _tell(BuildContext context, String title, String message) =>
-      showDialog<void>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text(title),
-          content: Text(message),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('OK'),
-            ),
-          ],
-        ),
-      );
+  static Future<void> _tell(BuildContext context, String title, String message) => showDialog<void>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(title),
+      content: Text(message),
+      actions: [
+        FilledButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('OK')),
+      ],
+    ),
+  );
 }

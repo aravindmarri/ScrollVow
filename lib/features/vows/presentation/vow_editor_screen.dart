@@ -222,10 +222,7 @@ class _VowEditorScreenState extends ConsumerState<VowEditorScreen> {
             controller: _name,
             maxLength: PolicyLimits.maxNameLength,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-              labelText: 'Name',
-              hintText: 'Reclaim my evenings',
-            ),
+            decoration: const InputDecoration(labelText: 'Name', hintText: 'Reclaim my evenings'),
             onChanged: (_) => setState(() {}),
           ),
           TextField(
@@ -388,9 +385,7 @@ class _VowEditorScreenState extends ConsumerState<VowEditorScreen> {
             Text(
               'A draft protects nothing yet. Add its schedules, then make the vow.',
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
           ],
         ],
@@ -425,7 +420,9 @@ class _ModeOption extends StatelessWidget {
                 ExcludeSemantics(
                   child: Icon(
                     selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-                    color: selected ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant,
+                    color: selected
+                        ? theme.colorScheme.primary
+                        : theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(width: SvSpacing.md),

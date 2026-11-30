@@ -134,9 +134,7 @@ class _ScheduleBody extends ConsumerWidget {
                   listName: schedule.listSlot == SelectionList.mainSlot
                       ? null
                       : policy.listName(schedule.listSlot),
-                  vowName: schedule.vowId == null
-                      ? null
-                      : policy.vowWithId(schedule.vowId!)?.name,
+                  vowName: schedule.vowId == null ? null : policy.vowWithId(schedule.vowId!)?.name,
                 ),
               ),
           if (activities > PolicyLimits.maxMonitoredActivities - 4)

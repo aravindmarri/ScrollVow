@@ -38,7 +38,12 @@ class ChangeHistoryScreen extends ConsumerWidget {
       ),
       body: switch (history) {
         AsyncData(:final value) => ListView(
-          padding: const EdgeInsets.fromLTRB(SvSpacing.md, SvSpacing.sm, SvSpacing.md, SvSpacing.xl),
+          padding: const EdgeInsets.fromLTRB(
+            SvSpacing.md,
+            SvSpacing.sm,
+            SvSpacing.md,
+            SvSpacing.xl,
+          ),
           children: [
             const SvNotice(
               message:
@@ -87,11 +92,13 @@ abstract final class ChangeHistoryList {
   }
 
   static String _dayLabel(DateTime at, DateTime now) {
-    final days = DateTime(
-      now.year,
-      now.month,
-      now.day,
-    ).difference(DateTime(at.year, at.month, at.day)).inHours ~/ 24;
+    final days =
+        DateTime(
+          now.year,
+          now.month,
+          now.day,
+        ).difference(DateTime(at.year, at.month, at.day)).inHours ~/
+        24;
     if (days == 0) return 'Today';
     if (days == 1) return 'Yesterday';
     return TimeFormat.shortDate(at);
@@ -115,7 +122,8 @@ class ChangeRecordTile extends StatelessWidget {
       ChangeEvent.scheduled => (SvIcons.pending, status.attention),
       ChangeEvent.cancelled || ChangeEvent.dropped => (SvIcons.close, status.neutral),
       ChangeEvent.activated => (SvIcons.shield, theme.colorScheme.primary),
-      ChangeEvent.applied || ChangeEvent.appliedAfterWait => (SvIcons.check, theme.colorScheme.primary),
+      ChangeEvent.applied ||
+      ChangeEvent.appliedAfterWait => (SvIcons.check, theme.colorScheme.primary),
     };
     final details = [
       '${record.event.label} · $time',
