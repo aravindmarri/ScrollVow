@@ -27,6 +27,25 @@ enum PolicyValidationError: Error, Equatable, Sendable {
     case duplicateListName
     case unknownSelectionList
     case listInUse
+    case tooManyVows(limit: Int)
+    case invalidVowIdentifier
+    case emptyVowName
+    case vowNameTooLong(limit: Int)
+    case motivationTooLong(limit: Int)
+    case invalidVowMode
+    case invalidVowCooldown
+    case invalidVowPeriod
+    case vowTooLong(limit: Int)
+    case duplicateVowId
+    case unknownVow
+    case vowNotFound
+    case vowNotDraft
+    case vowNotCommitted
+    case vowHasNoSchedules
+    case vowStartInPast
+    case vowEndInPast
+    case vowFinished
+    case vowInForce
 
     var code: String {
         switch self {
@@ -54,6 +73,25 @@ enum PolicyValidationError: Error, Equatable, Sendable {
         case .duplicateListName: return "duplicate_list_name"
         case .unknownSelectionList: return "unknown_selection_list"
         case .listInUse: return "list_in_use"
+        case .tooManyVows: return "too_many_vows"
+        case .invalidVowIdentifier: return "invalid_vow_identifier"
+        case .emptyVowName: return "empty_vow_name"
+        case .vowNameTooLong: return "vow_name_too_long"
+        case .motivationTooLong: return "motivation_too_long"
+        case .invalidVowMode: return "invalid_vow_mode"
+        case .invalidVowCooldown: return "invalid_vow_cooldown"
+        case .invalidVowPeriod: return "invalid_vow_period"
+        case .vowTooLong: return "vow_too_long"
+        case .duplicateVowId: return "duplicate_vow_id"
+        case .unknownVow: return "unknown_vow"
+        case .vowNotFound: return "vow_not_found"
+        case .vowNotDraft: return "vow_not_draft"
+        case .vowNotCommitted: return "vow_not_committed"
+        case .vowHasNoSchedules: return "vow_has_no_schedules"
+        case .vowStartInPast: return "vow_start_in_past"
+        case .vowEndInPast: return "vow_end_in_past"
+        case .vowFinished: return "vow_finished"
+        case .vowInForce: return "vow_in_force"
         }
     }
 
@@ -107,6 +145,44 @@ enum PolicyValidationError: Error, Equatable, Sendable {
             return "That blocked list no longer exists."
         case .listInUse:
             return "A schedule still uses this list. Move the schedule to another list first."
+        case .tooManyVows(let limit):
+            return "You can have at most \(limit) vows. Delete a finished one first."
+        case .invalidVowIdentifier:
+            return "The vow has no valid identifier."
+        case .emptyVowName:
+            return "Give the vow a name."
+        case .vowNameTooLong(let limit):
+            return "Vow names can be at most \(limit) characters."
+        case .motivationTooLong(let limit):
+            return "Keep your reason to \(limit) characters."
+        case .invalidVowMode:
+            return "That is not a mode ScrollVow knows."
+        case .invalidVowCooldown:
+            return "Mindful vows have no delay, Focus vows may have one of 1 hour to 7 days, and Vow mode needs one of 1 hour to 7 days."
+        case .invalidVowPeriod:
+            return "A vow cannot end before it starts."
+        case .vowTooLong(let limit):
+            return "A vow can last at most \(limit) days. For longer, make it open-ended."
+        case .duplicateVowId:
+            return "Two vows share the same identifier."
+        case .unknownVow:
+            return "A schedule belongs to a vow that does not exist."
+        case .vowNotFound:
+            return "That vow no longer exists."
+        case .vowNotDraft:
+            return "This vow has already been made."
+        case .vowNotCommitted:
+            return "This vow is still a draft. Delete it instead."
+        case .vowHasNoSchedules:
+            return "Add at least one schedule that is switched on before making the vow."
+        case .vowStartInPast:
+            return "A vow cannot start on a day that has already begun. Choose today or a later day."
+        case .vowEndInPast:
+            return "A vow cannot end on a day that has passed. To stop it now, end it early."
+        case .vowFinished:
+            return "This vow has finished and can no longer be changed."
+        case .vowInForce:
+            return "This vow is still in force. End it early first; it is deleted once it has finished."
         }
     }
 }
@@ -152,10 +228,14 @@ enum PolicyValidator {
             throw PolicyValidationError.duplicateScheduleId
         }
         try validate(policy.selectionLists)
+        try validate(policy.vows)
         for schedule in policy.schedules {
             try validate(schedule)
             guard policy.hasList(inSlot: schedule.listSlot) else {
                 throw PolicyValidationError.unknownSelectionList
+            }
+            if let vowId = schedule.vowId, policy.vow(withId: vowId) == nil {
+                throw PolicyValidationError.unknownVow
             }
         }
         try validateCooldown(policy.cooldownMinutes)
@@ -185,6 +265,44 @@ enum PolicyValidator {
         }
         guard Set(lists.map { normalizedListName($0.name) }).count == lists.count else {
             throw PolicyValidationError.duplicateListName
+        }
+    }
+
+    /// The rules for the vows as a whole. Dates relative to today are checked
+    /// by the operations that need them, which know what today is.
+    static func validate(_ vows: [Vow]) throws {
+        guard vows.count <= PolicyLimits.maxVows else {
+            throw PolicyValidationError.tooManyVows(limit: PolicyLimits.maxVows)
+        }
+        for vow in vows {
+            guard !vow.id.isEmpty, vow.id.count <= 64 else {
+                throw PolicyValidationError.invalidVowIdentifier
+            }
+            let name = vow.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !name.isEmpty else { throw PolicyValidationError.emptyVowName }
+            guard name.count <= PolicyLimits.maxNameLength else {
+                throw PolicyValidationError.vowNameTooLong(limit: PolicyLimits.maxNameLength)
+            }
+            guard vow.motivation.trimmingCharacters(in: .whitespacesAndNewlines).count <= PolicyLimits.maxMotivationLength else {
+                throw PolicyValidationError.motivationTooLong(limit: PolicyLimits.maxMotivationLength)
+            }
+            let inRange = (PolicyLimits.minCooldownMinutes...PolicyLimits.maxCooldownMinutes).contains(vow.cooldownMinutes)
+            let allowed: Bool
+            switch vow.mode {
+            case .mindful: allowed = vow.cooldownMinutes == 0
+            case .focus: allowed = vow.cooldownMinutes == 0 || inRange
+            case .vow: allowed = inRange
+            }
+            guard allowed else { throw PolicyValidationError.invalidVowCooldown }
+            if let lastDay = vow.lastDay {
+                guard lastDay >= vow.startDay else { throw PolicyValidationError.invalidVowPeriod }
+                guard lastDay - vow.startDay + 1 <= PolicyLimits.maxVowDays else {
+                    throw PolicyValidationError.vowTooLong(limit: PolicyLimits.maxVowDays)
+                }
+            }
+        }
+        guard Set(vows.map(\.id)).count == vows.count else {
+            throw PolicyValidationError.duplicateVowId
         }
     }
 

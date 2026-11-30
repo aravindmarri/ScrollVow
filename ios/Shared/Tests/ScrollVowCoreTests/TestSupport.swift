@@ -15,6 +15,7 @@ enum Vectors {
         var schedules: [FocusSchedule]
         var selectionLists: [SelectionList]
         var selectionCounts: SelectionCounts
+        var vows: [Vow]?
 
         var document: PolicyDocument {
             var policy = PolicyDocument.initial(now: Fixtures.referenceDate)
@@ -25,6 +26,7 @@ enum Vectors {
             policy.schedules = schedules
             policy.selectionLists = selectionLists
             policy.selectionCounts = selectionCounts
+            policy.vows = vows ?? []
             return policy
         }
     }
@@ -53,6 +55,8 @@ enum Vectors {
 enum Fixtures {
     /// Monday 2 March 2026, 12:00:00 UTC.
     static let referenceDate = Date(timeIntervalSince1970: 1_772_452_800)
+    /// The same Monday as a calendar day number: "today" in the vectors.
+    static let today = 20_514
 
     static let utc = TimeZone(identifier: "UTC")!
     static let newYork = TimeZone(identifier: "America/New_York")!
@@ -221,5 +225,48 @@ final class FakeShields: ShieldApplying {
     func resetCallLog() {
         applyCalls = []
         clearCalls = []
+    }
+}
+
+// MARK: - Strict mode without a date
+
+/// The strict-mode engine needs the calendar day only for vows. Tests that
+/// have no vows call it as they always did, on the vectors' Monday. Code
+/// outside the tests has to say which day it is.
+extension StrictModeEngine {
+    static func applying(_ operation: PolicyOperation, to policy: PolicyDocument) throws -> PolicyDocument {
+        try applying(operation, to: policy, today: Fixtures.today)
+    }
+
+    static func assess(
+        _ operation: PolicyOperation,
+        in policy: PolicyDocument,
+        selectionReduces: Bool = false,
+        relations: ListRelations = .none
+    ) throws -> ChangeAssessment {
+        try assess(operation, in: policy, today: Fixtures.today, selectionReduces: selectionReduces, relations: relations)
+    }
+
+    static func submit(
+        _ operation: PolicyOperation,
+        to policy: PolicyDocument,
+        now: Date,
+        selectionReduces: Bool = false,
+        relations: ListRelations = .none,
+        makeIdentifier: () -> String = { UUID().uuidString }
+    ) throws -> SubmissionResult {
+        try submit(
+            operation,
+            to: policy,
+            now: now,
+            today: Fixtures.today,
+            selectionReduces: selectionReduces,
+            relations: relations,
+            makeIdentifier: makeIdentifier
+        )
+    }
+
+    static func applyDueChanges(in policy: PolicyDocument, now: Date, credits: [String: Double]) -> DueChangeResult {
+        applyDueChanges(in: policy, now: now, today: Fixtures.today, credits: credits)
     }
 }

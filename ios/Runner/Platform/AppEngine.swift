@@ -53,6 +53,8 @@ struct PolicyView {
     /// Monotonic seconds credited to each pending change.
     var credits: [String: Double]
     var now: Date
+    /// The calendar day `now` falls on, in the device's time zone.
+    var today: Int
 }
 
 enum ChangeOutcome {
@@ -163,15 +165,23 @@ final class AppEngine {
 
     // MARK: Policy access
 
+    /// The calendar day an instant falls on, in the device's time zone. Every
+    /// judgement about a vow is made against this.
+    static func day(of date: Date) -> Int {
+        LocalDay.of(EvaluationInstant(date: date, timeZone: TimeZone.current))
+    }
+
     func policyView() -> PolicyView {
         let now = Date()
+        let today = AppEngine.day(of: now)
         guard let context else {
             return PolicyView(
                 policy: .initial(now: now),
                 isReadable: false,
                 loadIssue: "app_group_unavailable",
                 credits: [:],
-                now: now
+                now: now,
+                today: today
             )
         }
         let credits = StateFiles.load(TimeLedger.self, from: context.directory.ledgerURL)?.pendingCredits ?? [:]
@@ -183,7 +193,8 @@ final class AppEngine {
                 isReadable: true,
                 loadIssue: recoveredFromBackup ? ProtectionIssue.policyRecoveredFromBackup.rawValue : nil,
                 credits: credits,
-                now: now
+                now: now,
+                today: today
             )
         case .missing:
             // A missing file is normal on a fresh install, but not while
@@ -194,10 +205,18 @@ final class AppEngine {
                 isReadable: !unexpected,
                 loadIssue: unexpected ? ProtectionIssue.policyMissing.rawValue : nil,
                 credits: credits,
-                now: now
+                now: now,
+                today: today
             )
         case .corrupt(let reason):
-            return PolicyView(policy: .initial(now: now), isReadable: false, loadIssue: reason, credits: credits, now: now)
+            return PolicyView(
+                policy: .initial(now: now),
+                isReadable: false,
+                loadIssue: reason,
+                credits: credits,
+                now: now,
+                today: today
+            )
         }
     }
 
@@ -281,8 +300,15 @@ final class AppEngine {
 
         // Nothing is awaited from here until the due changes are saved.
         var outcome = context.reconciler.reconcile(trigger: trigger, enforcementAvailable: status.isApproved)
-        if let policy = outcome.policy, !policy.pendingChanges.isEmpty {
-            if applyDueChanges(in: policy, now: outcome.evaluatedAt) {
+        if let policy = outcome.policy {
+            var changed = false
+            if !policy.pendingChanges.isEmpty {
+                changed = applyDueChanges(in: policy, now: outcome.evaluatedAt)
+            }
+            if settleFinishedVows() {
+                changed = true
+            }
+            if changed {
                 outcome = context.reconciler.reconcile(trigger: .policyChanged, enforcementAvailable: status.isApproved)
             }
         }
@@ -301,7 +327,7 @@ final class AppEngine {
     private func applyDueChanges(in policy: PolicyDocument, now: Date) -> Bool {
         guard let context else { return false }
         let credits = StateFiles.load(TimeLedger.self, from: context.directory.ledgerURL)?.pendingCredits ?? [:]
-        let due = StrictModeEngine.applyDueChanges(in: policy, now: now, credits: credits)
+        let due = StrictModeEngine.applyDueChanges(in: policy, now: now, today: AppEngine.day(of: now), credits: credits)
         guard !due.applied.isEmpty || !due.dropped.isEmpty else { return false }
 
         // Side effects are idempotent, so they are safe to repeat if the save
@@ -322,6 +348,23 @@ final class AppEngine {
         return true
     }
 
+    /// Files away the schedules of vows that can no longer shield anything.
+    /// Returns true when the policy changed. Nothing that is enforced changes:
+    /// see `VowEngine.settling`.
+    private func settleFinishedVows() -> Bool {
+        // Read again: due changes may have just been saved.
+        let view = policyView()
+        guard view.isReadable, let settled = VowEngine.settling(view.policy, today: view.today) else { return false }
+        do {
+            _ = try save(StrictModeEngine.stamped(settled, now: view.now))
+        } catch {
+            log(.error, "policy", "could not save after settling finished vows")
+            return false
+        }
+        log(.notice, "policy", "settled finished vows")
+        return true
+    }
+
     /// Effects of an operation that live outside the policy document.
     func performSideEffects(of operation: PolicyOperation) {
         guard let context else { return }
@@ -338,7 +381,7 @@ final class AppEngine {
                 updateRuntime { runtime, _ in runtime.voidedSlots.removeAll { $0 == slot } }
             }
         case .upsertSchedule, .deleteSchedule, .setStrictMode, .setCooldownMinutes, .setDenyAppRemoval,
-             .upsertSelectionList:
+             .upsertSelectionList, .upsertVow, .commitVow, .endVow, .deleteVow:
             break
         }
     }

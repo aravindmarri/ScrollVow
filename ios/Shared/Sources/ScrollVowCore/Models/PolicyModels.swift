@@ -25,6 +25,43 @@ enum PolicyLimits {
     /// reconciliation, so the number is kept small on purpose.
     static let maxCustomLists = 8
     static let maxListNameLength = 30
+    /// Commitments, draft or made, that the policy can hold at once.
+    static let maxVows = 12
+    static let maxMotivationLength = 280
+    /// The longest period a vow can name. An open-ended vow has no end at all.
+    static let maxVowDays = 365
+}
+
+// MARK: - Calendar days
+
+/// A calendar day as a number: days since 1 January 1970, in whatever time
+/// zone the day was read in. Vows are made of whole days, and a number makes
+/// "the next day" and "the weekday" plain arithmetic that the Swift, Dart and
+/// Python implementations can agree on exactly.
+enum LocalDay {
+    /// Days since 1 January 1970 for a proleptic Gregorian date. The
+    /// algorithm is Howard Hinnant's `days_from_civil`.
+    static func number(year: Int, month: Int, day: Int) -> Int {
+        let y = month <= 2 ? year - 1 : year
+        let era = (y >= 0 ? y : y - 399) / 400
+        let yearOfEra = y - era * 400
+        let monthFromMarch = (month + 9) % 12
+        let dayOfYear = (153 * monthFromMarch + 2) / 5 + day - 1
+        let dayOfEra = yearOfEra * 365 + yearOfEra / 4 - yearOfEra / 100 + dayOfYear
+        return era * 146_097 + dayOfEra - 719_468
+    }
+
+    /// The day an instant falls on, read as wall-clock time in its zone.
+    static func of(_ instant: EvaluationInstant) -> Int {
+        let components = WeekClock.calendar(in: instant.timeZone).dateComponents([.year, .month, .day], from: instant.date)
+        return number(year: components.year ?? 1970, month: components.month ?? 1, day: components.day ?? 1)
+    }
+
+    /// Monday-based weekday (0...6). 1 January 1970 was a Thursday.
+    static func weekday(_ day: Int) -> Int {
+        let remainder = (day + 3) % 7
+        return remainder < 0 ? remainder + 7 : remainder
+    }
 }
 
 // MARK: - Schedules
@@ -85,9 +122,151 @@ struct FocusSchedule: Codable, Equatable, Identifiable, Sendable {
     var windows: [ScheduleWindow]
     /// The blocked list this schedule shields. `nil` is the main list.
     var selectionSlot: Int? = nil
+    /// The vow this schedule belongs to. `nil` follows the policy's own rules
+    /// and is in force on every day.
+    var vowId: String? = nil
 
     /// The slot as a number: 0 for the main list.
     var listSlot: Int { selectionSlot ?? SelectionList.mainSlot }
+
+    /// Whose rules the schedule follows: its vow, or "" for the policy's own.
+    var owner: String { vowId ?? "" }
+}
+
+// MARK: - Vows
+
+/// How a vow treats a change that would weaken it. Ordered from the gentlest
+/// to the strictest.
+enum VowMode: String, Codable, CaseIterable, Sendable {
+    /// Gentle: no cooldown. Weakening changes apply at once.
+    case mindful
+    /// Scheduled focus. A cooldown is optional.
+    case focus
+    /// No immediate way back: every weakening change waits for the cooldown.
+    case vow
+
+    var strictness: Int {
+        switch self {
+        case .mindful: return 0
+        case .focus: return 1
+        case .vow: return 2
+        }
+    }
+}
+
+/// A commitment: schedules, made for a period, with rules of their own.
+///
+/// A schedule that belongs to a vow is in force only for windows that start
+/// on a day of the vow's period. A window belongs to the day it starts on, so
+/// every window of a vow begins with a schedule boundary inside the vow, and
+/// the last one runs to its end: protection can outlast the vow by a few
+/// hours, never fall short of it.
+struct Vow: Codable, Equatable, Identifiable, Sendable {
+    var id: String
+    var name: String
+    /// Why the user made the vow, in their words. Private: never logged and
+    /// never in the diagnostics file.
+    var motivation: String
+    var mode: VowMode
+    /// First day, as a `LocalDay` number.
+    var startDay: Int
+    /// Last day, inclusive. `nil` is open-ended.
+    var lastDay: Int?
+    /// Minutes a weakening change waits. Zero for mindful; optional for focus.
+    var cooldownMinutes: Int
+    /// The day the vow was made. `nil` is a draft, which enforces nothing.
+    var committedOn: Int?
+    /// The day an early end took effect. From that day on nothing is in force.
+    var endedEarlyOn: Int?
+    /// Schedules filed away once the vow could no longer shield anything.
+    var archivedSchedules: [FocusSchedule]
+
+    init(
+        id: String,
+        name: String,
+        motivation: String = "",
+        mode: VowMode,
+        startDay: Int,
+        lastDay: Int?,
+        cooldownMinutes: Int,
+        committedOn: Int? = nil,
+        endedEarlyOn: Int? = nil,
+        archivedSchedules: [FocusSchedule] = []
+    ) {
+        self.id = id
+        self.name = name
+        self.motivation = motivation
+        self.mode = mode
+        self.startDay = startDay
+        self.lastDay = lastDay
+        self.cooldownMinutes = cooldownMinutes
+        self.committedOn = committedOn
+        self.endedEarlyOn = endedEarlyOn
+        self.archivedSchedules = archivedSchedules
+    }
+
+    var isDraft: Bool { committedOn == nil }
+
+    /// Whether windows that start on `day` belong to the vow's period.
+    func isInForce(on day: Int) -> Bool {
+        guard committedOn != nil, day >= startDay else { return false }
+        if let lastDay, day > lastDay { return false }
+        if let endedEarlyOn, day >= endedEarlyOn { return false }
+        return true
+    }
+
+    /// Ended early, or past its last day.
+    func isFinished(today: Int) -> Bool {
+        if endedEarlyOn != nil { return true }
+        if let lastDay { return lastDay < today }
+        return false
+    }
+
+    /// The last day a window of the vow can start on, or `nil` for an
+    /// open-ended vow that has not been ended.
+    var lastInForceDay: Int? {
+        var days: [Int] = []
+        if let lastDay { days.append(lastDay) }
+        if let endedEarlyOn { days.append(endedEarlyOn - 1) }
+        return days.min()
+    }
+}
+
+extension Vow {
+    private enum CodingKeys: String, CodingKey {
+        case id, name, motivation, mode, startDay, lastDay, cooldownMinutes, committedOn, endedEarlyOn
+        case archivedSchedules
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        motivation = try container.decodeIfPresent(String.self, forKey: .motivation) ?? ""
+        mode = try container.decode(VowMode.self, forKey: .mode)
+        startDay = try container.decode(Int.self, forKey: .startDay)
+        lastDay = try container.decodeIfPresent(Int.self, forKey: .lastDay)
+        cooldownMinutes = try container.decode(Int.self, forKey: .cooldownMinutes)
+        committedOn = try container.decodeIfPresent(Int.self, forKey: .committedOn)
+        endedEarlyOn = try container.decodeIfPresent(Int.self, forKey: .endedEarlyOn)
+        archivedSchedules = try container.decodeIfPresent([FocusSchedule].self, forKey: .archivedSchedules) ?? []
+    }
+
+    // Written out so that a missing end or commitment is stored as `null`,
+    // the way the shared vectors and the Dart side write it.
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(name, forKey: .name)
+        try container.encode(motivation, forKey: .motivation)
+        try container.encode(mode, forKey: .mode)
+        try container.encode(startDay, forKey: .startDay)
+        try container.encode(lastDay, forKey: .lastDay)
+        try container.encode(cooldownMinutes, forKey: .cooldownMinutes)
+        try container.encode(committedOn, forKey: .committedOn)
+        try container.encode(endedEarlyOn, forKey: .endedEarlyOn)
+        try container.encode(archivedSchedules, forKey: .archivedSchedules)
+    }
 }
 
 // MARK: - Selection
@@ -176,6 +355,14 @@ struct PolicyOperation: Codable, Equatable, Sendable {
         case upsertSelectionList
         /// Delete the blocked list in slot `intValue`. Refused while a schedule uses it.
         case deleteSelectionList
+        /// Create a draft vow, or edit one. The payload is `vow`.
+        case upsertVow
+        /// Make the draft vow `vowId`.
+        case commitVow
+        /// End the vow `vowId` before its last day.
+        case endVow
+        /// Delete the vow `vowId` and its schedules: a draft, or a vow that has finished.
+        case deleteVow
     }
 
     var kind: Kind
@@ -184,6 +371,8 @@ struct PolicyOperation: Codable, Equatable, Sendable {
     var boolValue: Bool?
     var intValue: Int?
     var stringValue: String? = nil
+    var vow: Vow? = nil
+    var vowId: String? = nil
 
     static func upsertSchedule(_ schedule: FocusSchedule) -> PolicyOperation {
         PolicyOperation(kind: .upsertSchedule, schedule: schedule, scheduleId: schedule.id, boolValue: nil, intValue: nil)
@@ -236,6 +425,25 @@ struct PolicyOperation: Codable, Equatable, Sendable {
     }
 
     var isPinRecovery: Bool { kind == .removeAccountabilityPin && boolValue == true }
+
+    static func upsertVow(_ vow: Vow) -> PolicyOperation {
+        PolicyOperation(kind: .upsertVow, schedule: nil, scheduleId: nil, boolValue: nil, intValue: nil, vow: vow, vowId: vow.id)
+    }
+
+    static func commitVow(id: String) -> PolicyOperation {
+        PolicyOperation(kind: .commitVow, schedule: nil, scheduleId: nil, boolValue: nil, intValue: nil, vowId: id)
+    }
+
+    static func endVow(id: String) -> PolicyOperation {
+        PolicyOperation(kind: .endVow, schedule: nil, scheduleId: nil, boolValue: nil, intValue: nil, vowId: id)
+    }
+
+    static func deleteVow(id: String) -> PolicyOperation {
+        PolicyOperation(kind: .deleteVow, schedule: nil, scheduleId: nil, boolValue: nil, intValue: nil, vowId: id)
+    }
+
+    /// The vow an operation is about, whether named or carried.
+    var targetVowId: String? { vowId ?? vow?.id }
 }
 
 /// Why a change counts as weakening protection.
@@ -246,6 +454,10 @@ enum ReductionReason: String, Codable, CaseIterable, Sendable {
     case removalGuardDisabled
     case selectionReduced
     case accountabilityPinRemoved
+    /// A vow would end sooner, or start later, than it does now.
+    case commitmentShortened
+    /// A vow would move to a gentler mode.
+    case modeWeakened
 }
 
 /// A protection-reducing change that is waiting for its cooldown.
@@ -269,9 +481,11 @@ struct PendingChange: Codable, Equatable, Identifiable, Sendable {
 /// container by `PolicyStore`; only the main app ever writes it.
 struct PolicyDocument: Codable, Equatable, Sendable {
     /// Version 2 added blocked lists (`selectionLists`, and the
-    /// `selectionSlot` of a schedule). A version 1 document is a version 2
-    /// document with no custom lists, so reading one needs no conversion.
-    static let currentSchemaVersion = 2
+    /// `selectionSlot` of a schedule). Version 3 added vows (`vows`, and the
+    /// `vowId` of a schedule). An older document is a newer one with none of
+    /// those, so reading one needs no conversion and changes nothing that is
+    /// enforced.
+    static let currentSchemaVersion = 3
 
     var schemaVersion: Int
     /// Monotonically increasing; bumped on every persisted change.
@@ -290,13 +504,15 @@ struct PolicyDocument: Codable, Equatable, Sendable {
     var selectionCounts: SelectionCounts
     /// The custom blocked lists.
     var selectionLists: [SelectionList] = []
+    /// Commitments, drafts included, in the order they were made.
+    var vows: [Vow] = []
 
     // Written out so that `init(from:)` below can tolerate documents that
     // predate a field. Declaring the keys here, and the initializer in an
     // extension, keeps the memberwise initializer.
     enum CodingKeys: String, CodingKey {
         case schemaVersion, version, updatedAt, activatedAt, strictMode, cooldownMinutes
-        case denyAppRemoval, schedules, pendingChanges, selectionCounts, selectionLists
+        case denyAppRemoval, schedules, pendingChanges, selectionCounts, selectionLists, vows
     }
 
     static func initial(now: Date) -> PolicyDocument {
@@ -319,7 +535,33 @@ struct PolicyDocument: Codable, Equatable, Sendable {
     /// Strict gating only exists once protection has been activated.
     var isStrictGatingActive: Bool { isActivated && strictMode }
 
-    var enabledSchedules: [FocusSchedule] { schedules.filter(\.isEnabled) }
+    /// Switched on and not part of a draft vow. Needs no date: a schedule of
+    /// a vow that has ended still counts until the vow is settled, which errs
+    /// towards keeping protection. Whether a schedule is in force on a given
+    /// day is `isInForce(_:on:)`.
+    var enabledSchedules: [FocusSchedule] { schedules.filter(isLive) }
+
+    func isLive(_ schedule: FocusSchedule) -> Bool {
+        guard schedule.isEnabled else { return false }
+        guard let vowId = schedule.vowId else { return true }
+        return vow(withId: vowId)?.committedOn != nil
+    }
+
+    func vow(withId id: String) -> Vow? {
+        vows.first { $0.id == id }
+    }
+
+    /// Whether a window of `schedule` that starts on `day` is enforced.
+    func isInForce(_ schedule: FocusSchedule, on day: Int) -> Bool {
+        guard isActivated, schedule.isEnabled else { return false }
+        guard let vowId = schedule.vowId else { return true }
+        return vow(withId: vowId)?.isInForce(on: day) ?? false
+    }
+
+    /// The last day on which anything in the policy stops being periodic.
+    var maxBoundedDay: Int? {
+        vows.filter { $0.committedOn != nil }.map { $0.lastDay ?? $0.startDay }.max()
+    }
 
     func schedule(withId id: String) -> FocusSchedule? {
         schedules.first { $0.id == id }
@@ -370,5 +612,6 @@ extension PolicyDocument {
         pendingChanges = try container.decode([PendingChange].self, forKey: .pendingChanges)
         selectionCounts = try container.decode(SelectionCounts.self, forKey: .selectionCounts)
         selectionLists = try container.decodeIfPresent([SelectionList].self, forKey: .selectionLists) ?? []
+        vows = try container.decodeIfPresent([Vow].self, forKey: .vows) ?? []
     }
 }

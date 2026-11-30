@@ -15,11 +15,15 @@ struct SimulationDay: Codable, Equatable, Sendable {
     var skipped: [Int]?
     /// `[from, to)` wall-clock minutes that happen twice (clocks go back).
     var repeated: [Int]?
+    /// The date, as a `LocalDay` number. Vows need it: without it only the
+    /// weekday is known, and every schedule is treated as in force.
+    var day: Int?
 
-    init(weekday: Int, skipped: [Int]? = nil, repeated: [Int]? = nil) {
+    init(weekday: Int, skipped: [Int]? = nil, repeated: [Int]? = nil, day: Int? = nil) {
         self.weekday = weekday
         self.skipped = skipped
         self.repeated = repeated
+        self.day = day
     }
 }
 
@@ -73,6 +77,8 @@ enum SimulationNoteCode: String, Codable, Sendable {
     case redundantSchedule = "redundant_schedule"
     case listEmpty = "list_empty"
     case capacityHigh = "capacity_high"
+    case vowStarts = "vow_starts"
+    case vowEnds = "vow_ends"
 }
 
 /// Something worth pointing out about a simulated policy. Facts only: the
@@ -91,6 +97,7 @@ struct SimulationNote: Codable, Equatable, Sendable {
     var sameList: Bool?
     var slot: Int?
     var changeId: String?
+    var vowId: String?
 
     init(
         _ code: SimulationNoteCode,
@@ -105,7 +112,8 @@ struct SimulationNote: Codable, Equatable, Sendable {
         continuing: [String]? = nil,
         sameList: Bool? = nil,
         slot: Int? = nil,
-        changeId: String? = nil
+        changeId: String? = nil,
+        vowId: String? = nil
     ) {
         self.code = code
         self.dayIndex = dayIndex
@@ -120,6 +128,7 @@ struct SimulationNote: Codable, Equatable, Sendable {
         self.sameList = sameList
         self.slot = slot
         self.changeId = changeId
+        self.vowId = vowId
     }
 }
 
@@ -181,6 +190,7 @@ enum PolicySimulator {
         active.reserveCapacity(total)
 
         var cached = coverages(of: inForce)
+        var calendar = asIfActivated(inForce)
 
         var cursor = 0
         for (index, day) in days.enumerated() {
@@ -192,9 +202,11 @@ enum PolicySimulator {
                     var alters = false
                     if let operation = change.operation {
                         do {
-                            inForce = try StrictModeEngine.applying(operation, to: inForce)
-                            alters = operation.kind == .upsertSchedule || operation.kind == .deleteSchedule
+                            let changeDay = days[change.dayIndex].day ?? 0
+                            inForce = try StrictModeEngine.applying(operation, to: inForce, today: changeDay)
+                            alters = changesTimetable(operation.kind)
                             cached = coverages(of: inForce)
+                            calendar = asIfActivated(inForce)
                         } catch {
                             notes.append(
                                 SimulationNote(
@@ -215,10 +227,18 @@ enum PolicySimulator {
                         )
                     )
                 }
-                let minuteOfWeek = day.weekday * dayLength + minute
                 var entries: [ActiveEntry] = []
-                for candidate in cached where candidate.coverage.contains(minuteOfWeek: minuteOfWeek) {
-                    entries.append(candidate.entry)
+                if let date = day.day {
+                    // A calendar day: a vow's schedules count only within its
+                    // period. The plan is shown as if it were in force.
+                    for schedule in calendar.schedules where calendar.covers(schedule, day: date, minuteOfDay: minute) {
+                        entries.append(ActiveEntry(id: schedule.id, kind: schedule.kind, slot: schedule.listSlot))
+                    }
+                } else {
+                    let minuteOfWeek = day.weekday * dayLength + minute
+                    for candidate in cached where candidate.coverage.contains(minuteOfWeek: minuteOfWeek) {
+                        entries.append(candidate.entry)
+                    }
                 }
                 if let known = setIndex[entries] {
                     active.append(known)
@@ -360,8 +380,12 @@ enum PolicySimulator {
         // Whole-policy observations, made on the policy as it stands today.
         let enabled = policy.enabledSchedules
         for schedule in enabled {
+            // Only schedules that last at least as long can stand in for this
+            // one: the policy's own, or the same vow's.
             var others = WeekCoverage()
-            for other in enabled where other.id != schedule.id && other.listSlot == schedule.listSlot {
+            for other in enabled
+            where other.id != schedule.id && other.listSlot == schedule.listSlot
+                && (other.owner.isEmpty || other.owner == schedule.owner) {
                 others.formUnion(other.coverage)
             }
             if others.isSuperset(of: schedule.coverage) {
@@ -374,6 +398,21 @@ enum PolicySimulator {
         let required = ActivityPlanner.plan(for: policy).count
         if required >= capacityWarning {
             notes.append(SimulationNote(.capacityHigh, count: required))
+        }
+        // Vows that begin or end on one of the days shown.
+        var indexOfDay: [Int: Int] = [:]
+        for (index, day) in days.enumerated() {
+            if let date = day.day, indexOfDay[date] == nil {
+                indexOfDay[date] = index
+            }
+        }
+        for vow in policy.vows where vow.committedOn != nil && vow.endedEarlyOn == nil {
+            if let index = indexOfDay[vow.startDay] {
+                notes.append(SimulationNote(.vowStarts, dayIndex: index, vowId: vow.id))
+            }
+            if let lastDay = vow.lastDay, let index = indexOfDay[lastDay] {
+                notes.append(SimulationNote(.vowEnds, dayIndex: index, vowId: vow.id))
+            }
         }
 
         return Simulation(
@@ -392,9 +431,29 @@ enum PolicySimulator {
         var coverage: WeekCoverage
     }
 
-    /// The enabled schedules of a policy, in policy order, with their coverage.
+    /// Operations that can change which schedules are in force when.
+    private static func changesTimetable(_ kind: PolicyOperation.Kind) -> Bool {
+        switch kind {
+        case .upsertSchedule, .deleteSchedule, .upsertVow, .commitVow, .endVow, .deleteVow:
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// The policy as if protection had been activated, which is how a plan
+    /// is previewed.
+    private static func asIfActivated(_ policy: PolicyDocument) -> PolicyDocument {
+        var copy = policy
+        if copy.activatedAt == nil {
+            copy.activatedAt = Date(timeIntervalSince1970: 0)
+        }
+        return copy
+    }
+
+    /// The live schedules of a policy, in policy order, with their coverage.
     private static func coverages(of policy: PolicyDocument) -> [CachedCoverage] {
-        policy.schedules.filter(\.isEnabled).map { schedule in
+        policy.enabledSchedules.map { schedule in
             CachedCoverage(
                 entry: ActiveEntry(id: schedule.id, kind: schedule.kind, slot: schedule.listSlot),
                 coverage: schedule.coverage
@@ -428,7 +487,11 @@ extension PolicySimulator {
         for _ in 0..<max(0, count) {
             guard let nextStart = calendar.date(byAdding: .day, value: 1, to: dayStart) else { break }
             let weekday = (calendar.component(.weekday, from: dayStart) + 5) % 7
-            var day = SimulationDay(weekday: weekday)
+            let components = calendar.dateComponents([.year, .month, .day], from: dayStart)
+            var day = SimulationDay(
+                weekday: weekday,
+                day: LocalDay.number(year: components.year ?? 1970, month: components.month ?? 1, day: components.day ?? 1)
+            )
 
             let offsetAtStart = timeZone.secondsFromGMT(for: dayStart)
             let offsetAtEnd = timeZone.secondsFromGMT(for: nextStart.addingTimeInterval(-1))

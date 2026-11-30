@@ -6342,6 +6342,1929 @@
     "selectionLists": [],
     "strictMode": true
    }
+  },
+  {
+   "changes": [],
+   "days": [
+    {
+     "day": 20514,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 0
+    },
+    {
+     "day": 20515,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 1
+    },
+    {
+     "day": 20516,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 2
+    },
+    {
+     "day": 20517,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 3
+    },
+    {
+     "day": 20518,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 4
+    },
+    {
+     "day": 20519,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 5
+    },
+    {
+     "day": 20520,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 6
+    }
+   ],
+   "expect": {
+    "activitiesRequired": 2,
+    "activityLimit": 20,
+    "changes": [],
+    "days": [
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 960,
+      "segments": [
+       {
+        "endMinute": 420,
+        "kinds": [
+         "sleep"
+        ],
+        "scheduleIds": [
+         "sleep"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 0
+       },
+       {
+        "endMinute": 1020,
+        "kinds": [
+         "office"
+        ],
+        "scheduleIds": [
+         "office"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 540
+       },
+       {
+        "endMinute": 1440,
+        "kinds": [
+         "sleep"
+        ],
+        "scheduleIds": [
+         "sleep"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 1380
+       }
+      ],
+      "weekday": 0
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 960,
+      "segments": [
+       {
+        "endMinute": 420,
+        "kinds": [
+         "sleep"
+        ],
+        "scheduleIds": [
+         "sleep"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 0
+       },
+       {
+        "endMinute": 1020,
+        "kinds": [
+         "office"
+        ],
+        "scheduleIds": [
+         "office"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 540
+       },
+       {
+        "endMinute": 1440,
+        "kinds": [
+         "sleep"
+        ],
+        "scheduleIds": [
+         "sleep"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 1380
+       }
+      ],
+      "weekday": 1
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 960,
+      "segments": [
+       {
+        "endMinute": 420,
+        "kinds": [
+         "sleep"
+        ],
+        "scheduleIds": [
+         "sleep"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 0
+       },
+       {
+        "endMinute": 1020,
+        "kinds": [
+         "office"
+        ],
+        "scheduleIds": [
+         "office"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 540
+       },
+       {
+        "endMinute": 1440,
+        "kinds": [
+         "sleep"
+        ],
+        "scheduleIds": [
+         "sleep"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 1380
+       }
+      ],
+      "weekday": 2
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 960,
+      "segments": [
+       {
+        "endMinute": 420,
+        "kinds": [
+         "sleep"
+        ],
+        "scheduleIds": [
+         "sleep"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 0
+       },
+       {
+        "endMinute": 1020,
+        "kinds": [
+         "office"
+        ],
+        "scheduleIds": [
+         "office"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 540
+       },
+       {
+        "endMinute": 1440,
+        "kinds": [
+         "sleep"
+        ],
+        "scheduleIds": [
+         "sleep"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 1380
+       }
+      ],
+      "weekday": 3
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 960,
+      "segments": [
+       {
+        "endMinute": 420,
+        "kinds": [
+         "sleep"
+        ],
+        "scheduleIds": [
+         "sleep"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 0
+       },
+       {
+        "endMinute": 1020,
+        "kinds": [
+         "office"
+        ],
+        "scheduleIds": [
+         "office"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 540
+       },
+       {
+        "endMinute": 1440,
+        "kinds": [
+         "sleep"
+        ],
+        "scheduleIds": [
+         "sleep"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 1380
+       }
+      ],
+      "weekday": 4
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 480,
+      "segments": [
+       {
+        "endMinute": 420,
+        "kinds": [
+         "sleep"
+        ],
+        "scheduleIds": [
+         "sleep"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 0
+       },
+       {
+        "endMinute": 1440,
+        "kinds": [
+         "sleep"
+        ],
+        "scheduleIds": [
+         "sleep"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 1380
+       }
+      ],
+      "weekday": 5
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 480,
+      "segments": [
+       {
+        "endMinute": 420,
+        "kinds": [
+         "sleep"
+        ],
+        "scheduleIds": [
+         "sleep"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 0
+       },
+       {
+        "endMinute": 1440,
+        "kinds": [
+         "sleep"
+        ],
+        "scheduleIds": [
+         "sleep"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 1380
+       }
+      ],
+      "weekday": 6
+     }
+    ],
+    "notes": [],
+    "totalMinutes": 10080,
+    "totalProtectedMinutes": 5760
+   },
+   "name": "calendar days without vows",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true
+   }
+  },
+  {
+   "changes": [],
+   "days": [
+    {
+     "day": 20514,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 0
+    },
+    {
+     "day": 20515,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 1
+    },
+    {
+     "day": 20516,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 2
+    },
+    {
+     "day": 20517,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 3
+    },
+    {
+     "day": 20518,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 4
+    },
+    {
+     "day": 20519,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 5
+    },
+    {
+     "day": 20520,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 6
+    }
+   ],
+   "expect": {
+    "activitiesRequired": 2,
+    "activityLimit": 20,
+    "changes": [],
+    "days": [
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 480,
+      "segments": [
+       {
+        "endMinute": 1020,
+        "kinds": [
+         "office"
+        ],
+        "scheduleIds": [
+         "office"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 540
+       }
+      ],
+      "weekday": 0
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 480,
+      "segments": [
+       {
+        "endMinute": 1020,
+        "kinds": [
+         "office"
+        ],
+        "scheduleIds": [
+         "office"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 540
+       }
+      ],
+      "weekday": 1
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 480,
+      "segments": [
+       {
+        "endMinute": 1020,
+        "kinds": [
+         "office"
+        ],
+        "scheduleIds": [
+         "office"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 540
+       }
+      ],
+      "weekday": 2
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 660,
+      "segments": [
+       {
+        "endMinute": 1020,
+        "kinds": [
+         "office"
+        ],
+        "scheduleIds": [
+         "office"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 540
+       },
+       {
+        "endMinute": 1320,
+        "kinds": [
+         "custom"
+        ],
+        "scheduleIds": [
+         "evening"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 1140
+       }
+      ],
+      "weekday": 3
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 660,
+      "segments": [
+       {
+        "endMinute": 1020,
+        "kinds": [
+         "office"
+        ],
+        "scheduleIds": [
+         "office"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 540
+       },
+       {
+        "endMinute": 1320,
+        "kinds": [
+         "custom"
+        ],
+        "scheduleIds": [
+         "evening"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 1140
+       }
+      ],
+      "weekday": 4
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 180,
+      "segments": [
+       {
+        "endMinute": 1320,
+        "kinds": [
+         "custom"
+        ],
+        "scheduleIds": [
+         "evening"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 1140
+       }
+      ],
+      "weekday": 5
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 0,
+      "segments": [],
+      "weekday": 6
+     }
+    ],
+    "notes": [
+     {
+      "code": "vow_starts",
+      "dayIndex": 3,
+      "vowId": "evenings"
+     },
+     {
+      "code": "vow_ends",
+      "dayIndex": 5,
+      "vowId": "evenings"
+     }
+    ],
+    "totalMinutes": 10080,
+    "totalProtectedMinutes": 2940
+   },
+   "name": "a vow that starts mid-week",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "evening",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "Evening",
+      "vowId": "evenings",
+      "windows": [
+       {
+        "endMinute": 1320,
+        "startMinute": 1140,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "evenings",
+      "lastDay": 20519,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Reclaim my evenings",
+      "startDay": 20517
+     }
+    ]
+   }
+  },
+  {
+   "changes": [],
+   "days": [
+    {
+     "day": 20514,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 0
+    },
+    {
+     "day": 20515,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 1
+    },
+    {
+     "day": 20516,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 2
+    },
+    {
+     "day": 20517,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 3
+    },
+    {
+     "day": 20518,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 4
+    },
+    {
+     "day": 20519,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 5
+    },
+    {
+     "day": 20520,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 6
+    }
+   ],
+   "expect": {
+    "activitiesRequired": 1,
+    "activityLimit": 20,
+    "changes": [],
+    "days": [
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 0,
+      "segments": [],
+      "weekday": 0
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 0,
+      "segments": [],
+      "weekday": 1
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 60,
+      "segments": [
+       {
+        "endMinute": 1440,
+        "kinds": [
+         "sleep"
+        ],
+        "scheduleIds": [
+         "night"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 1380
+       }
+      ],
+      "weekday": 2
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 420,
+      "segments": [
+       {
+        "endMinute": 420,
+        "kinds": [
+         "sleep"
+        ],
+        "scheduleIds": [
+         "night"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 0
+       }
+      ],
+      "weekday": 3
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 0,
+      "segments": [],
+      "weekday": 4
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 0,
+      "segments": [],
+      "weekday": 5
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 0,
+      "segments": [],
+      "weekday": 6
+     }
+    ],
+    "notes": [
+     {
+      "code": "vow_starts",
+      "dayIndex": 2,
+      "vowId": "nights"
+     },
+     {
+      "code": "vow_ends",
+      "dayIndex": 2,
+      "vowId": "nights"
+     }
+    ],
+    "totalMinutes": 10080,
+    "totalProtectedMinutes": 480
+   },
+   "name": "a vow's last night runs into the next morning",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "night",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Lights out",
+      "vowId": "nights",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "nights",
+      "lastDay": 20516,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Sleep on time",
+      "startDay": 20516
+     }
+    ]
+   }
+  },
+  {
+   "changes": [],
+   "days": [
+    {
+     "day": 20514,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 0
+    },
+    {
+     "day": 20515,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 1
+    },
+    {
+     "day": 20516,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 2
+    },
+    {
+     "day": 20517,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 3
+    },
+    {
+     "day": 20518,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 4
+    },
+    {
+     "day": 20519,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 5
+    },
+    {
+     "day": 20520,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 6
+    }
+   ],
+   "expect": {
+    "activitiesRequired": 0,
+    "activityLimit": 20,
+    "changes": [],
+    "days": [
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 0,
+      "segments": [],
+      "weekday": 0
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 0,
+      "segments": [],
+      "weekday": 1
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 0,
+      "segments": [],
+      "weekday": 2
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 0,
+      "segments": [],
+      "weekday": 3
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 0,
+      "segments": [],
+      "weekday": 4
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 0,
+      "segments": [],
+      "weekday": 5
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 0,
+      "segments": [],
+      "weekday": 6
+     }
+    ],
+    "notes": [
+     {
+      "code": "nothing_scheduled"
+     }
+    ],
+    "totalMinutes": 10080,
+    "totalProtectedMinutes": 0
+   },
+   "name": "a draft vow shows nothing",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "evening",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "Evening",
+      "vowId": "evenings",
+      "windows": [
+       {
+        "endMinute": 1320,
+        "startMinute": 1140,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": null,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "evenings",
+      "lastDay": 20520,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Reclaim my evenings",
+      "startDay": 20514
+     }
+    ]
+   }
+  },
+  {
+   "changes": [],
+   "days": [
+    {
+     "day": 20514,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 0
+    },
+    {
+     "day": 20515,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 1
+    },
+    {
+     "day": 20516,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 2
+    },
+    {
+     "day": 20517,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 3
+    },
+    {
+     "day": 20518,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 4
+    },
+    {
+     "day": 20519,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 5
+    },
+    {
+     "day": 20520,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 6
+    }
+   ],
+   "expect": {
+    "activitiesRequired": 1,
+    "activityLimit": 20,
+    "changes": [],
+    "days": [
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 180,
+      "segments": [
+       {
+        "endMinute": 1320,
+        "kinds": [
+         "custom"
+        ],
+        "scheduleIds": [
+         "evening"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 1140
+       }
+      ],
+      "weekday": 0
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 180,
+      "segments": [
+       {
+        "endMinute": 1320,
+        "kinds": [
+         "custom"
+        ],
+        "scheduleIds": [
+         "evening"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 1140
+       }
+      ],
+      "weekday": 1
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 180,
+      "segments": [
+       {
+        "endMinute": 1320,
+        "kinds": [
+         "custom"
+        ],
+        "scheduleIds": [
+         "evening"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 1140
+       }
+      ],
+      "weekday": 2
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 180,
+      "segments": [
+       {
+        "endMinute": 1320,
+        "kinds": [
+         "custom"
+        ],
+        "scheduleIds": [
+         "evening"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 1140
+       }
+      ],
+      "weekday": 3
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 180,
+      "segments": [
+       {
+        "endMinute": 1320,
+        "kinds": [
+         "custom"
+        ],
+        "scheduleIds": [
+         "evening"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 1140
+       }
+      ],
+      "weekday": 4
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 180,
+      "segments": [
+       {
+        "endMinute": 1320,
+        "kinds": [
+         "custom"
+        ],
+        "scheduleIds": [
+         "evening"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 1140
+       }
+      ],
+      "weekday": 5
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 180,
+      "segments": [
+       {
+        "endMinute": 1320,
+        "kinds": [
+         "custom"
+        ],
+        "scheduleIds": [
+         "evening"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 1140
+       }
+      ],
+      "weekday": 6
+     }
+    ],
+    "notes": [
+     {
+      "code": "vow_starts",
+      "dayIndex": 0,
+      "vowId": "evenings"
+     }
+    ],
+    "totalMinutes": 10080,
+    "totalProtectedMinutes": 1260
+   },
+   "name": "an open-ended vow",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "evening",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "Evening",
+      "vowId": "evenings",
+      "windows": [
+       {
+        "endMinute": 1320,
+        "startMinute": 1140,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "evenings",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Reclaim my evenings",
+      "startDay": 20514
+     }
+    ]
+   }
+  },
+  {
+   "changes": [
+    {
+     "dayIndex": 2,
+     "id": "c1",
+     "minuteOfDay": 600,
+     "operation": {
+      "kind": "endVow",
+      "vowId": "evenings"
+     }
+    }
+   ],
+   "days": [
+    {
+     "day": 20514,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 0
+    },
+    {
+     "day": 20515,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 1
+    },
+    {
+     "day": 20516,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 2
+    },
+    {
+     "day": 20517,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 3
+    },
+    {
+     "day": 20518,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 4
+    },
+    {
+     "day": 20519,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 5
+    },
+    {
+     "day": 20520,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 6
+    }
+   ],
+   "expect": {
+    "activitiesRequired": 3,
+    "activityLimit": 20,
+    "changes": [
+     {
+      "altersTimeline": true,
+      "changeId": "c1",
+      "dayIndex": 2,
+      "minuteOfDay": 600
+     }
+    ],
+    "days": [
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 1140,
+      "segments": [
+       {
+        "endMinute": 420,
+        "kinds": [
+         "sleep"
+        ],
+        "scheduleIds": [
+         "sleep"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 0
+       },
+       {
+        "endMinute": 1020,
+        "kinds": [
+         "office"
+        ],
+        "scheduleIds": [
+         "office"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 540
+       },
+       {
+        "endMinute": 1320,
+        "kinds": [
+         "custom"
+        ],
+        "scheduleIds": [
+         "evening"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 1140
+       },
+       {
+        "endMinute": 1440,
+        "kinds": [
+         "sleep"
+        ],
+        "scheduleIds": [
+         "sleep"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 1380
+       }
+      ],
+      "weekday": 0
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 1140,
+      "segments": [
+       {
+        "endMinute": 420,
+        "kinds": [
+         "sleep"
+        ],
+        "scheduleIds": [
+         "sleep"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 0
+       },
+       {
+        "endMinute": 1020,
+        "kinds": [
+         "office"
+        ],
+        "scheduleIds": [
+         "office"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 540
+       },
+       {
+        "endMinute": 1320,
+        "kinds": [
+         "custom"
+        ],
+        "scheduleIds": [
+         "evening"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 1140
+       },
+       {
+        "endMinute": 1440,
+        "kinds": [
+         "sleep"
+        ],
+        "scheduleIds": [
+         "sleep"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 1380
+       }
+      ],
+      "weekday": 1
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 960,
+      "segments": [
+       {
+        "endMinute": 420,
+        "kinds": [
+         "sleep"
+        ],
+        "scheduleIds": [
+         "sleep"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 0
+       },
+       {
+        "endMinute": 1020,
+        "kinds": [
+         "office"
+        ],
+        "scheduleIds": [
+         "office"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 540
+       },
+       {
+        "endMinute": 1440,
+        "kinds": [
+         "sleep"
+        ],
+        "scheduleIds": [
+         "sleep"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 1380
+       }
+      ],
+      "weekday": 2
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 960,
+      "segments": [
+       {
+        "endMinute": 420,
+        "kinds": [
+         "sleep"
+        ],
+        "scheduleIds": [
+         "sleep"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 0
+       },
+       {
+        "endMinute": 1020,
+        "kinds": [
+         "office"
+        ],
+        "scheduleIds": [
+         "office"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 540
+       },
+       {
+        "endMinute": 1440,
+        "kinds": [
+         "sleep"
+        ],
+        "scheduleIds": [
+         "sleep"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 1380
+       }
+      ],
+      "weekday": 3
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 960,
+      "segments": [
+       {
+        "endMinute": 420,
+        "kinds": [
+         "sleep"
+        ],
+        "scheduleIds": [
+         "sleep"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 0
+       },
+       {
+        "endMinute": 1020,
+        "kinds": [
+         "office"
+        ],
+        "scheduleIds": [
+         "office"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 540
+       },
+       {
+        "endMinute": 1440,
+        "kinds": [
+         "sleep"
+        ],
+        "scheduleIds": [
+         "sleep"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 1380
+       }
+      ],
+      "weekday": 4
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 480,
+      "segments": [
+       {
+        "endMinute": 420,
+        "kinds": [
+         "sleep"
+        ],
+        "scheduleIds": [
+         "sleep"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 0
+       },
+       {
+        "endMinute": 1440,
+        "kinds": [
+         "sleep"
+        ],
+        "scheduleIds": [
+         "sleep"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 1380
+       }
+      ],
+      "weekday": 5
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 480,
+      "segments": [
+       {
+        "endMinute": 420,
+        "kinds": [
+         "sleep"
+        ],
+        "scheduleIds": [
+         "sleep"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 0
+       },
+       {
+        "endMinute": 1440,
+        "kinds": [
+         "sleep"
+        ],
+        "scheduleIds": [
+         "sleep"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 1380
+       }
+      ],
+      "weekday": 6
+     }
+    ],
+    "notes": [
+     {
+      "code": "vow_starts",
+      "dayIndex": 0,
+      "vowId": "evenings"
+     },
+     {
+      "code": "vow_ends",
+      "dayIndex": 6,
+      "vowId": "evenings"
+     }
+    ],
+    "totalMinutes": 10080,
+    "totalProtectedMinutes": 6120
+   },
+   "name": "a vow ending early from wednesday",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     },
+     {
+      "id": "evening",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "Evening",
+      "vowId": "evenings",
+      "windows": [
+       {
+        "endMinute": 1320,
+        "startMinute": 1140,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "evenings",
+      "lastDay": 20520,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Reclaim my evenings",
+      "startDay": 20514
+     }
+    ]
+   }
+  },
+  {
+   "changes": [],
+   "days": [
+    {
+     "day": 20511,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 4
+    },
+    {
+     "day": 20512,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 5
+    },
+    {
+     "day": 20513,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 6
+    },
+    {
+     "day": 20514,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 0
+    },
+    {
+     "day": 20515,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 1
+    },
+    {
+     "day": 20516,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 2
+    },
+    {
+     "day": 20517,
+     "repeated": null,
+     "skipped": null,
+     "weekday": 3
+    }
+   ],
+   "expect": {
+    "activitiesRequired": 1,
+    "activityLimit": 20,
+    "changes": [],
+    "days": [
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 0,
+      "segments": [],
+      "weekday": 4
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 0,
+      "segments": [],
+      "weekday": 5
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 0,
+      "segments": [],
+      "weekday": 6
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 180,
+      "segments": [
+       {
+        "endMinute": 1320,
+        "kinds": [
+         "custom"
+        ],
+        "scheduleIds": [
+         "evening"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 1140
+       }
+      ],
+      "weekday": 0
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 180,
+      "segments": [
+       {
+        "endMinute": 1320,
+        "kinds": [
+         "custom"
+        ],
+        "scheduleIds": [
+         "evening"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 1140
+       }
+      ],
+      "weekday": 1
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 180,
+      "segments": [
+       {
+        "endMinute": 1320,
+        "kinds": [
+         "custom"
+        ],
+        "scheduleIds": [
+         "evening"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 1140
+       }
+      ],
+      "weekday": 2
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 180,
+      "segments": [
+       {
+        "endMinute": 1320,
+        "kinds": [
+         "custom"
+        ],
+        "scheduleIds": [
+         "evening"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 1140
+       }
+      ],
+      "weekday": 3
+     }
+    ],
+    "notes": [
+     {
+      "code": "vow_starts",
+      "dayIndex": 3,
+      "vowId": "evenings"
+     }
+    ],
+    "totalMinutes": 10080,
+    "totalProtectedMinutes": 720
+   },
+   "name": "a vow starting part-way through the days shown",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "evening",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "Evening",
+      "vowId": "evenings",
+      "windows": [
+       {
+        "endMinute": 1320,
+        "startMinute": 1140,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "evenings",
+      "lastDay": 20520,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Reclaim my evenings",
+      "startDay": 20514
+     }
+    ]
+   }
   }
  ]
 }

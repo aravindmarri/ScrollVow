@@ -79,8 +79,32 @@ enum ScheduleEvaluator {
         return sources
     }
 
+    /// What is active at an instant. This is what enforces: it reads the
+    /// instant as a calendar day, so a vow's schedules count only within the
+    /// vow's period. For a policy without vows it agrees with the weekly
+    /// answer.
     static func activeSources(_ policy: PolicyDocument, at instant: EvaluationInstant) -> Set<ActiveSource> {
-        activeSources(policy, minuteOfWeek: WeekClock.minuteOfWeek(instant))
+        let (day, minute) = calendarPosition(of: instant)
+        return activeSources(policy, day: day, minuteOfDay: minute)
+    }
+
+    /// Every (kind, list) pair with a schedule in force covering a minute of
+    /// a calendar day.
+    static func activeSources(_ policy: PolicyDocument, day: Int, minuteOfDay: Int) -> Set<ActiveSource> {
+        guard policy.isActivated else { return [] }
+        var sources = Set<ActiveSource>()
+        for schedule in policy.schedules {
+            let source = ActiveSource(kind: schedule.kind, slot: schedule.listSlot)
+            if !sources.contains(source), policy.covers(schedule, day: day, minuteOfDay: minuteOfDay) {
+                sources.insert(source)
+            }
+        }
+        return sources
+    }
+
+    /// The calendar day and the minute of that day an instant falls on.
+    static func calendarPosition(of instant: EvaluationInstant) -> (day: Int, minuteOfDay: Int) {
+        (LocalDay.of(instant), WeekClock.minuteOfWeek(instant) % WeekCoverage.minutesPerDay)
     }
 
     /// Blocked lists that should be shielded at the minute.
@@ -91,7 +115,7 @@ enum ScheduleEvaluator {
     /// Kinds that should be shielded at `instant`. Empty until protection has
     /// been activated.
     static func activeKinds(_ policy: PolicyDocument, at instant: EvaluationInstant) -> Set<ScheduleKind> {
-        activeKinds(policy, minuteOfWeek: WeekClock.minuteOfWeek(instant))
+        Set(activeSources(policy, at: instant).map(\.kind))
     }
 
     static func activeKinds(_ policy: PolicyDocument, minuteOfWeek: Int) -> Set<ScheduleKind> {
@@ -148,8 +172,69 @@ enum ScheduleEvaluator {
         )
     }
 
+    /// The same answer as `evaluate(_:minuteOfWeek:)`, on a calendar day.
+    ///
+    /// For a policy without vows the two agree. With vows the search looks far
+    /// enough ahead to see the last vow end and a week beyond it, so "until"
+    /// and "next" are real dates rather than a weekly pattern.
+    static func evaluate(_ policy: PolicyDocument, day: Int, minuteOfDay: Int) -> WeekEvaluation {
+        guard policy.isActivated else { return .inactive }
+
+        let minutesPerDay = WeekCoverage.minutesPerDay
+        let now = day * minutesPerDay + minuteOfDay
+        var activeKinds = Set<ScheduleKind>()
+        var activeNames: [String] = []
+        for schedule in policy.schedules where policy.covers(schedule, day: day, minuteOfDay: minuteOfDay) {
+            activeKinds.insert(schedule.kind)
+            activeNames.append(schedule.name)
+        }
+
+        var end = now + WeekCoverage.minutesPerWeek
+        if let bounded = policy.maxBoundedDay {
+            end = max(end, (bounded + 1) * minutesPerDay + WeekCoverage.minutesPerWeek)
+        }
+        // Index i is minute now + 1 + i.
+        let bits = policy.calendarBits(
+            of: policy.schedules,
+            firstDay: day - 1,
+            lastDay: end / minutesPerDay,
+            lo: now + 1,
+            hi: end + 1
+        )
+
+        if !activeKinds.isEmpty {
+            let untilRelease = bits.firstIndex(of: false).map { $0 + 1 }
+            return WeekEvaluation(
+                activeKinds: activeKinds,
+                activeScheduleNames: activeNames,
+                minutesUntilRelease: untilRelease,
+                isContinuous: untilRelease == nil,
+                minutesUntilNextStart: nil,
+                nextScheduleName: nil,
+                nextKind: nil
+            )
+        }
+
+        guard let index = bits.firstIndex(of: true) else { return .inactive }
+        let untilStart = index + 1
+        let start = now + untilStart
+        let next = policy.schedules.first {
+            policy.covers($0, day: start / minutesPerDay, minuteOfDay: start % minutesPerDay)
+        }
+        return WeekEvaluation(
+            activeKinds: [],
+            activeScheduleNames: [],
+            minutesUntilRelease: nil,
+            isContinuous: false,
+            minutesUntilNextStart: untilStart,
+            nextScheduleName: next?.name,
+            nextKind: next?.kind
+        )
+    }
+
     static func evaluate(_ policy: PolicyDocument, at instant: EvaluationInstant) -> ProtectionEvaluation {
-        let week = evaluate(policy, minuteOfWeek: WeekClock.minuteOfWeek(instant))
+        let (day, minute) = calendarPosition(of: instant)
+        let week = evaluate(policy, day: day, minuteOfDay: minute)
         return ProtectionEvaluation(
             activeKinds: week.activeKinds,
             activeScheduleNames: week.activeScheduleNames,

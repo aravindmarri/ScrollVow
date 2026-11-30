@@ -2583,6 +2583,1591 @@
     ],
     "strictMode": true
    }
+  },
+  {
+   "expectErrorCode": null,
+   "name": "a vow with its schedule",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     },
+     {
+      "id": "evening",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "Evening",
+      "vowId": "evenings",
+      "windows": [
+       {
+        "endMinute": 1320,
+        "startMinute": 1140,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "evenings",
+      "lastDay": 20520,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Reclaim my evenings",
+      "startDay": 20514
+     }
+    ]
+   }
+  },
+  {
+   "expectErrorCode": null,
+   "name": "an open-ended vow",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "evening",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "Evening",
+      "vowId": "evenings",
+      "windows": [
+       {
+        "endMinute": 1320,
+        "startMinute": 1140,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "evenings",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Reclaim my evenings",
+      "startDay": 20514
+     }
+    ]
+   }
+  },
+  {
+   "expectErrorCode": null,
+   "name": "twelve vows allowed",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v0",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Vow 0",
+      "startDay": 20514
+     },
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v1",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Vow 1",
+      "startDay": 20514
+     },
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v2",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Vow 2",
+      "startDay": 20514
+     },
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v3",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Vow 3",
+      "startDay": 20514
+     },
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v4",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Vow 4",
+      "startDay": 20514
+     },
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v5",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Vow 5",
+      "startDay": 20514
+     },
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v6",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Vow 6",
+      "startDay": 20514
+     },
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v7",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Vow 7",
+      "startDay": 20514
+     },
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v8",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Vow 8",
+      "startDay": 20514
+     },
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v9",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Vow 9",
+      "startDay": 20514
+     },
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v10",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Vow 10",
+      "startDay": 20514
+     },
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v11",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Vow 11",
+      "startDay": 20514
+     }
+    ]
+   }
+  },
+  {
+   "expectErrorCode": "too_many_vows",
+   "name": "thirteen vows",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v0",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Vow 0",
+      "startDay": 20514
+     },
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v1",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Vow 1",
+      "startDay": 20514
+     },
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v2",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Vow 2",
+      "startDay": 20514
+     },
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v3",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Vow 3",
+      "startDay": 20514
+     },
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v4",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Vow 4",
+      "startDay": 20514
+     },
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v5",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Vow 5",
+      "startDay": 20514
+     },
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v6",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Vow 6",
+      "startDay": 20514
+     },
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v7",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Vow 7",
+      "startDay": 20514
+     },
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v8",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Vow 8",
+      "startDay": 20514
+     },
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v9",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Vow 9",
+      "startDay": 20514
+     },
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v10",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Vow 10",
+      "startDay": 20514
+     },
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v11",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Vow 11",
+      "startDay": 20514
+     },
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v12",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Vow 12",
+      "startDay": 20514
+     }
+    ]
+   }
+  },
+  {
+   "expectErrorCode": "invalid_vow_identifier",
+   "name": "empty vow identifier",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Nameless",
+      "startDay": 20514
+     }
+    ]
+   }
+  },
+  {
+   "expectErrorCode": "invalid_vow_identifier",
+   "name": "vow identifier too long",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Long",
+      "startDay": 20514
+     }
+    ]
+   }
+  },
+  {
+   "expectErrorCode": "empty_vow_name",
+   "name": "blank vow name",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "  ",
+      "startDay": 20514
+     }
+    ]
+   }
+  },
+  {
+   "expectErrorCode": "vow_name_too_long",
+   "name": "vow name too long",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+      "startDay": 20514
+     }
+    ]
+   }
+  },
+  {
+   "expectErrorCode": null,
+   "name": "motivation at the limit",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "name": "V",
+      "startDay": 20514
+     }
+    ]
+   }
+  },
+  {
+   "expectErrorCode": "motivation_too_long",
+   "name": "motivation too long",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "name": "V",
+      "startDay": 20514
+     }
+    ]
+   }
+  },
+  {
+   "expectErrorCode": "invalid_vow_mode",
+   "name": "unknown mode",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v",
+      "lastDay": null,
+      "mode": "strict",
+      "motivation": "",
+      "name": "V",
+      "startDay": 20514
+     }
+    ]
+   }
+  },
+  {
+   "expectErrorCode": "invalid_vow_cooldown",
+   "name": "mindful with a cooldown",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 60,
+      "endedEarlyOn": null,
+      "id": "v",
+      "lastDay": null,
+      "mode": "mindful",
+      "motivation": "",
+      "name": "V",
+      "startDay": 20514
+     }
+    ]
+   }
+  },
+  {
+   "expectErrorCode": null,
+   "name": "mindful without a cooldown",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 0,
+      "endedEarlyOn": null,
+      "id": "v",
+      "lastDay": null,
+      "mode": "mindful",
+      "motivation": "",
+      "name": "V",
+      "startDay": 20514
+     }
+    ]
+   }
+  },
+  {
+   "expectErrorCode": null,
+   "name": "focus without a cooldown",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 0,
+      "endedEarlyOn": null,
+      "id": "v",
+      "lastDay": null,
+      "mode": "focus",
+      "motivation": "",
+      "name": "V",
+      "startDay": 20514
+     }
+    ]
+   }
+  },
+  {
+   "expectErrorCode": "invalid_vow_cooldown",
+   "name": "focus with too short a cooldown",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 30,
+      "endedEarlyOn": null,
+      "id": "v",
+      "lastDay": null,
+      "mode": "focus",
+      "motivation": "",
+      "name": "V",
+      "startDay": 20514
+     }
+    ]
+   }
+  },
+  {
+   "expectErrorCode": "invalid_vow_cooldown",
+   "name": "vow mode without a cooldown",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 0,
+      "endedEarlyOn": null,
+      "id": "v",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "V",
+      "startDay": 20514
+     }
+    ]
+   }
+  },
+  {
+   "expectErrorCode": "invalid_vow_cooldown",
+   "name": "vow mode with too long a cooldown",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 10081,
+      "endedEarlyOn": null,
+      "id": "v",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "V",
+      "startDay": 20514
+     }
+    ]
+   }
+  },
+  {
+   "expectErrorCode": "invalid_vow_period",
+   "name": "last day before the first",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v",
+      "lastDay": 20513,
+      "mode": "vow",
+      "motivation": "",
+      "name": "V",
+      "startDay": 20514
+     }
+    ]
+   }
+  },
+  {
+   "expectErrorCode": null,
+   "name": "a single day",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v",
+      "lastDay": 20514,
+      "mode": "vow",
+      "motivation": "",
+      "name": "V",
+      "startDay": 20514
+     }
+    ]
+   }
+  },
+  {
+   "expectErrorCode": null,
+   "name": "365 days allowed",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v",
+      "lastDay": 20878,
+      "mode": "vow",
+      "motivation": "",
+      "name": "V",
+      "startDay": 20514
+     }
+    ]
+   }
+  },
+  {
+   "expectErrorCode": "vow_too_long",
+   "name": "366 days",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v",
+      "lastDay": 20879,
+      "mode": "vow",
+      "motivation": "",
+      "name": "V",
+      "startDay": 20514
+     }
+    ]
+   }
+  },
+  {
+   "expectErrorCode": "duplicate_vow_id",
+   "name": "two vows with one identifier",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "A",
+      "startDay": 20514
+     },
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "B",
+      "startDay": 20514
+     }
+    ]
+   }
+  },
+  {
+   "expectErrorCode": "unknown_vow",
+   "name": "schedule in a vow that does not exist",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "evening",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "Evening",
+      "vowId": "evenings",
+      "windows": [
+       {
+        "endMinute": 1320,
+        "startMinute": 1140,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true
+   }
+  },
+  {
+   "expectErrorCode": null,
+   "name": "schedules of a draft do not count towards activities",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "s0",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S0",
+      "vowId": "d",
+      "windows": [
+       {
+        "endMinute": 20,
+        "startMinute": 0,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 50,
+        "startMinute": 30,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s1",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S1",
+      "vowId": "d",
+      "windows": [
+       {
+        "endMinute": 80,
+        "startMinute": 60,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 110,
+        "startMinute": 90,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s2",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S2",
+      "vowId": "d",
+      "windows": [
+       {
+        "endMinute": 140,
+        "startMinute": 120,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 170,
+        "startMinute": 150,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s3",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S3",
+      "vowId": "d",
+      "windows": [
+       {
+        "endMinute": 200,
+        "startMinute": 180,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 230,
+        "startMinute": 210,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s4",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S4",
+      "vowId": "d",
+      "windows": [
+       {
+        "endMinute": 260,
+        "startMinute": 240,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 290,
+        "startMinute": 270,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s5",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S5",
+      "vowId": "d",
+      "windows": [
+       {
+        "endMinute": 320,
+        "startMinute": 300,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 350,
+        "startMinute": 330,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s6",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S6",
+      "vowId": "d",
+      "windows": [
+       {
+        "endMinute": 380,
+        "startMinute": 360,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 410,
+        "startMinute": 390,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s7",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S7",
+      "vowId": "d",
+      "windows": [
+       {
+        "endMinute": 440,
+        "startMinute": 420,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 470,
+        "startMinute": 450,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s8",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S8",
+      "vowId": "d",
+      "windows": [
+       {
+        "endMinute": 500,
+        "startMinute": 480,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 530,
+        "startMinute": 510,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s9",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S9",
+      "vowId": "d",
+      "windows": [
+       {
+        "endMinute": 560,
+        "startMinute": 540,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 590,
+        "startMinute": 570,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s10",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S10",
+      "vowId": "d",
+      "windows": [
+       {
+        "endMinute": 620,
+        "startMinute": 600,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 650,
+        "startMinute": 630,
+        "weekdayMask": 2
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": null,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "d",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Draft",
+      "startDay": 20514
+     }
+    ]
+   }
+  },
+  {
+   "expectErrorCode": "too_many_activities",
+   "name": "schedules of a made vow count towards activities",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "s0",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S0",
+      "vowId": "m",
+      "windows": [
+       {
+        "endMinute": 20,
+        "startMinute": 0,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 50,
+        "startMinute": 30,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s1",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S1",
+      "vowId": "m",
+      "windows": [
+       {
+        "endMinute": 80,
+        "startMinute": 60,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 110,
+        "startMinute": 90,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s2",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S2",
+      "vowId": "m",
+      "windows": [
+       {
+        "endMinute": 140,
+        "startMinute": 120,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 170,
+        "startMinute": 150,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s3",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S3",
+      "vowId": "m",
+      "windows": [
+       {
+        "endMinute": 200,
+        "startMinute": 180,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 230,
+        "startMinute": 210,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s4",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S4",
+      "vowId": "m",
+      "windows": [
+       {
+        "endMinute": 260,
+        "startMinute": 240,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 290,
+        "startMinute": 270,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s5",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S5",
+      "vowId": "m",
+      "windows": [
+       {
+        "endMinute": 320,
+        "startMinute": 300,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 350,
+        "startMinute": 330,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s6",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S6",
+      "vowId": "m",
+      "windows": [
+       {
+        "endMinute": 380,
+        "startMinute": 360,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 410,
+        "startMinute": 390,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s7",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S7",
+      "vowId": "m",
+      "windows": [
+       {
+        "endMinute": 440,
+        "startMinute": 420,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 470,
+        "startMinute": 450,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s8",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S8",
+      "vowId": "m",
+      "windows": [
+       {
+        "endMinute": 500,
+        "startMinute": 480,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 530,
+        "startMinute": 510,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s9",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S9",
+      "vowId": "m",
+      "windows": [
+       {
+        "endMinute": 560,
+        "startMinute": 540,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 590,
+        "startMinute": 570,
+        "weekdayMask": 2
+       }
+      ]
+     },
+     {
+      "id": "s10",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "S10",
+      "vowId": "m",
+      "windows": [
+       {
+        "endMinute": 620,
+        "startMinute": 600,
+        "weekdayMask": 1
+       },
+       {
+        "endMinute": 650,
+        "startMinute": 630,
+        "weekdayMask": 2
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "m",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Made",
+      "startDay": 20514
+     }
+    ]
+   }
+  },
+  {
+   "expectErrorCode": "empty_vow_name",
+   "name": "a vow problem is reported before a schedule problem",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "v",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "",
+      "startDay": 20514
+     }
+    ]
+   }
   }
  ]
 }

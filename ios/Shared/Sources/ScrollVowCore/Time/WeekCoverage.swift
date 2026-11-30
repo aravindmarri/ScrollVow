@@ -170,6 +170,132 @@ extension PolicyDocument {
     }
 }
 
+// MARK: - Calendar coverage
+
+/// Coverage on real calendar days, which is what vows need: a vow's schedule
+/// counts only on the days of its period. Minutes are counted from midnight
+/// at the start of 1 January 1970 in wall-clock time, so minute `m` of day
+/// `d` is `d * 1440 + m`.
+///
+/// For a schedule outside any vow, calendar coverage is the weekly coverage
+/// repeated, and every question answered here has the same answer as the
+/// weekly one. The shared vectors check that.
+extension PolicyDocument {
+    /// Whether `schedule` shields at a minute of a calendar day. A window
+    /// belongs to the day it starts on, so one that started the evening
+    /// before can still cover the early hours.
+    func covers(_ schedule: FocusSchedule, day: Int, minuteOfDay: Int) -> Bool {
+        let previous = day - 1
+        let todayInForce = isInForce(schedule, on: day)
+        let previousInForce = isInForce(schedule, on: previous)
+        guard todayInForce || previousInForce else { return false }
+        for window in schedule.windows {
+            let span = window.durationMinutes
+            if todayInForce,
+               window.weekdayMask & (1 << LocalDay.weekday(day)) != 0,
+               minuteOfDay >= window.startMinute, minuteOfDay < window.startMinute + span {
+                return true
+            }
+            let shifted = minuteOfDay + WeekCoverage.minutesPerDay
+            if previousInForce,
+               window.weekdayMask & (1 << LocalDay.weekday(previous)) != 0,
+               shifted >= window.startMinute, shifted < window.startMinute + span {
+                return true
+            }
+        }
+        return false
+    }
+
+    /// Minutes in `lo..<hi` covered by windows of `schedules` that start on
+    /// days `firstDay...lastDay`. Index 0 is minute `lo`.
+    func calendarBits(of schedules: [FocusSchedule], firstDay: Int, lastDay: Int, lo: Int, hi: Int) -> [Bool] {
+        var bits = Array(repeating: false, count: max(0, hi - lo))
+        guard firstDay <= lastDay else { return bits }
+        for schedule in schedules {
+            for day in firstDay...lastDay where isInForce(schedule, on: day) {
+                let weekday = LocalDay.weekday(day)
+                for window in schedule.windows where window.weekdayMask & (1 << weekday) != 0 {
+                    let start = day * WeekCoverage.minutesPerDay + window.startMinute
+                    let from = max(start, lo)
+                    let to = min(start + window.durationMinutes, hi)
+                    if from < to {
+                        for minute in from..<to {
+                            bits[minute - lo] = true
+                        }
+                    }
+                }
+            }
+        }
+        return bits
+    }
+}
+
+extension WeekCoverage {
+    /// Protection that `before` gives and `after` does not, by owner: the
+    /// policy's own schedules (owner "") and each vow.
+    ///
+    /// Protection is a set of (minute, list) pairs on the calendar, from the
+    /// start of today until a week after the last vow ends. A pair an owner
+    /// protected stays protected if `after` covers that minute with the same
+    /// list, or one `relations` says contains it, through the same owner or
+    /// one whose changes wait at least as long. Without that last condition a
+    /// schedule could move from a strict vow into a gentle one, keep every
+    /// minute, and let the next change through at once.
+    ///
+    /// - Returns: the removed pairs for each owner that lost any, and the
+    ///   number of minutes, on any list, removed in the coming seven days.
+    static func removedByOwner(
+        from before: PolicyDocument,
+        to after: PolicyDocument,
+        relations: ListRelations,
+        today: Int,
+        strictness: (PolicyDocument, String) -> Int
+    ) -> (owners: [String: Int], minutesThisWeek: Int) {
+        let bounded = [before.maxBoundedDay, after.maxBoundedDay].compactMap { $0 }
+        let lastDay = ([today] + bounded).max()! + 7
+        let lo = today * minutesPerDay
+        let hi = (lastDay + 1) * minutesPerDay
+        let span = hi - lo
+
+        struct Source: Hashable {
+            var slot: Int
+            var owner: String
+        }
+        var afterBits: [Source: [Bool]] = [:]
+        for source in Set(after.schedules.map { Source(slot: $0.listSlot, owner: $0.owner) }) {
+            let mine = after.schedules.filter { $0.listSlot == source.slot && $0.owner == source.owner }
+            afterBits[source] = after.calendarBits(of: mine, firstDay: today - 1, lastDay: lastDay, lo: lo, hi: hi)
+        }
+
+        var owners: [String: Int] = [:]
+        var week = Array(repeating: false, count: 7 * minutesPerDay)
+        for source in Set(before.schedules.map { Source(slot: $0.listSlot, owner: $0.owner) }) {
+            let required = strictness(before, source.owner)
+            var still = Array(repeating: false, count: span)
+            for (other, bits) in afterBits
+            where relations.isCovered(source.slot, by: other.slot)
+                && (other.owner == source.owner || strictness(after, other.owner) >= required) {
+                for index in 0..<span where bits[index] {
+                    still[index] = true
+                }
+            }
+            let mine = before.schedules.filter { $0.listSlot == source.slot && $0.owner == source.owner }
+            let was = before.calendarBits(of: mine, firstDay: today - 1, lastDay: lastDay, lo: lo, hi: hi)
+            var count = 0
+            for index in 0..<span where was[index] && !still[index] {
+                count += 1
+                if index < week.count {
+                    week[index] = true
+                }
+            }
+            if count > 0 {
+                owners[source.owner, default: 0] += count
+            }
+        }
+        return (owners, week.filter { $0 }.count)
+    }
+}
+
 /// A point in time together with the time zone used to read it as wall-clock
 /// time. Protection is always evaluated against wall-clock time, which is what
 /// makes daylight-saving transitions behave the way people expect.

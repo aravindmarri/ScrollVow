@@ -169,6 +169,7 @@ class ScheduleDto {
     required this.isEnabled,
     required this.windows,
     this.selectionSlot,
+    this.vowId,
   });
 
   String id;
@@ -179,6 +180,60 @@ class ScheduleDto {
 
   /// The blocked list this schedule shields. `null` is the main list.
   int? selectionSlot;
+
+  /// The vow this schedule belongs to. `null` follows the policy's own rules.
+  String? vowId;
+}
+
+// ---------------------------------------------------------------------------
+// Vows
+// ---------------------------------------------------------------------------
+
+/// How a vow treats a change that would weaken it, from gentlest to strictest.
+enum VowModeDto { mindful, focus, vow }
+
+/// Where a vow stands, worked out by the native engine for today.
+enum VowStateDto { draft, scheduled, active, changePending, completed, recoveryPending, interrupted }
+
+/// A commitment. Days are numbers: days since 1 January 1970.
+///
+/// When sent with `upsertVow` only the name, motivation, mode, days and
+/// cooldown are read. Being made, ending early and the state are the engine's
+/// to set.
+class VowDto {
+  VowDto({
+    required this.id,
+    required this.name,
+    required this.motivation,
+    required this.mode,
+    required this.startDay,
+    required this.cooldownMinutes,
+    required this.state,
+    required this.archivedSchedules,
+    this.lastDay,
+    this.committedOn,
+    this.endedEarlyOn,
+  });
+
+  String id;
+  String name;
+
+  /// The user's own reason. Private: never logged by either side.
+  String motivation;
+  VowModeDto mode;
+  int startDay;
+  int cooldownMinutes;
+  VowStateDto state;
+
+  /// Schedules filed away after the vow finished, for its history.
+  List<ScheduleDto> archivedSchedules;
+
+  /// Inclusive. `null` is open-ended.
+  int? lastDay;
+
+  /// `null` for a draft.
+  int? committedOn;
+  int? endedEarlyOn;
 }
 
 // ---------------------------------------------------------------------------
@@ -208,6 +263,18 @@ enum PolicyOperationKindDto {
   /// Delete the blocked list in slot `intValue`. Refused while a schedule
   /// uses it.
   deleteSelectionList,
+
+  /// Create a draft vow, or edit one. The payload is `vow`.
+  upsertVow,
+
+  /// Make the draft vow `vowId`.
+  commitVow,
+
+  /// End the vow `vowId` early. Waits for the vow's cooldown.
+  endVow,
+
+  /// Delete the vow `vowId`: a draft, or a vow that has finished.
+  deleteVow,
 }
 
 enum ReductionReasonDto {
@@ -217,6 +284,8 @@ enum ReductionReasonDto {
   removalGuardDisabled,
   selectionReduced,
   accountabilityPinRemoved,
+  commitmentShortened,
+  modeWeakened,
 }
 
 class PolicyChangeRequestDto {
@@ -227,6 +296,8 @@ class PolicyChangeRequestDto {
     this.boolValue,
     this.intValue,
     this.stringValue,
+    this.vow,
+    this.vowId,
     this.accountabilityPin,
   });
 
@@ -236,6 +307,8 @@ class PolicyChangeRequestDto {
   bool? boolValue;
   int? intValue;
   String? stringValue;
+  VowDto? vow;
+  String? vowId;
 
   /// Only read when a PIN is configured and the change reduces protection.
   /// Never logged, never persisted.
@@ -306,6 +379,8 @@ class PolicySnapshotDto {
     required this.schedules,
     required this.pendingChanges,
     required this.selectionLists,
+    required this.vows,
+    required this.today,
     required this.applicationCount,
     required this.categoryCount,
     required this.webDomainCount,
@@ -324,6 +399,13 @@ class PolicySnapshotDto {
 
   /// The blocked lists besides the main one, in slot order.
   List<SelectionListDto> selectionLists;
+
+  /// Vows, drafts included, with the state each is in today.
+  List<VowDto> vows;
+
+  /// The day number the engine took to be today when it worked out the
+  /// states. The Flutter side counts a vow's days from it.
+  int today;
 
   /// Counts of the main list.
   int applicationCount;
@@ -585,6 +667,7 @@ class SimulationNoteDto {
     this.sameList,
     this.slot,
     this.changeId,
+    this.vowId,
   });
 
   String code;
@@ -600,6 +683,7 @@ class SimulationNoteDto {
   bool? sameList;
   int? slot;
   String? changeId;
+  String? vowId;
 }
 
 class SimulationDto {

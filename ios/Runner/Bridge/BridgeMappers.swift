@@ -48,7 +48,8 @@ extension FocusSchedule {
                     endMinute: Int64(window.endMinute)
                 )
             },
-            selectionSlot: selectionSlot.map(Int64.init)
+            selectionSlot: selectionSlot.map(Int64.init),
+            vowId: vowId
         )
     }
 
@@ -65,7 +66,74 @@ extension FocusSchedule {
                     endMinute: Int(clamping: window.endMinute)
                 )
             },
-            selectionSlot: dto.selectionSlot.map { Int(clamping: $0) }
+            selectionSlot: dto.selectionSlot.map { Int(clamping: $0) },
+            vowId: dto.vowId
+        )
+    }
+}
+
+// MARK: - Vows
+
+extension VowMode {
+    var dto: VowModeDto {
+        switch self {
+        case .mindful: return .mindful
+        case .focus: return .focus
+        case .vow: return .vow
+        }
+    }
+
+    init(dto: VowModeDto) {
+        switch dto {
+        case .mindful: self = .mindful
+        case .focus: self = .focus
+        case .vow: self = .vow
+        }
+    }
+}
+
+extension VowState {
+    var dto: VowStateDto {
+        switch self {
+        case .draft: return .draft
+        case .scheduled: return .scheduled
+        case .active: return .active
+        case .changePending: return .changePending
+        case .completed: return .completed
+        case .recoveryPending: return .recoveryPending
+        case .interrupted: return .interrupted
+        }
+    }
+}
+
+extension Vow {
+    func dto(state: VowState) -> VowDto {
+        VowDto(
+            id: id,
+            name: name,
+            motivation: motivation,
+            mode: mode.dto,
+            startDay: Int64(startDay),
+            cooldownMinutes: Int64(cooldownMinutes),
+            state: state.dto,
+            archivedSchedules: archivedSchedules.map(\.dto),
+            lastDay: lastDay.map(Int64.init),
+            committedOn: committedOn.map(Int64.init),
+            endedEarlyOn: endedEarlyOn.map(Int64.init)
+        )
+    }
+
+    /// Only what the user chooses is read from the bridge. Being made, ending
+    /// early and settling are the engine's to record.
+    init(dto: VowDto) {
+        self.init(
+            id: dto.id,
+            name: dto.name,
+            motivation: dto.motivation,
+            mode: VowMode(dto: dto.mode),
+            startDay: Int(clamping: dto.startDay),
+            lastDay: dto.lastDay.map { Int(clamping: $0) },
+            cooldownMinutes: Int(clamping: dto.cooldownMinutes)
         )
     }
 }
@@ -99,6 +167,8 @@ extension ReductionReason {
         case .removalGuardDisabled: return .removalGuardDisabled
         case .selectionReduced: return .selectionReduced
         case .accountabilityPinRemoved: return .accountabilityPinRemoved
+        case .commitmentShortened: return .commitmentShortened
+        case .modeWeakened: return .modeWeakened
         }
     }
 }
@@ -115,6 +185,10 @@ extension PolicyOperation {
         case .removeAccountabilityPin: return isPinRecovery ? .resetAccountabilityPin : .removeAccountabilityPin
         case .upsertSelectionList: return .upsertSelectionList
         case .deleteSelectionList: return .deleteSelectionList
+        case .upsertVow: return .upsertVow
+        case .commitVow: return .commitVow
+        case .endVow: return .endVow
+        case .deleteVow: return .deleteVow
         }
     }
 
@@ -149,6 +223,18 @@ extension PolicyOperation {
         case .deleteSelectionList:
             guard let slot = request.intValue else { return nil }
             self = .deleteSelectionList(slot: Int(clamping: slot))
+        case .upsertVow:
+            guard let vow = request.vow else { return nil }
+            self = .upsertVow(Vow(dto: vow))
+        case .commitVow:
+            guard let identifier = request.vowId else { return nil }
+            self = .commitVow(id: identifier)
+        case .endVow:
+            guard let identifier = request.vowId else { return nil }
+            self = .endVow(id: identifier)
+        case .deleteVow:
+            guard let identifier = request.vowId else { return nil }
+            self = .deleteVow(id: identifier)
         }
     }
 }
@@ -186,6 +272,8 @@ extension PolicyView {
             schedules: policy.schedules.map(\.dto),
             pendingChanges: pendingDtos,
             selectionLists: policy.selectionLists.sorted { $0.slot < $1.slot }.map(\.dto),
+            vows: policy.vows.map { $0.dto(state: VowEngine.state(of: $0, in: policy, today: today)) },
+            today: Int64(today),
             applicationCount: Int64(policy.selectionCounts.applications),
             categoryCount: Int64(policy.selectionCounts.categories),
             webDomainCount: Int64(policy.selectionCounts.webDomains),
@@ -432,7 +520,8 @@ extension Simulation {
                     continuing: note.continuing,
                     sameList: note.sameList,
                     slot: note.slot.map(Int64.init),
-                    changeId: note.changeId
+                    changeId: note.changeId,
+                    vowId: note.vowId
                 )
             },
             activitiesRequired: Int64(activitiesRequired),

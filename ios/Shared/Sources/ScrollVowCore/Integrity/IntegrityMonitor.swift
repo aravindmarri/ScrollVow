@@ -429,7 +429,9 @@ extension IntegrityFacts {
             policy: policyFact,
             activated: activated,
             intendedSlots: outcome.intendedSlots.sorted(),
-            nextStartKnown: policy.map { !$0.coverage().isEmpty } ?? false,
+            // From the calendar evaluation, so that a vow that has finished
+            // no longer counts as something coming.
+            nextStartKnown: outcome.primaryEvaluation.isActive || outcome.primaryEvaluation.nextStartAt != nil,
             slots: slots,
             legacyShieldApplied: shields.isLegacyShieldApplied(),
             monitoringPlanned: planned,

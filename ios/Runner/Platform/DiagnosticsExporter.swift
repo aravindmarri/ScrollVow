@@ -47,6 +47,11 @@ enum DiagnosticsExporter {
                 let users = policy.schedules.filter { $0.listSlot == list.slot }.count
                 lines.append("  list \(list.slot): \(list.counts.total) items, used by \(users) schedules")
             }
+            // Vows by state only. Their names and the reasons behind them are
+            // the user's own words.
+            let today = AppEngine.day(of: Date())
+            let states = policy.vows.map { VowEngine.state(of: $0, in: policy, today: today).rawValue }
+            lines.append("  vows: \(policy.vows.count)" + (states.isEmpty ? "" : " (\(states.joined(separator: ", ")))"))
             lines.append("  recovered from backup: \(recovered)")
         case .missing:
             lines.append("  not configured")

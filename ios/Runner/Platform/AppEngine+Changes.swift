@@ -68,6 +68,7 @@ extension AppEngine {
             let assessment = try StrictModeEngine.assess(
                 operation,
                 in: view.policy,
+                today: view.today,
                 selectionReduces: selectionReduces,
                 relations: listRelations(for: view.policy)
             )
@@ -112,6 +113,7 @@ extension AppEngine {
             let assessment = try StrictModeEngine.assess(
                 operation,
                 in: early.policy,
+                today: early.today,
                 selectionReduces: selectionReduces,
                 relations: listRelations(for: early.policy)
             )
@@ -151,7 +153,8 @@ extension AppEngine {
             result = try StrictModeEngine.submit(
                 operation,
                 to: view.policy,
-                now: Date(),
+                now: view.now,
+                today: view.today,
                 selectionReduces: selectionReduces,
                 relations: listRelations(for: view.policy)
             )
@@ -401,7 +404,7 @@ extension AppEngine {
             }
 
             let operation = PolicyOperation.selectionChange(slot: slot)
-            let assessment = try StrictModeEngine.assess(operation, in: policy, selectionReduces: true)
+            let assessment = try StrictModeEngine.assess(operation, in: policy, today: view.today, selectionReduces: true)
             if requiresPin(for: operation, assessment: assessment, policy: policy) {
                 try store.save(proposed, slot: slot, to: .draft)
                 _ = await reconcile(.policyChanged, authorization: status)
