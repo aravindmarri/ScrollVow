@@ -2,7 +2,7 @@
 
 What the next-generation plan asks for, what the repository already has, what stands between the two, and whether Apple's public APIs allow it.
 
-This page is the feature-gap analysis from Phase 0 of [ROADMAP.md](../ROADMAP.md). It is updated at the end of every phase. [DEVELOPMENT_STATUS.md](../DEVELOPMENT_STATUS.md) remains the record of what was actually run.
+This page is the feature-gap analysis from Phase 0 of [ROADMAP.md](../ROADMAP.md). It is updated at the end of every phase; last at the end of Phase 1, on 30 November 2026. [DEVELOPMENT_STATUS.md](../DEVELOPMENT_STATUS.md) remains the record of what was actually run.
 
 ## How to read the status column
 
@@ -23,10 +23,10 @@ A feature is listed at the highest level that all of its parts have reached. "Te
 | 5 | **Vow Engine**: commitments with a duration, a motivation and a state machine | One policy; recurring schedules; strict mode; one pending change per target, delayed by a monotonic clock; cancel a pending change | No commitment with a start and an end, no states, no per-commitment selection, no readable change history | 2 | Proposed |
 | 6 | **Mindful mode**: pauses, reflection, budgets | A shield with one button that closes the app | Nothing mindful. See "pause before opening" under Apple APIs | 2, 3 | Proposed |
 | 6 | **Focus mode**: schedules, instant sessions, per-schedule selections | Recurring schedules of five kinds; website blocking through the same picker | No instant session. Per-schedule selections: **Phase 1** | 1, 2 | See 6a |
-| 6a | Per-schedule selections (named blocked lists) | One blocked list shared by every schedule | A schedule could not block a different set of apps | 1 | Implemented (see [DEVELOPMENT_STATUS.md](../DEVELOPMENT_STATUS.md) for what CI has confirmed) |
+| 6a | Per-schedule selections (named blocked lists) | The main list and up to eight named ones; a shield store per list; a list chooser in the schedule editor; a Blocked lists screen | Device behaviour of several stores is unobserved (scenarios 21 to 23) | 1 | **Tested**: the rules by Swift tests and shared vectors, the screens by Dart widget tests against the simulated engine. Compiled into the unsigned iOS build. The store-per-list code that talks to ManagedSettings is compiled only |
 | 6 | **Vow mode**: no immediate override, mandatory cooldown, change history | Strict mode with a cooldown of one hour to seven days; partner PIN; conservative clock | It is a global switch, not a property of a commitment | 2 | Proposed |
-| 7 | **VowGuard**: protection integrity monitoring | Six dashboard states, eleven issue codes, a read-back of the shield stores, three recovery actions | No single report, no separation of intent from observation from evidence, no dedicated screen | 1 | Implemented (as above) |
-| 8 | **Policy simulator** | A weekly timeline; an onboarding review | No hour-by-hour view, no pending changes, no daylight-saving or capacity information, no explanations | 1 | Implemented (as above) |
+| 7 | **VowGuard**: protection integrity monitoring | One report with eight states, three separate levels of knowledge and 26 findings, each with a remedy; a Protection health screen; evidence recorded by the shield extension; a count of missed boundaries. See [protection-integrity.md](protection-integrity.md) | Whether the evidence is recorded on a device is unobserved (scenarios 24, 25, 27) | 1 | **Tested**: the judgement by Swift tests and 40 shared vectors, the screens by Dart widget tests. Compiled. Gathering the facts from real stores, and the extension's write, are compiled only |
+| 8 | **Policy simulator** | The next seven days by the rules that enforce: segments per schedule and list, pending changes, clock changes, overlaps, short gaps, redundant schedules, empty lists, monitoring capacity; a preview of an unsaved edit | Agreement with what a phone does is unobserved (scenario 26). The simulated engine used off iOS has no clock changes | 1 | **Tested**: Swift tests and 21 shared vectors; Dart widget tests. Compiled |
 | 9 | **VowSense**: offline intelligence | Routine suggestion with a deterministic validator; weekly summary; assistant; plain-code fallbacks for all of them | No pattern analysis, no commitment suggestions, no explanation of conflicts or diagnostics | 3 | Proposed |
 | 10 | **LifeSync**: calendar-aware protection | Nothing | Everything | 3 | Proposed |
 | 11 | **VowReset**: alternatives to scrolling | Nothing | Everything | 4 | Proposed |
@@ -34,13 +34,13 @@ A feature is listed at the highest level that all of its parts have reached. "Te
 | 13 | **VowPartner**: offline accountability | Partner PIN in the Keychain (PBKDF2, rate limited); delayed removal; forgotten-PIN recovery after at least 72 hours | No approval history; no signed in-person approval | 4 | Proposed |
 | 14 | **VowKey**: NFC and QR | Nothing | Everything | 4 | Proposed |
 | 15 | **Usage budgets** | Nothing | Everything | 3 | Proposed |
-| 16 | **Interface redesign** | "Obsidian and Copper" theme with design tokens; four tabs | New palette; Today and Vows tabs; a prominent protection status | 5 | Proposed (the protection status indicator arrives with VowGuard in Phase 1) |
+| 16 | **Interface redesign** | "Obsidian and Copper" theme with design tokens; four tabs; Home links to Protection health | New palette; Today and Vows tabs; a prominent protection status | 5 | Proposed |
 | 17 | **Onboarding** | Eight steps: welcome, privacy, access, office hours, sleep, selection, strict mode, review | Goals, mode choice, a first commitment, a schedule preview | 5 | Proposed |
 | 18 | **Widgets, Live Activities, App Intents** | Nothing | New extension targets and a read-only view of the shared state | 5 | Proposed |
 | 19 | **Apple Watch companion** | Nothing | A watchOS target | 5 | Proposed |
-| 20 | **Privacy, security, recovery** | Atomic, checksummed policy file with a backup; cross-process lock; Keychain; log redaction; offline guard; fail-closed reconciliation | Encrypted local backup and restore; serialised policy writes; recovery when run-time state is lost. The last two: **Phase 1** | 1, 6 | Partly implemented |
+| 20 | **Privacy, security, recovery** | Atomic, checksummed policy file with a backup; cross-process lock; Keychain; log redaction; offline guard; fail-closed reconciliation that consults the shield stores when the run-time state is lost; policy changes that decide and save without waiting in between; recovery that restores blocked lists; a remedy for every finding | Encrypted local backup and restore | 1, 6 | Phase 1 part: **Tested** where it lives in the core (the reconciler), compiled where it lives in the app (`AppEngine`). Backup and restore: Proposed |
 | 21 | **Safari distraction filtering** | Nothing | An investigation, then perhaps a Safari Web Extension | 6 | Proposed |
-| 22 | **Tests** | 133 Swift tests, 346 Dart tests, one simulator integration test, twenty documented device scenarios | Coverage for every new feature; native enforcement code that no test reaches | every phase | Ongoing |
+| 22 | **Tests** | 187 Swift tests, 595 Dart tests, 210 shared vector cases, one simulator integration test, twenty-eight documented device scenarios | Coverage for every new feature; native enforcement code that no test reaches | every phase | Ongoing |
 
 ## Apple APIs: what is possible
 

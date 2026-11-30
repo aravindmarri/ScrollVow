@@ -20,7 +20,7 @@ Emergency calls are never affected by ScrollVow.
 
 | Home shows | Meaning | What to do |
 | --- | --- | --- |
-| **Protected** | Shields are applied and verified | Nothing |
+| **Active** | A protected stretch is under way and ScrollVow's own records agree with it. The status turns green once iOS has been seen to draw a shield in this stretch | Nothing. To see for yourself, open an app on your blocked list |
 | **Scheduled** | Nothing is blocked now; the next window is named | Nothing |
 | **Not protecting** | No enabled schedule | Add or enable a schedule |
 | **Access needed** | Screen Time access is off; nothing is being blocked | See "Access needed" below |
@@ -29,6 +29,8 @@ Emergency calls are never affected by ScrollVow.
 | **Status unknown** | The app could not reach its own engine, so it claims nothing | Tap Try again; if it persists, restart the app |
 
 A banner reading "Preview build: the protection engine is simulated. Nothing is being blocked." means you are not running a real iOS build.
+
+Under the status, **Protection health** says how many things there are to look at. That screen shows what the status rests on: what the plan calls for, whether ScrollVow's own settings read back as planned, and whether iOS has been seen to draw a shield. Every problem it lists has a button that deals with it, and **Check again** re-reads everything. See [protection-integrity.md](protection-integrity.md).
 
 ## Situations
 
@@ -73,10 +75,12 @@ If the request fails, the app says why: Screen Time is restricted on the device,
 
 | Issue shown | Cause | Fix |
 | --- | --- | --- |
-| Nothing is selected to block | The blocked list is empty | Choose what to block |
+| Nothing is selected to block | The main list is empty | Choose what to block |
+| “Social” is empty, so the schedules that use it block nothing | A list that a schedule uses has nothing in it | Choose what to block, which opens the picker for that list |
 | iOS cleared your blocked list when Screen Time access was turned off | Access was revoked and restored | Choose what to block again |
 | iOS did not accept every schedule, so protection may not start on time | DeviceActivity refused a registration | Tap **Register schedules again**. If it keeps failing, share diagnostics: the log records the reason iOS gave |
-| The shield could not be confirmed as applied | What iOS reports does not match what was asked for | Tap **Register schedules again**, which also re-checks the shields; reopen the app; if it persists, share diagnostics |
+| “Main list” should be shielded now, but its shield settings are not in place | ScrollVow's own shield settings do not read back as planned | Tap **Apply protection again**; if it persists, share diagnostics |
+| The background check has not been seen to run lately | The extension iOS wakes at each start and end of a window was not seen at the last few of them | Tap **Register schedules again**. Opening ScrollVow has already brought protection up to date |
 | The iOS Simulator cannot enforce shields | Running in the Simulator | Use a physical iPhone |
 | This build cannot reach its shared storage (App Group) | The build lacks its App Group entitlement | A build problem — see [ios-signing.md](ios-signing.md) |
 
@@ -98,7 +102,7 @@ Pending changes that were waiting when the files were lost are not restored. Req
 iOS delivers the start and end of a window when the phone is next used, so a few moments' lag is normal. If it is more than that:
 
 1. Open ScrollVow once. It re-evaluates the schedule and applies whatever is due.
-2. Check Home for **Needs attention**.
+2. Check Home for **Needs attention**, and open **Protection health**. "Schedule boundaries it missed in a row" counts the starts and ends at which the background check was not seen to run.
 3. If it keeps happening, turn on Settings → Developer diagnostics, reproduce it, and use **Share diagnostics**. The file contains states and counts, not your schedules or selections.
 
 ### Shields are up outside my schedule
@@ -108,6 +112,14 @@ If the clock or the time zone changed recently, this is deliberate: for up to 24
 ### History or statistics disappeared
 
 The app's database holds history and a copy of the configuration. If the file is damaged it is set aside and a new one is created; the configuration is copied back from the engine and **protection is unaffected**, but recorded history is lost. Settings → Check local database runs SQLite's integrity check on demand.
+
+### I am not sure what a schedule will do
+
+Schedule → **Preview the next 7 days** lists the coming days hour by hour, with the changes that are waiting drawn from the moment they may take effect. The schedule editor has the same preview for a change you have not saved yet. It is what the rules say will happen, not a report of what the iPhone is doing.
+
+### A list I want to delete cannot be deleted
+
+A blocked list cannot be deleted while any schedule uses it, including a paused one. Move those schedules to another list first. Moving a schedule to a different list counts as removing protection unless the new list contains everything the old one does, so it follows the change delay.
 
 ### The app will not open
 
@@ -120,6 +132,7 @@ ScrollVow keeps its data out of iCloud and computer backups on purpose, and does
 ## For developers
 
 - All enforcement state is in the App Group container under `Library/Application Support/ScrollVow/` ([architecture.md](architecture.md) lists the files). Deleting the app removes it.
+- If the policy file, its backup and the run-time state are all missing while a shield store is set, the engine does not take that for a fresh install. It leaves the shield and asks for recovery (scenario 28 in [acceptance-tests.md](acceptance-tests.md)).
 - The Keychain record for the PIN can outlive an uninstall; the app clears it on the first launch of a fresh install.
 - To reproduce "Configuration problem" on a development build, corrupt `policy.json` and `policy.backup.json` while a shield is up. The expected behaviour is that the shield stays and the app offers recovery.
 - There is intentionally no debug switch that clears shields. During development, use the exit above or delete the app.

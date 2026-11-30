@@ -1,10 +1,10 @@
 # Physical-device acceptance tests
 
-These twenty scenarios decide whether ScrollVow does what it says. They can only be run on a real iPhone with a signed build that carries the Family Controls entitlement; the iOS Simulator cannot enforce shields.
+These twenty-eight scenarios decide whether ScrollVow does what it says. They can only be run on a real iPhone with a signed build that carries the Family Controls entitlement; the iOS Simulator cannot enforce shields.
 
 ## Status
 
-**Not executed. None of the twenty scenarios has been run.** No signed build and no iPhone were available to the project. Every "Result" below reads *Not executed* until someone runs it and records what they saw.
+**Not executed. None of the twenty-eight scenarios has been run.** No signed build and no iPhone were available to the project. Every "Result" below reads *Not executed* until someone runs it and records what they saw.
 
 Rules for filling this in:
 
@@ -48,6 +48,16 @@ Rules for filling this in:
 | 18 | Apple Intelligence offline | Not executed |
 | 19 | Website restrictions | Not executed |
 | 20 | Essential phone functions | Not executed |
+| 21 | Two blocked lists at different hours | Not executed |
+| 22 | Overlapping schedules on different lists | Not executed |
+| 23 | No shield store left behind | Not executed |
+| 24 | Protection health: evidence of a shield | Not executed |
+| 25 | Protection health: findings and their remedies | Not executed |
+| 26 | The seven-day preview against what happens | Not executed |
+| 27 | Boundaries the background check missed | Not executed |
+| 28 | Lost state does not lift a shield | Not executed |
+
+Scenarios 21 to 28 were added with the reliability work (blocked lists, protection health, the preview). They are the only way to check the parts of it that automated tests cannot reach.
 
 ## Common setup
 
@@ -70,7 +80,7 @@ To test at a convenient time, create a schedule that covers the present moment i
 **Expected.**
 - iOS shows a shield instead of the app, with ScrollVow's wording ("You chose to protect this time.") and exactly one button, **Go Back**. There is no "Ignore Limit", no "Ask for more time", no second button.
 - Tapping **Go Back** closes the shield and returns to the Home Screen.
-- In ScrollVow, Home shows the protected state, names "Office hours" and gives the end time. Insights later shows a session for today and one recorded press of the shield button.
+- In ScrollVow, Home shows **Active**, names "Office hours" and gives the end time. Because a shield has now been drawn, Home also says when iOS last drew one and the status is green (scenario 24 looks at this closely). Insights later shows a session for today and one recorded press of the shield button.
 
 **Known limits.** The shield's layout is drawn by iOS. If the wording is iOS's default, the shield configuration extension did not run: note it.
 
@@ -194,7 +204,7 @@ To test at a convenient time, create a schedule that covers the present moment i
 
 **Steps.** Add a study schedule 16:00–18:00 on weekdays, overlapping the end of office hours. Observe at 16:30, 17:00 and 18:00. Then make an office window and the sleep window overlap and repeat around the boundary.
 
-**Expected.** At 17:00, when office hours end, the apps **stay shielded** because the study window is still active; they are released at 18:00. Home lists both schedules while both are active and shows the later end time. Each kind of schedule holds its own shield store, so one ending cannot release the other.
+**Expected.** At 17:00, when office hours end, the apps **stay shielded** because the study window is still active; they are released at 18:00. Home lists both schedules while both are active and shows the later end time. Both schedules here block the main list, so nothing is released until the last of them ends. Scenario 22 repeats this with two different lists.
 
 **Result.** Not executed.
 
@@ -222,7 +232,7 @@ To test at a convenient time, create a schedule that covers the present moment i
 
 **Expected.**
 - The blocked app opens: iOS lifts every shield when access is revoked. This is a platform limit, not a bug.
-- ScrollVow does **not** show "Protected". Home shows that Screen Time access is required and says nothing is being blocked. An "authorization lost" event is recorded.
+- ScrollVow does **not** show "Active". Home shows that Screen Time access is required and says nothing is being blocked. An "authorization lost" event is recorded.
 - Record whether iOS shows an authorization prompt when ScrollVow is opened in this state.
 
 **Result.** Not executed.
@@ -267,6 +277,136 @@ To test at a convenient time, create a schedule that covers the present moment i
 
 **Result.** Not executed.
 
+## 21. Two blocked lists at different hours
+
+**Setup.** Schedule → Blocked lists → Add. Name the list "Social" and choose two apps for it that are **not** on the main list. Add a schedule for a time that does not overlap office hours (for example 18:00–20:00 on weekdays) and, under **Blocks**, choose "Social".
+
+**Steps.** During office hours open a main-list app and a "Social" app. During the evening schedule open both again.
+
+**Expected.**
+- Office hours: the main-list app is shielded; the "Social" app opens.
+- Evening: the "Social" app is shielded; the main-list app opens.
+- The Schedule tab shows "Blocks “Social”" under the evening schedule. Home names the schedule that is active each time.
+
+**Known limits.** Unverified assumption: iOS combines several named `ManagedSettings` stores of one app as Apple's documentation describes.
+
+**Result.** Not executed.
+
+## 22. Overlapping schedules on different lists
+
+**Steps.** Change the evening schedule from scenario 21 so that it starts at 16:00, overlapping the last hour of office hours. Observe at 16:30, at 17:05 and after the evening schedule ends. Then open the preview (Schedule → Preview the next 7 days) and read what it says about 17:00.
+
+**Expected.**
+- 16:30: apps on both lists are shielded.
+- 17:05: office hours have ended. Main-list apps open; "Social" apps are still shielded. One list ending does not release the other.
+- The preview says that office hours end at 17:00 but the evening schedule continues, and that what only office hours blocks is released then.
+
+**Result.** Not executed.
+
+## 23. No shield store left behind
+
+**Steps.**
+1. While the evening schedule is active, edit it and move it to the main list. Read what the app says. Wait out the delay if one is imposed, then open ScrollVow.
+2. With no schedule using "Social", delete the list (Schedule → Blocked lists → Delete).
+3. Open the apps that were on "Social" during a window, and outside one.
+4. If you have a build from before blocked lists existed: install it, activate protection, then update to this build during a protected window and open ScrollVow once.
+
+**Expected.**
+- Step 1: moving a schedule to another list is treated as removing protection (unless the new list contains everything the old one does), so it waits for the delay. Until then the "Social" apps stay shielded.
+- Step 2: the delete button is unavailable while any schedule, even a paused one, uses the list. Once nothing uses it, deleting applies at once.
+- Step 3: after the list is deleted, its apps open at all times. Nothing that was only on "Social" stays shielded. Protection health does not report shield settings that no schedule calls for.
+- Step 4: after the update the main list is shielded as before. Once ScrollVow has been opened, Protection health does not report shield settings left by an earlier version.
+
+**Known limits.** Before iOS 26.5 an app cannot list the shield stores it has configured. ScrollVow therefore uses a fixed set of nine store names and visits all of them at every check. This scenario is what shows whether that is enough.
+
+**Result.** Not executed.
+
+## 24. Protection health: evidence of a shield
+
+**Steps.**
+1. At the start of a window, **before opening any blocked app**, open ScrollVow → Home → Protection health.
+2. Go to the Home Screen and open a blocked app, so that iOS draws the shield. Tap **Go Back**.
+3. Return to Protection health and tap **Check again**. Look at Home as well.
+4. Wait for the window to end and for the next one to begin. Open Protection health again without opening a blocked app.
+
+**Expected.**
+- Step 1: the state is "Configured and active". The plan line says something should be blocked; the records line says the settings read back as planned; the last line says iOS has **not** been seen to draw a shield yet and that this is normal. Home says **Active** and is **not** green.
+- Step 3: the last line now says iOS drew a shield at the time of step 2, during this protected stretch. "Shields drawn by iOS" has gone up. Home is green and says when iOS last drew a shield.
+- Step 4: the last line says the last shield was drawn before this stretch began and that none has been seen since. Home is not green.
+
+**Record.** Whether the count goes up once per shield shown, or less often (iOS may cache a shield's appearance). That decides how the evidence should be worded.
+
+**Result.** Not executed.
+
+## 25. Protection health: findings and their remedies
+
+**Steps.** For each row, cause the condition, open Protection health, read the finding, use its button, and tap **Check again**.
+
+| Condition | How to cause it |
+| --- | --- |
+| Access revoked | Settings app → Screen Time → turn off ScrollVow's access |
+| A list a schedule uses is empty | Create a list, give it to a schedule, choose nothing for it |
+| A change has finished waiting | Request a reduction with the shortest delay; leave ScrollVow closed until after it is due; open ScrollVow and go straight to Protection health |
+
+**Expected.**
+- Access revoked: "Awaiting authorization"; the records line says "Not checked"; the finding says access was turned off and that the blocked lists were cleared. **Allow Screen Time access** asks iOS again. Afterwards each list that a schedule uses asks to be chosen again.
+- Empty list: "Degraded"; the finding names the list; **Choose what to block** opens Apple's picker for that list, not for the main one.
+- Finished waiting: by the time the screen is shown the change has been applied, because opening ScrollVow applies what is due. Record whether the finding is ever visible.
+- In every case the state returns to "Configured and active" or "Scheduled" once the cause is removed, and **Export diagnostics** opens the share sheet only when tapped.
+
+**Result.** Not executed.
+
+## 26. The seven-day preview against what happens
+
+**Steps.**
+1. Open Schedule → Preview the next 7 days. Write down, for today and tomorrow, the hours it lists and anything under "Worth knowing" and "Changes that are waiting".
+2. Request a reduction (for example shorten office hours) and open the preview again.
+3. Over the two days, note when a blocked app is in fact shielded and released, and when the waiting change takes effect.
+4. In the schedule editor, change the hours and tap **Preview the next 7 days** without saving. Go back.
+
+**Expected.**
+- The screen is headed "Expected, not observed" and says it is a preview, not a report.
+- The shielded and released times seen in step 3 match the listed hours, give or take the moment iOS delivers a boundary.
+- The waiting change is listed with the earliest time it may take effect, and the days after that time are drawn with it applied. It takes effect when ScrollVow is next opened after that time, not before.
+- Step 4 shows the draft's hours, says the days are drawn as if the change were in force, and saves nothing. Back returns to the editor with the edits intact.
+
+**Also try.** With the device set to a week that contains a daylight-saving change (see scenario 11 for the caveat), the preview names the day, the hour that is skipped or repeated, and how many protected minutes are lost or gained.
+
+**Result.** Not executed.
+
+## 27. Boundaries the background check missed
+
+**Steps.**
+1. Note the next two window boundaries. Shortly before the first, switch the iPhone off. Switch it on after both have passed and unlock it, without opening ScrollVow.
+2. Open a blocked app and note whether the shield matches what the schedule says for this moment.
+3. Open ScrollVow → Protection health.
+4. Tap **Register schedules again** if it is offered, then **Check again**.
+
+**Expected.**
+- Step 2: record what iOS does on its own after a restart. This is the behaviour the design depends on and it has never been observed.
+- Step 3: opening ScrollVow brings the shields up to date. Protection health reports how many schedule boundaries in a row the background check missed: as information for one or two, as a warning with a remedy from three.
+- Step 4: the count returns to zero.
+
+**Record.** The value of "Background check last ran" before and after, and whether boundaries are missed in ordinary use with the phone left locked.
+
+**Result.** Not executed.
+
+## 28. Lost state does not lift a shield
+
+For a development build, with access to the app's App Group container.
+
+**Steps.**
+1. During a window, with a shield up, delete `runtime.json` from the container. Open a blocked app, then open ScrollVow.
+2. During a window, delete `policy.json`, `policy.backup.json` and `runtime.json` together. Open a blocked app, then open ScrollVow.
+3. Tap **Restore configuration** and confirm.
+
+**Expected.**
+- Step 1: the app is still shielded. ScrollVow shows the active state; nothing was cleared.
+- Step 2: the app is **still shielded**. ScrollVow does not take the missing files for a fresh install, because a shield store is set. It shows "Configuration problem", Protection health shows "Recovery required", and both offer to restore.
+- Step 3: the schedules and blocked lists come back as last saved, with the lists' names. Changes that were waiting are not restored.
+
+**Result.** Not executed.
+
 ---
 
 ## Additional checks worth recording
@@ -275,6 +415,8 @@ To test at a convenient time, create a schedule that covers the present moment i
 | --- | --- | --- |
 | Launch on iOS 17 and on iOS 18 | Launches; AI reported as needing iOS 26 | Not executed |
 | Delete and reinstall | Starts at onboarding; no partner PIN carried over | Not executed |
+| Delete ScrollVow while a shield is up, then reinstall | Record what iOS does with the shields when the app is deleted, and whether any shield is up after reinstalling and before onboarding. If one is, ScrollVow must show a configuration problem, not a fresh install | Not executed |
+| VoiceOver on Protection health, the preview and Blocked lists | Each evidence line, each finding with its button and each day of the preview is read as one item | Not executed |
 | Five wrong partner PINs | Locked out; the wait is shown; restarting the phone does not clear it | Not executed |
 | Forgotten-PIN recovery | Scheduled for at least 72 hours later; cancellable | Not executed |
 | VoiceOver through onboarding and the dashboard | Every control is named; status is read as a sentence | Not executed |

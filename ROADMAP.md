@@ -19,12 +19,16 @@ Each phase ends with its automated checks passing in CI and a report of what was
 
 ### Phase 0: audit and planning
 
+_Done on 30 November 2026. CI run #10 passed on the branch._
+
 - Read the whole repository; record what exists and what is weak (below).
 - Research the field ([COMPETITOR_ANALYSIS.md](COMPETITOR_ANALYSIS.md)).
 - Check every planned feature against Apple's documentation ([docs/feature-matrix.md](docs/feature-matrix.md)).
 - Record the CI baseline ([DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md)).
 
 ### Phase 1: reliability
+
+_Written, compiled and passing its automated tests on 30 November 2026 ([DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md)). Not observed on an iPhone: scenarios 21 to 28 in [docs/acceptance-tests.md](docs/acceptance-tests.md) are waiting for a signed build._
 
 The foundation the rest stands on. Nothing in later phases is worth having if the engine underneath cannot say what state it is in.
 
@@ -84,15 +88,15 @@ Made on 29 November 2026 at commit `93a0b3b`, by reading every Swift file, the b
 
 | # | Finding | Severity | Where | Dealt with in |
 | --- | --- | --- | --- | --- |
-| A1 | **Lost update.** Policy changes read the policy, then wait (authorization refresh, PIN check on another thread, Apple's picker), then save a document built from the earlier read. Another change, or a foreground reconciliation applying a due change, can run in between and be overwritten | High | `AppEngine+Changes.swift` | Phase 1 |
-| A2 | **Fail-open corner.** If the policy file, its backup and the run-time state file are all missing, the engine concludes that this is a fresh install and clears every store, even if shields are up | Medium | `ProtectionReconciler` | Phase 1: the stores themselves are consulted |
-| A3 | **"Verified" overstates.** The green "Protected" state rests on reading back the app's own store settings. That shows the request was recorded, not that iOS is shielding anything. Nothing records that a shield was ever drawn | Medium | `AppEngine.makeStatus`, shield extensions | Phase 1: VowGuard evidence levels |
-| A4 | **One list for everything.** Every schedule shields the same selection | Medium | `ManagedSettingsShieldApplier`, `SelectionStore` | Phase 1: blocked lists |
-| A5 | **Coverage is counted in minutes only.** With more than one list, removing time from a schedule that blocks a larger list would not count as a reduction if a schedule with a smaller list covered the same minutes | High once lists exist | `StrictModeEngine.assess` | Phase 1: coverage is compared per list |
-| A6 | **Silent save failures.** A few writes use `try?` and report nothing | Low | `AppEngine+Changes.swift`, `StateFiles` | Phase 1 for policy writes |
-| A7 | **Untested native code.** Nothing in `ios/Runner`, `ios/Shared/Enforcement` or the extensions is reached by a test | Medium | Native targets | Phase 1 moves decisions into the core; the adapters remain untested until a device exists |
+| A1 | **Lost update.** Policy changes read the policy, then wait (authorization refresh, PIN check on another thread, Apple's picker), then save a document built from the earlier read. Another change, or a foreground reconciliation applying a due change, can run in between and be overwritten | High | `AppEngine+Changes.swift` | Phase 1. **Done**: a change does its waiting first, then reads, decides and saves with nothing awaited in between |
+| A2 | **Fail-open corner.** If the policy file, its backup and the run-time state file are all missing, the engine concludes that this is a fresh install and clears every store, even if shields are up | Medium | `ProtectionReconciler` | Phase 1. **Done**: the stores themselves are consulted; covered by reconciler tests |
+| A3 | **"Verified" overstates.** The green "Protected" state rests on reading back the app's own store settings. That shows the request was recorded, not that iOS is shielding anything. Nothing records that a shield was ever drawn | Medium | `AppEngine.makeStatus`, shield extensions | Phase 1. **Done**: VowGuard evidence levels; Home says Active, and is green only with evidence |
+| A4 | **One list for everything.** Every schedule shields the same selection | Medium | `ManagedSettingsShieldApplier`, `SelectionStore` | Phase 1. **Done**: blocked lists |
+| A5 | **Coverage is counted in minutes only.** With more than one list, removing time from a schedule that blocks a larger list would not count as a reduction if a schedule with a smaller list covered the same minutes | High once lists exist | `StrictModeEngine.assess` | Phase 1. **Done**: coverage is compared per list; in the shared vectors |
+| A6 | **Silent save failures.** A few writes use `try?` and report nothing | Low | `AppEngine+Changes.swift`, `StateFiles` | Phase 1. **Done** for policy writes. Writes of the run-time state and settings files still report failure only through a return value that callers do not check |
+| A7 | **Untested native code.** Nothing in `ios/Runner`, `ios/Shared/Enforcement` or the extensions is reached by a test | Medium | Native targets | Phase 1 moved the decisions into the core (**done**: status, integrity, simulation). The adapters remain untested until a device exists |
 | A8 | **The real bridge has never carried a call.** The integration test replaces it with the simulated engine | Medium | `integration_test/` | Needs a signed build or an XCTest host; recorded as open |
-| A9 | **Status logic lives in the app target.** `makeStatus` decides between active, scheduled and degraded next to UIKit, where no test can reach it | Medium | `AppEngine.swift` | Phase 1: replaced by the integrity monitor in the core |
+| A9 | **Status logic lives in the app target.** `makeStatus` decides between active, scheduled and degraded next to UIKit, where no test can reach it | Medium | `AppEngine.swift` | Phase 1. **Done**: replaced by the integrity monitor in the core |
 | A10 | **Repeated coverage allocation.** A 10,080-entry array is rebuilt for each schedule on every evaluation | Low | `WeekCoverage` | Measure on a device before changing; the extension's memory limit is the concern |
 | A11 | **No dependency advisory check in CI** | Low | Workflows | Phase 6 |
 | A12 | **English only; iPhone only** | Product | Everywhere | Phase 5 |

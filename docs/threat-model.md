@@ -28,8 +28,11 @@ It does **not** promise that blocking cannot be bypassed. On a personal iPhone, 
 | --- | --- | --- |
 | Look for an "ignore", "snooze" or "unlock" control | There is none. The shield has one button, "Go Back", which closes the blocked app | — |
 | Delete or disable a schedule | Classified as a reduction; with strict mode on it becomes a pending change that applies after the delay | Strict mode can be switched off *in advance* — but that is itself a delayed change |
-| Shorten a window, remove a weekday | Compared minute by minute across the week; any covered minute lost makes it a reduction | — |
-| Remove an app from the blocked list | Any dropped token is a reduction. Additions made in the same edit apply at once; the removals wait | Swapping an app for its whole category also waits, although it blocks more: tokens cannot be compared across types |
+| Shorten a window, remove a weekday | Compared minute by minute across the week, list by list; any covered minute lost makes it a reduction | — |
+| Move a schedule to a list with less on it, or to an empty one | Protection is a set of minute-and-list pairs. The move is a reduction unless the new list is known to contain everything the old one does, so it waits | The comparison is by token. A list with the same apps chosen through a category instead counts as different, and the move waits although nothing is lost |
+| Empty a list, or delete it | Taking items off a list that a switched-on schedule uses waits. A list cannot be deleted while any schedule, even a paused one, uses it | A list no schedule uses can be changed at once: it shields nothing |
+| Lean on a list that is about to shrink | When lists are compared, a list with a removal waiting counts as what it will be afterwards | — |
+| Remove an app from a blocked list that a schedule uses | Any dropped token is a reduction. Additions made in the same edit apply at once; the removals wait | Swapping an app for its whole category also waits, although it blocks more: tokens cannot be compared across types |
 | Turn off strict mode, shorten the delay, turn off the removal guard | All reductions; all wait for the *current* delay | — |
 | Request the same reduction repeatedly | One pending change per target; a new request replaces the old one and the wait starts again | — |
 | Use the AI assistant to change something | It has no tools and no reference to the engine. A schedule it proposes goes through the same rules as a manual edit | — |
@@ -70,12 +73,16 @@ When something is wrong, the question is which way to fail.
 | Situation | Behaviour |
 | --- | --- |
 | The policy file is unreadable while shields are up | **Fail closed**: nothing is cleared. The app reports a configuration error and offers recovery |
+| The policy file, its backup and the run-time state are all missing | The shield stores themselves are consulted. If any is set, this is not a fresh install: nothing is cleared and recovery is offered |
+| Two changes are requested at almost the same moment | The app is the only writer and decides and saves each change without waiting in between, so neither is built on a stale copy of the policy |
+| The policy cannot be saved | The change is refused and reported. Nothing is assumed to have been written |
 | The policy file is unreadable and the backup is good | The backup is used and the fact is reported |
 | The clock looks tampered with | Shields are held for whichever reading says a window is active |
 | A pending change can no longer be applied (its schedule was deleted) | It is dropped, not forced |
 | Saving after applying a due change fails | The change is found due again next time; its side effects are idempotent |
-| Screen Time access is not approved | No store is touched, no session is recorded, and the dashboard never says "protected" |
+| Screen Time access is not approved | No store is touched, no session is recorded, and the dashboard never says "Active" |
 | Monitoring could not be registered | Reported as degraded, with the reason |
+| ScrollVow cannot tell whether iOS is shielding | It says so. "Active" means the plan and the app's own settings agree; green is kept for a stretch in which iOS has been seen to draw a shield |
 
 ## Safety limits the design accepts
 

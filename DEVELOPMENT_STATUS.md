@@ -1,6 +1,6 @@
 # Development status
 
-_Last updated: 29 November 2026._
+_Last updated: 30 November 2026._
 
 ## Summary
 
@@ -21,13 +21,71 @@ Treat every statement about behaviour below as a description of what the code is
 
 This document is the single place where that distinction is kept. Update it whenever a level changes, and only on the basis of something that was actually run.
 
+The summary above describes `main`. The branch `feature/scrollvow-next-generation` is ahead of it: blocked lists, protection health and the seven-day preview are written there, compile and pass their automated tests, and are equally unobserved on a device. See the next section.
+
 ## Next-generation work
 
-From 29 November 2026 the project follows [ROADMAP.md](ROADMAP.md) on the branch `feature/scrollvow-next-generation`. Everything above and below this section describes `main` at commit `93a0b3b` unless it says otherwise.
+From 29 November 2026 the project follows [ROADMAP.md](ROADMAP.md) on the branch `feature/scrollvow-next-generation`. Everything outside this section describes `main` at commit `93a0b3b` unless it says otherwise.
 
 **Baseline.** CI run #9 on `93a0b3b`: every job passed. 133 Swift tests; 346 Dart tests on Ubuntu and on Windows with a clean analyzer; the unsigned iOS build with its bundle check; the integration test on an iPhone 17 Pro simulator (iOS 26.5) at the first attempt. This is the state every later phase is compared with.
 
-**Phase 0 (audit and planning).** Documents only: the roadmap with the audit findings, the competitor analysis and the feature matrix. No behaviour changed. CI now also runs on `feature/**` branches.
+**Phase 0 (audit and planning).** Documents only: the roadmap with the audit findings, the competitor analysis and the feature matrix. No behaviour changed. CI now also runs on `feature/**` branches. CI run #10 on `b8eaf34`: every job passed.
+
+### Phase 1: reliability
+
+Built on the branch in four commits: `d102698` (the native side), `6732533` and `46a64e2` (the Flutter side, then `dart format`), and `27bbe1d` (two corrected tests). What was built:
+
+- **Blocked lists.** The main list and up to eight named ones; each schedule blocks one list; one system shield store per list, from a fixed set that is checked in full on every run. A change is judged per list, so the same hours on a list with less on it do not stand in for hours that were removed.
+- **Protection health (VowGuard).** One report from a pure function in the core: a state, three separate statements (what the plan intends, what the app's own settings read back, whether iOS has been seen to draw a shield) and findings, each with a remedy. The shield extension records when a shield was drawn; the app counts schedule boundaries the background check missed. See [docs/protection-integrity.md](docs/protection-integrity.md).
+- **The policy simulator.** The next seven days by the rules that enforce, with pending changes, clock changes and explanations; also for an edit that has not been saved.
+- **Recovery and the audit findings.** Policy changes decide and save without waiting in between (A1); a lost run-time state no longer makes the engine clear a shield that is up (A2); a failed policy save is reported (A6); the status is worked out in the tested core (A9). The recovery copy in the Flutter database now includes the blocked lists.
+- **Wording.** Home says "Active" where it said "Protected", and is green only for a stretch in which iOS has been seen to draw a shield (A3).
+
+#### Where each part stands
+
+| Part | Written | Compiled | Tested by | Device-verified |
+| --- | :-: | :-: | --- | :-: |
+| Rules for lists: the policy model, validation, strict mode and coverage per list | Yes | Yes | Swift tests and the shared vectors; the Dart mirror replays the same vectors | No |
+| One shield store per list, clearing every store nobody needs, clearing the stores of the earlier design (`ProtectionReconciler`) | Yes | Yes | Reconciler tests, with a recording stand-in for the stores | No (scenarios 21 to 23) |
+| The real stores, token files and comparison of lists (`ManagedSettingsShieldApplier`, `SelectionStore`) | Yes | Yes | Nothing. They need ManagedSettings and Apple's tokens | No |
+| The integrity judgement (`IntegrityMonitor`) | Yes | Yes | Swift tests, 40 shared vectors, the Dart mirror | Not applicable: a pure function |
+| Gathering the facts in `AppEngine`; the shield extension's record that a shield was drawn | Yes | Yes | The gathering function is tested in the core with stand-ins. The calls into ManagedSettings and DeviceActivity, and the extension's write, are not | No (scenarios 24, 25, 27) |
+| The policy simulator | Yes | Yes | Swift tests, 21 shared vectors, the Dart mirror | Its agreement with what a phone does: No (scenario 26) |
+| The bridge: 32 calls, the new report and simulation types | Yes | Yes, on both sides | `bridge_consistency.py`, the enum parity test, the bridge surface test. The real bridge has still never carried a call | No |
+| The Flutter screens: Protection health, the preview, Blocked lists, the list chooser in the editor | Yes | Yes | Widget and accessibility tests against the simulated engine | No |
+| Policy changes without a wait between reading and saving; no ignored save failure (`AppEngine`) | Yes | Yes | Nothing: no test reaches `AppEngine` | No |
+| No clearing of shields when the run-time state is lost | Yes | Yes | Reconciler tests | No (scenario 28) |
+| Database schema 2 (blocked lists) | Yes | Yes | A test that upgrades a version 1 database in place | No |
+
+#### CI runs for Phase 1
+
+All on 30 November 2026 (UTC), on `feature/scrollvow-next-generation`.
+
+| Run | Commit | Result | What was observed |
+| --- | --- | --- | --- |
+| #11 | `d102698`, the native side alone | Failed, as expected | **Swift core passed: "Executed 187 tests, with 0 failures"**, no warnings. Dart formatting and the simulator job passed (the integration test does not load the Pigeon gateway, so it compiled; the Swift app target therefore compiled for the simulator). The bridge consistency check, analysis and tests on both systems, and the unsigned device build failed, because the Dart side of the new bridge was not in the commit yet |
+| #12 | `6732533` | Cancelled | Superseded within a minute by the formatting commit |
+| #13 | `46a64e2`, the whole of Phase 1 | Failed | **The unsigned iOS app built**: the first device build of the new engine, bridge and enforcement code. Swift core 187/187. Static checks, formatting and the simulator job passed. `flutter analyze`: no errors or warnings, one style hint. `flutter test`: **593 passed, 2 failed**, the same two on Ubuntu and on Windows |
+| #14 | `27bbe1d`, the two tests corrected | **Passed, every job** | Swift core: "Executed 187 tests, with 0 failures" (Xcode 26.6, Swift 6.3.3). `flutter test`: **595 passed, 0 failed** on Ubuntu and on Windows. `flutter analyze`: one style hint, no errors or warnings. Offline guard over the resolved dependency graph: 56 runtime packages, 0 problems. The unsigned iOS build passed with its bundle check: minimum iOS 17.0, all four extensions embedded with the right identifiers, FoundationModels weak-linked; a 9.7 MB unsigned artifact. Integration test: "Simulator: iPhone 17 Pro, iOS-26-5", "1 test passed", at the first attempt |
+
+What the two failing tests in run #13 were:
+
+- **Both were faults in new tests, not in the app.** One read a day card's label from the card's own semantics node, which is empty because the card merges its contents; a screen reader is given the merged text, and the test now reads that. The other tapped the Protection health entry on Home at the largest text size, where the status block fills the screen and the entry is below it; the test now scrolls to it.
+- The style hint was a `policy == null ? null : policy.listName` that reads better as `policy?.listName`. It is corrected in the commit that carries this record, which has not been through CI at the time of writing.
+
+What these runs established:
+
+- **Everything in Phase 1 compiles**, in Swift 6.3.3 and Dart, including the parts no compiler had seen: the rewritten `AppEngine`, the Swift bridge with the new report and simulation types, the store per list, and the shield extension's evidence record.
+- **The three implementations of the rules agree** (Swift, Dart, Python) on 210 shared cases, 61 of them new for the simulator and the integrity monitor.
+- **The Flutter screens behave as written against the simulated engine**: a list can be created, filled, renamed and deleted; a list in use cannot be deleted; a removal from a list in use waits; the preview draws a waiting change from the moment it may apply; Protection health never says more than the simulated engine reported.
+
+What they did not establish:
+
+- **Anything about an iPhone.** No job signs the app. Whether iOS combines the list stores, whether the shield extension's record is ever written, whether the background check runs at boundaries: all unobserved. Scenarios 21 to 28 in [docs/acceptance-tests.md](docs/acceptance-tests.md) exist for exactly these, and all 28 read "Not executed".
+- **Anything about `AppEngine` at run time.** It compiles. The fix for the lost update (A1) is in code that no test reaches.
+- **The real bridge.** Still never used: the tests and the simulator job use the simulated engine.
+
+Blocker for device validation, unchanged: a signed build needs a paid Apple Developer Program membership ([docs/ios-signing.md](docs/ios-signing.md)), and the project has none.
 
 ## The five levels
 
@@ -266,3 +324,6 @@ Useful at any point, and independent of the above: install the Flutter SDK local
 | 29 November 2026 | Third CI run (#5) on `bc85588`: **every job passes for the first time.** Swift core 133/133. Dart: the analyzer reports no issues and all 346 tests pass, on Ubuntu and on Windows. The unsigned iOS app builds and passes the bundle check. The integration test passes on an iPhone 17 Pro simulator against the simulated engine. The offline guard passes over the resolved dependency graph (56 runtime packages). Run #6 (`73e778e`) changed only the workflow, so that the simulator job reports the simulator (iOS 26.5) and the test summary (1 test passed); every job passed again. Nothing has been signed or run on a device |
 | 29 November 2026 | Fourth CI run (#7) on `ef13dbe`, a documentation-only commit: six jobs passed, and the simulator job **hung in its test step for six hours until GitHub cancelled it.** Same code as run #6, so the hang is intermittent; no log survived, so its cause is unknown. In response every job got a time limit, and the integration test now runs with a 20-minute deadline per attempt, keeps the log and a screenshot of an attempt that hangs, and tries a hang (never a failure) once more. Not yet confirmed by a run |
 | 29 November 2026 | CI run #8 on `75e4104`, with those changes: every job passes. The deadline helper passes its own checks on Ubuntu and on the macOS runner. The integration test passed at the first attempt (iPhone 17 Pro, iOS 26.5, 1 test), so the hang did not recur, its cause is still unknown, and the second-attempt path has not yet run on a runner |
+| 30 November 2026 | Branch `feature/scrollvow-next-generation`. Phase 0 (roadmap, audit, competitor analysis, feature matrix): CI run #10 on `b8eaf34`, every job passes |
+| 30 November 2026 | Phase 1, native side (`d102698`): blocked lists, the integrity monitor and the policy simulator in the Swift core, with the app target and bridge rewritten around them. CI run #11: Swift core 187/187; the jobs that need the Dart side fail, as expected |
+| 30 November 2026 | Phase 1, Flutter side (`6732533`, formatted as `46a64e2`). CI run #13: the unsigned iOS app builds with the new engine; Swift core 187/187; Dart 593 of 595, the two failures being faults in new accessibility tests. Corrected in `27bbe1d`; CI run #14: **every job passes**, Dart 595/595 on Ubuntu and on Windows. Nothing was signed or run on a device, and device scenarios 21 to 28 were added, all not executed |

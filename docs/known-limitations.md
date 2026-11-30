@@ -25,7 +25,13 @@ No public API lets an individually authorised app prevent either. ScrollVow does
 
 ### After access is revoked, the selection is gone
 
-Apple voids the tokens the picker handed out when access is revoked. Granting access again does not bring them back; the user must choose their apps again. ScrollVow detects the revocation, reports "not protected", and asks for a new selection.
+Apple voids the tokens the picker handed out when access is revoked. Granting access again does not bring them back; the user must choose their apps again. ScrollVow detects the revocation the next time it runs, says that access is needed and that nothing is being blocked, and asks for every list a schedule uses to be chosen again.
+
+### ScrollVow cannot confirm that anything is blocked
+
+iOS does the blocking and does not report it. An app can set a shield and read its own setting back; Apple's documentation says the system "doesn't guarantee that the settings you specify govern the device's behavior". There is no call that answers "is this app shielded right now?".
+
+The one sign an app does get is that iOS asks its shield extension how to draw a shield. ScrollVow records the time of that request and nothing else. So the app says **Active** when its plan calls for a shield and its own settings agree, and turns the status green only once a shield has been drawn in the current stretch. Until someone opens a blocked app there is nothing to see, and the app says so. See [protection-integrity.md](protection-integrity.md).
 
 ### Blocking is all-or-nothing per app or domain
 
@@ -49,7 +55,7 @@ Apple voids the tokens the picker handed out when access is revoked. Granting ac
 | Activities that can be monitored at once | 20 | Apple documentation (DeviceActivity) |
 | Shortest interval that can be monitored | 15 minutes | Apple documentation |
 
-ScrollVow refuses a selection or a schedule that would exceed these, with an explanation, instead of applying part of it. Choosing whole categories keeps you well inside the limits. The 20-activity limit is on *distinct start-and-end pairs*, not on schedules: five schedules that all run 09:00–17:00 on different days need one activity.
+The three limits of 50 are applied to each blocked list separately, because each list has its own shield store. ScrollVow refuses a selection or a schedule that would exceed these, with an explanation, instead of applying part of it. Choosing whole categories keeps you well inside the limits. The 20-activity limit is on *distinct start-and-end pairs*, not on schedules: five schedules that all run 09:00–17:00 on different days need one activity.
 
 ### Timing
 
@@ -90,7 +96,18 @@ A change that reduces protection waits for the delay, and is then applied **the 
 
 ### Selection changes are judged conservatively
 
-Removing any token counts as a reduction, even when the same edit adds a category that contains it. Tokens of different types cannot be compared.
+Removing any token from a list that a schedule uses counts as a reduction, even when the same edit adds a category that contains it. Tokens of different types cannot be compared. Removing something from a list that no switched-on schedule uses shields nothing less, so it applies at once.
+
+### Blocked lists
+
+- There is the main list and up to eight more. Each has its own system shield store, and the set of stores is fixed so that all of them can be checked and cleared on every run.
+- Moving a schedule to a different list counts as removing protection, and waits, unless the new list contains every token of the old one. An empty list contains nothing.
+- A list cannot be deleted while any schedule uses it, including a paused one.
+- ScrollVow knows a list by its name and by how many items it has. It cannot show what is on it; only Apple's picker can.
+
+### The preview is the plan, not a report
+
+Schedule → Preview the next 7 days is worked out from the rules, by the code that enforces them. It says what should happen. It cannot say what the iPhone did or will do, and a waiting change is drawn from the earliest moment it *may* apply: it is applied when ScrollVow is next opened after that.
 
 ### Conservative daylight-saving behaviour
 
@@ -128,5 +145,10 @@ Each of these is an assumption that an acceptance test is meant to settle.
 | A build without the entitlement fails authorization with the error the app recognises | The app would show a generic "unavailable" message instead of the specific one | — |
 | FoundationModels behaves as documented, and is weak-linked on older systems | AI features would fail, or the app would not launch on iOS 17–18. CI checks the linking | 17, 18 |
 | Web-domain shields apply in the browsers people actually use | Website protection would be narrower than described | 19 |
+| iOS combines the shield settings of an app's named stores, so each blocked list adds to the others | Lists would not add up: overlapping schedules on different lists would not both shield | 21, 22 |
+| The limit of 50 tokens applies to each store, not to all of an app's stores together | Several long lists shielded at the same time could be refused or cut short by iOS | 21, 22 |
+| Clearing every store in a fixed set of nine names leaves no shield behind, including after an update from the earlier one-store-per-kind design | Something could stay shielded with no schedule asking for it | 23 |
+| iOS asks the shield configuration extension each time it draws a shield, and the extension may write to the App Group | The evidence in Protection health would be missing or older than the truth. It is worded as "last seen" for that reason, and its absence is never reported as a fault | 24 |
+| The monitor extension is woken at every boundary while the phone is in use | "Schedule boundaries it missed" would count misses that are normal, and the warning from three in a row would be noise | 27 |
 
 When a test settles one of these, move it out of this table: into "Platform limits" if it is a real limit, or delete it if the assumption held.
