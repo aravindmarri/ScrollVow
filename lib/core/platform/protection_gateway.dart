@@ -77,7 +77,7 @@ abstract interface class ProtectionGateway {
   });
   Future<List<String>> generateEncouragements(String goal);
   Future<GeneratedText> askAssistant(String question, List<InsightFact> facts);
-  Future<void> setApprovedShieldMessages(List<String> messages);
+  Future<void> setApprovedShieldMessages(List<ShieldMessage> messages);
 
   // Environment and diagnostics
   Future<EnvironmentInfo> getEnvironmentInfo();

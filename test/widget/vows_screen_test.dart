@@ -182,4 +182,36 @@ void main() {
     expect(policy.schedulesOf('evenings'), const [Fixtures.vowEvening]);
     await letSnackBarsExpire(tester);
   });
+
+  testWidgets('a vow page holds its milestones, lines for the shield and a journal', (tester) async {
+    useTallSurface(tester);
+    final semantics = tester.ensureSemantics();
+    harness.gateway.seedActivePolicy(
+      schedules: const [Fixtures.office, Fixtures.sleep, Fixtures.vowEvening],
+      vows: const [Fixtures.evenings],
+    );
+    await harness.pumpApp(tester);
+    await _openVows(tester);
+    await _tap(tester, find.byKey(const Key('vow-evenings')));
+
+    expect(find.text('MILESTONES'), findsOneWidget);
+    expect(find.bySemanticsLabel('Day 1, reached'), findsOneWidget);
+    expect(find.bySemanticsLabel('Day 7, not yet'), findsOneWidget);
+
+    // A line of the user's own, then their reason, both for this vow only.
+    await tester.enterText(find.byKey(const Key('futureme-field')), 'Tonight is for the people you love.');
+    await _tap(tester, find.byKey(const Key('futureme-add')));
+    await _tap(tester, find.byKey(const Key('futureme-reason')));
+    expect(harness.gateway.approvedShieldMessages, const [
+      ShieldMessage('Tonight is for the people you love.', vowId: 'evenings'),
+      ShieldMessage('More time with the family', vowId: 'evenings'),
+    ]);
+    expect(find.byKey(const Key('futureme-reason')), findsNothing, reason: 'already a line');
+
+    await tester.enterText(find.byKey(const Key('journal-field')), 'Read to the kids instead.');
+    await _tap(tester, find.byKey(const Key('journal-save')));
+    expect(find.text('Read to the kids instead.'), findsOneWidget);
+    await letSnackBarsExpire(tester);
+    semantics.dispose();
+  });
 }

@@ -8,6 +8,8 @@ import '../../protection/presentation/change_flow.dart';
 import '../../protection/presentation/protection_controllers.dart';
 import '../../schedules/domain/schedule_evaluator.dart';
 import '../../schedules/domain/schedule_models.dart';
+import '../../settings/presentation/shield_messages_controller.dart';
+import '../data/vow_journal.dart';
 import '../domain/vow_presentation.dart';
 
 /// Making, ending and deleting vows, and starting a focus session.
@@ -72,9 +74,11 @@ abstract final class VowActions {
       context,
       title: vow.isDraft ? 'Delete this draft?' : 'Delete “${vow.name}”?',
       message: vow.isDraft
-          ? 'The draft and its schedules are removed. Nothing it would have protected is '
-                'protected yet, so nothing else changes.'
-          : 'The vow has finished. It is removed from this list together with its schedules.',
+          ? 'The draft and its schedules are removed, with its journal and its lines for the '
+                'blocked screen. Nothing it would have protected is protected yet, so nothing '
+                'else changes.'
+          : 'The vow has finished. It is removed from this list together with its schedules, '
+                'its journal and its lines for the blocked screen.',
       action: 'Delete',
     );
     if (confirmed != true || !context.mounted) return false;
@@ -84,7 +88,11 @@ abstract final class VowActions {
       PolicyChangeRequest.deleteVow(vow.id),
       description: 'Delete the vow “${vow.name}”',
     );
-    return result?.succeeded ?? false;
+    if (result?.outcome != PolicyChangeOutcome.applied) return false;
+    // What only belonged to the vow goes with it.
+    await ref.read(shieldMessagesProvider.notifier).removeForVow(vow.id);
+    await ref.read(vowJournalProvider).deleteFor(vow.id);
+    return true;
   }
 
   /// Starts a focus session of [minutes] from now: a Focus vow for today with

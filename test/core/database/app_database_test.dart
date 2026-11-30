@@ -85,6 +85,7 @@ void main() {
       expect(schedule.selectionSlot, 2);
       expect(schedule.vowId, isNull);
       expect(await upgraded.select(upgraded.vows).get(), isEmpty);
+      expect(await upgraded.select(upgraded.journalEntries).get(), isEmpty);
       final steps = await upgraded.select(upgraded.schemaMigrations).get();
       expect(steps.map((step) => step.version), [3]);
       expect(steps.single.note, 'Vows');

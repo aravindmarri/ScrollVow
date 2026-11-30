@@ -14,6 +14,7 @@ import '../../schedules/domain/schedule_models.dart';
 import '../../schedules/presentation/schedule_screen.dart';
 import '../domain/vow_presentation.dart';
 import 'vow_actions.dart';
+import 'vow_reflection.dart';
 import 'vows_screen.dart';
 
 /// One vow: where it stands, its schedules, what is waiting, and what can be
@@ -178,6 +179,16 @@ class _VowBody extends ConsumerWidget {
             ),
           const SizedBox(height: SvSpacing.lg),
           ..._actions(context, ref, state),
+          if (!vow.isDraft) ...[
+            const SvSectionHeader('Milestones'),
+            VowMilestones(vow: vow, state: state, today: today),
+          ],
+          if (!state.isFinished) ...[
+            const SvSectionHeader('Messages from you'),
+            FutureMeSection(vow: vow),
+          ],
+          const SvSectionHeader('Journal'),
+          VowJournalSection(vow: vow),
           ..._history(context, ref),
         ],
       ),

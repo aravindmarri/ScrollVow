@@ -815,6 +815,27 @@ class InsightFact {
   String toString() => '$label: $value';
 }
 
+/// A line the user approved for the shield. With [vowId] it belongs to that
+/// vow and is shown while the vow's schedules are shielding; without, at any
+/// time.
+@immutable
+class ShieldMessage {
+  const ShieldMessage(this.text, {this.vowId});
+
+  final String text;
+  final String? vowId;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ShieldMessage && other.text == text && other.vowId == vowId;
+
+  @override
+  int get hashCode => Object.hash(text, vowId);
+
+  @override
+  String toString() => 'ShieldMessage(${vowId ?? 'any time'})';
+}
+
 @immutable
 class GeneratedText {
   const GeneratedText({required this.success, this.text = '', this.errorCode, this.message});

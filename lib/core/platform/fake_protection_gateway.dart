@@ -121,7 +121,7 @@ class FakeProtectionGateway implements ProtectionGateway {
   bool _diagnosticsEnabled = false;
   bool _aiEnabled = false;
   int _reminderMinutes = 0;
-  List<String> approvedShieldMessages = const [];
+  List<ShieldMessage> approvedShieldMessages = const [];
   final List<String> diagnosticMessages = [];
   int exportCount = 0;
 
@@ -1183,7 +1183,7 @@ class FakeProtectionGateway implements ProtectionGateway {
   }
 
   @override
-  Future<void> setApprovedShieldMessages(List<String> messages) async {
+  Future<void> setApprovedShieldMessages(List<ShieldMessage> messages) async {
     _maybeFail();
     approvedShieldMessages = List.unmodifiable(messages);
   }

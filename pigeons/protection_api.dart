@@ -850,6 +850,15 @@ enum ProtectionEventTypeDto {
   monitoringFailed,
 }
 
+/// A line the user approved for the shield. With [vowId], it is shown while
+/// that vow's schedules are shielding.
+class ShieldMessageDto {
+  ShieldMessageDto({required this.text, this.vowId});
+
+  String text;
+  String? vowId;
+}
+
 /// What happened to a change to the policy.
 enum ChangeEventDto { applied, scheduled, cancelled, appliedAfterWait, dropped, activated }
 
@@ -1106,10 +1115,10 @@ abstract class ProtectionHostApi {
   @async
   GeneratedTextDto askAssistant(String question, List<InsightFactDto> facts);
 
-  /// Messages the user approved for display on the shield. No inference runs
-  /// when a blocked app is opened.
+  /// Messages the user approved for display on the shield, each for any time
+  /// or for one vow. No inference runs when a blocked app is opened.
   @async
-  void setApprovedShieldMessages(List<String> messages);
+  void setApprovedShieldMessages(List<ShieldMessageDto> messages);
 
   // Environment and diagnostics -----------------------------------------------
   @async

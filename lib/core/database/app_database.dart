@@ -218,6 +218,18 @@ class Vows extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+/// Private notes written about a vow. They never leave the device and never
+/// go into the diagnostics file.
+@DataClassName('JournalEntryRow')
+class JournalEntries extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// The vow the note is about.
+  TextColumn get vowId => text()();
+  DateTimeColumn get writtenAt => dateTime()();
+  TextColumn get body => text()();
+}
+
 /// Events observed by the native engine and its extensions, imported once.
 /// The primary key makes the import idempotent.
 @DataClassName('EventRow')
@@ -259,6 +271,7 @@ class SchemaStep {
     ProtectionEvents,
     SelectionLists,
     Vows,
+    JournalEntries,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -279,10 +292,12 @@ class AppDatabase extends _$AppDatabase {
     await migrator.createTable(database.selectionLists);
   }
 
-  /// Version 3: commitments, and schedules that belong to one.
+  /// Version 3: commitments, schedules that belong to one, and a private
+  /// journal for each.
   static Future<void> _addVows(Migrator migrator, AppDatabase database) async {
     await migrator.addColumn(database.focusSchedules, database.focusSchedules.vowId);
     await migrator.createTable(database.vows);
+    await migrator.createTable(database.journalEntries);
   }
 
   @override

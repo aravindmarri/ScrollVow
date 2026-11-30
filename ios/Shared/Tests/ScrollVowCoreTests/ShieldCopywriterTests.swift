@@ -18,7 +18,7 @@ final class ShieldCopywriterTests: XCTestCase {
             subject: subject,
             policy: policy,
             instant: instant,
-            approvedMessages: messages,
+            approvedMessages: messages.map { ShieldMessage(text: $0) },
             locale: locale
         )
     }
@@ -108,5 +108,101 @@ final class ShieldCopywriterTests: XCTestCase {
                 }
             }
         }
+    }
+
+    // MARK: Vows and FutureMe
+
+    /// Office hours plus a thirty-day vow with evenings, 19:00 to 22:00.
+    private func policyWithVow() -> PolicyDocument {
+        var policy = Fixtures.policy([
+            Fixtures.office,
+            FocusSchedule(
+                id: "evening",
+                name: "Evening",
+                kind: .custom,
+                isEnabled: true,
+                windows: [ScheduleWindow(weekdayMask: Fixtures.allDays, startMinute: 19 * 60, endMinute: 22 * 60)],
+                vowId: "evenings"
+            ),
+        ])
+        policy.vows = [
+            Vow(
+                id: "evenings",
+                name: "Reclaim my evenings",
+                mode: .vow,
+                startDay: Fixtures.today,
+                lastDay: Fixtures.today + 29,
+                cooldownMinutes: 1440,
+                committedOn: Fixtures.today
+            ),
+        ]
+        return policy
+    }
+
+    private let mixed = [
+        ShieldMessage(text: "Any time."),
+        ShieldMessage(text: "Your evenings are yours.", vowId: "evenings"),
+        ShieldMessage(text: "For another vow.", vowId: "other"),
+    ]
+
+    func testAShieldingVowShowsItsDayAndItsOwnMessage() {
+        // Wednesday 4 March, 20:00: the vow's third day.
+        let copy = ShieldCopywriter.compose(
+            subject: .application,
+            policy: policyWithVow(),
+            instant: instant(4, 20),
+            approvedMessages: mixed,
+            locale: locale
+        )
+        XCTAssertTrue(copy.subtitle.contains("Day 3 of your 30-day vow."))
+        XCTAssertTrue(copy.subtitle.hasSuffix("Your evenings are yours."))
+        XCTAssertFalse(copy.subtitle.contains("Reclaim my evenings"), "the vow's name stays off the shield")
+    }
+
+    func testOutsideTheVowOnlyMessagesForAnyTimeAreShown() {
+        let copy = ShieldCopywriter.compose(
+            subject: .application,
+            policy: policyWithVow(),
+            instant: instant(4, 10),
+            approvedMessages: mixed,
+            locale: locale
+        )
+        XCTAssertFalse(copy.subtitle.contains("vow"))
+        XCTAssertTrue(copy.subtitle.hasSuffix("Any time."))
+    }
+
+    func testAMindfulVowAsksAQuestion() {
+        var policy = policyWithVow()
+        policy.vows[0].mode = .mindful
+        policy.vows[0].cooldownMinutes = 0
+        let copy = ShieldCopywriter.compose(
+            subject: .application,
+            policy: policy,
+            instant: instant(4, 20),
+            approvedMessages: [],
+            locale: locale
+        )
+        XCTAssertTrue(ShieldCopywriter.reflectionPrompts.contains { copy.subtitle.contains($0) })
+
+        let strict = ShieldCopywriter.compose(
+            subject: .application,
+            policy: policyWithVow(),
+            instant: instant(4, 20),
+            approvedMessages: [],
+            locale: locale
+        )
+        XCTAssertFalse(ShieldCopywriter.reflectionPrompts.contains { strict.subtitle.contains($0) })
+    }
+
+    func testMessagesStoredBeforeVowsAreReadAsMessagesForAnyTime() throws {
+        let directory = Fixtures.temporaryDirectory()
+        try FileManager.default.createDirectory(at: directory.root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory.root) }
+
+        XCTAssertTrue(StateFiles.save(["One quiet hour at a time."], to: directory.shieldMessagesURL))
+        XCTAssertEqual(ShieldMessage.load(from: directory.shieldMessagesURL), [ShieldMessage(text: "One quiet hour at a time.")])
+
+        XCTAssertTrue(StateFiles.save(mixed, to: directory.shieldMessagesURL))
+        XCTAssertEqual(ShieldMessage.load(from: directory.shieldMessagesURL), mixed)
     }
 }

@@ -228,8 +228,11 @@ class PigeonProtectionGateway implements ProtectionGateway {
   );
 
   @override
-  Future<void> setApprovedShieldMessages(List<String> messages) =>
-      _call(() => _api.setApprovedShieldMessages(messages));
+  Future<void> setApprovedShieldMessages(List<ShieldMessage> messages) => _call(
+    () => _api.setApprovedShieldMessages([
+      for (final message in messages) pg.ShieldMessageDto(text: message.text, vowId: message.vowId),
+    ]),
+  );
 
   // --- Environment and diagnostics ----------------------------------------
   @override

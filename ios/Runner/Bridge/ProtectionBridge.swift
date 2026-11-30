@@ -278,12 +278,12 @@ final class ProtectionBridge: ProtectionHostApi {
         }
     }
 
-    func setApprovedShieldMessages(messages: [String]) async throws {
+    func setApprovedShieldMessages(messages: [ShieldMessageDto]) async throws {
         guard let context = engine.context else { return }
         let cleaned = messages
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty && $0.count <= 120 }
-        StateFiles.save(Array(cleaned.prefix(12)), to: context.directory.shieldMessagesURL)
+            .map { ShieldMessage(text: $0.text.trimmingCharacters(in: .whitespacesAndNewlines), vowId: $0.vowId) }
+            .filter { !$0.text.isEmpty && $0.text.count <= ShieldMessage.maxLength }
+        StateFiles.save(Array(cleaned.prefix(ShieldMessage.maxCount)), to: context.directory.shieldMessagesURL)
     }
 
     private func generatedText(_ operation: () async throws -> String) async -> GeneratedTextDto {

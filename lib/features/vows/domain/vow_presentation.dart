@@ -67,6 +67,29 @@ abstract final class VowPresentation {
     return (number / length).clamp(0, 1).toDouble();
   }
 
+  /// The days worth marking in a vow.
+  static const List<int> milestoneDays = [1, 7, 14, 30, 60, 90, 180, 365];
+
+  /// The milestones a vow can reach: those that fall within its period.
+  static List<int> milestones(Vow vow) {
+    final length = vow.lengthInDays;
+    return [
+      for (final day in milestoneDays)
+        if (length == null || day <= length) day,
+    ];
+  }
+
+  /// The milestones a made vow has reached by [today]. A day counts once the
+  /// vow is in force on it; an early end stops the count.
+  static List<int> reached(Vow vow, int today) {
+    if (vow.isDraft) return const [];
+    final number = VowEngine.dayNumber(vow, today) ?? 0;
+    return [
+      for (final day in milestones(vow))
+        if (day <= number) day,
+    ];
+  }
+
   /// What happens to a change that would weaken the vow once it is made.
   static String rule(Vow vow) => switch (vow.mode) {
     VowMode.mindful => 'Changes to it apply at once.',

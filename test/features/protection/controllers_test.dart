@@ -250,10 +250,44 @@ void main() {
       expect(await controller.approve('One quiet hour at a time.', fromModel: true), isFalse);
       expect(await controller.approve('x' * 200, fromModel: true), isFalse);
 
-      expect(harness.gateway.approvedShieldMessages, ['One quiet hour at a time.']);
+      expect(harness.gateway.approvedShieldMessages, const [
+        ShieldMessage('One quiet hour at a time.'),
+      ]);
 
-      await controller.remove('One quiet hour at a time.');
+      await controller.remove(const ShieldMessage('One quiet hour at a time.'));
       expect(harness.gateway.approvedShieldMessages, isEmpty);
+    });
+
+    test('a vow has messages of its own, kept apart and capped', () async {
+      final container = harness.container();
+      await _loaded(() => container.read(shieldMessagesProvider));
+      final controller = container.read(shieldMessagesProvider.notifier);
+
+      expect(await controller.approve('Any time.', fromModel: false), isTrue);
+      for (final line in const ['One', 'Two', 'Three']) {
+        expect(await controller.approve(line, fromModel: false, vowId: 'evenings'), isTrue);
+      }
+      expect(await controller.approve('Four', fromModel: false, vowId: 'evenings'), isFalse);
+      // The same words may be used for any time and for a vow.
+      expect(await controller.approve('One', fromModel: false), isTrue);
+
+      expect(harness.gateway.approvedShieldMessages, const [
+        ShieldMessage('Any time.'),
+        ShieldMessage('One', vowId: 'evenings'),
+        ShieldMessage('Two', vowId: 'evenings'),
+        ShieldMessage('Three', vowId: 'evenings'),
+        ShieldMessage('One'),
+      ]);
+
+      // Read back from the database as they were written.
+      container.invalidate(shieldMessagesProvider);
+      expect(await container.read(shieldMessagesProvider.future), harness.gateway.approvedShieldMessages);
+
+      await container.read(shieldMessagesProvider.notifier).removeForVow('evenings');
+      expect(harness.gateway.approvedShieldMessages, const [
+        ShieldMessage('Any time.'),
+        ShieldMessage('One'),
+      ]);
     });
   });
 
