@@ -116,7 +116,11 @@ class ProtectionStatusController extends AsyncNotifier<ProtectionStatus> {
     try {
       await repository.importEvents();
       final policy = await gateway.getPolicy();
-      await repository.refreshRecentSummaries(policy.schedules, activated: policy.isActivated);
+      await repository.refreshRecentSummaries(
+        policy.schedules,
+        activated: policy.isActivated,
+        vows: policy.vows,
+      );
     } on Object catch (error) {
       logger.failure('sync', 'history import', error);
     }

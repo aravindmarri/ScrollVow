@@ -55,9 +55,10 @@ class _ScheduleBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final now = ref.watch(clockProvider).now();
-    final perDay = Statistics.configuredMinutesPerWeekday(policy.schedules);
+    final live = policy.rules.liveSchedules;
+    final perDay = Statistics.configuredMinutesPerWeekday(live);
     final weekly = perDay.fold(0, (sum, value) => sum + value);
-    final activities = ActivityPlanner.plan(policy.schedules).length;
+    final activities = ActivityPlanner.plan(live).length;
 
     return RefreshIndicator.adaptive(
       onRefresh: () => ref.read(policyProvider.notifier).refresh(),

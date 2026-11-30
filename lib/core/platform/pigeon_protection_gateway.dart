@@ -58,6 +58,7 @@ class PigeonProtectionGateway implements ProtectionGateway {
         cooldownMinutes: request.cooldownMinutes,
         denyAppRemoval: request.denyAppRemoval,
         selectionLists: request.selectionLists?.map(_listDto).toList(),
+        vows: request.vows?.map(_recordedVowDto).toList(),
       ),
     );
     return _changeResult(result);
@@ -315,6 +316,7 @@ class PigeonProtectionGateway implements ProtectionGateway {
         ),
     ],
     selectionSlot: schedule.selectionSlot,
+    vowId: schedule.vowId,
   );
 
   static pg.ScheduleDto _scheduleDto(FocusSchedule schedule) => pg.ScheduleDto(
@@ -331,6 +333,50 @@ class PigeonProtectionGateway implements ProtectionGateway {
         ),
     ],
     selectionSlot: schedule.selectionSlot,
+    vowId: schedule.vowId,
+  );
+
+  static Vow _vow(pg.VowDto vow) => Vow(
+    id: vow.id,
+    name: vow.name,
+    motivation: vow.motivation,
+    mode: VowMode.values[vow.mode.index],
+    startDay: vow.startDay,
+    lastDay: vow.lastDay,
+    cooldownMinutes: vow.cooldownMinutes,
+    committedOn: vow.committedOn,
+    endedEarlyOn: vow.endedEarlyOn,
+    archivedSchedules: vow.archivedSchedules.map(_schedule).toList(),
+  );
+
+  /// Only what the user chooses is read natively. The state, the days the
+  /// vow was made and ended, and its archive are the engine's to record.
+  static pg.VowDto _vowDto(Vow vow) => pg.VowDto(
+    id: vow.id,
+    name: vow.name,
+    motivation: vow.motivation,
+    mode: pg.VowModeDto.values[vow.mode.index],
+    startDay: vow.startDay,
+    cooldownMinutes: vow.cooldownMinutes,
+    state: pg.VowStateDto.draft,
+    archivedSchedules: const [],
+    lastDay: vow.lastDay,
+  );
+
+  /// A vow as it was recorded, for restoring a configuration. Natively only
+  /// activation reads the days it was made and ended.
+  static pg.VowDto _recordedVowDto(Vow vow) => pg.VowDto(
+    id: vow.id,
+    name: vow.name,
+    motivation: vow.motivation,
+    mode: pg.VowModeDto.values[vow.mode.index],
+    startDay: vow.startDay,
+    cooldownMinutes: vow.cooldownMinutes,
+    state: pg.VowStateDto.draft,
+    archivedSchedules: vow.archivedSchedules.map(_scheduleDto).toList(),
+    lastDay: vow.lastDay,
+    committedOn: vow.committedOn,
+    endedEarlyOn: vow.endedEarlyOn,
   );
 
   static pg.PolicyChangeRequestDto _requestDto(PolicyChangeRequest request) =>
@@ -341,6 +387,8 @@ class PigeonProtectionGateway implements ProtectionGateway {
         boolValue: request.boolValue,
         intValue: request.intValue,
         stringValue: request.stringValue,
+        vow: request.vow == null ? null : _vowDto(request.vow!),
+        vowId: request.vowId,
         accountabilityPin: request.accountabilityPin,
       );
 
@@ -383,6 +431,9 @@ class PigeonProtectionGateway implements ProtectionGateway {
     schedules: policy.schedules.map(_schedule).toList(),
     pendingChanges: policy.pendingChanges.map(_pending).toList(),
     selectionLists: policy.selectionLists.map(_list).toList(),
+    vows: policy.vows.map(_vow).toList(),
+    vowStates: {for (final vow in policy.vows) vow.id: VowState.values[vow.state.index]},
+    today: policy.today,
     applicationCount: policy.applicationCount,
     categoryCount: policy.categoryCount,
     webDomainCount: policy.webDomainCount,
@@ -498,6 +549,7 @@ class PigeonProtectionGateway implements ProtectionGateway {
           sameList: note.sameList,
           slot: note.slot,
           changeId: note.changeId,
+          vowId: note.vowId,
         ),
     ],
     activitiesRequired: simulation.activitiesRequired,

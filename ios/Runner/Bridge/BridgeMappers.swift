@@ -123,6 +123,16 @@ extension Vow {
         )
     }
 
+    /// A vow as it was recorded, for restoring a configuration whose policy
+    /// file could not be read. Activation only happens while nothing is
+    /// enforced, so a restored vow cannot loosen anything that is.
+    init(restoring dto: VowDto) {
+        self.init(dto: dto)
+        committedOn = dto.committedOn.map { Int(clamping: $0) }
+        endedEarlyOn = dto.endedEarlyOn.map { Int(clamping: $0) }
+        archivedSchedules = dto.archivedSchedules.map(FocusSchedule.init(dto:))
+    }
+
     /// Only what the user chooses is read from the bridge. Being made, ending
     /// early and settling are the engine's to record.
     init(dto: VowDto) {

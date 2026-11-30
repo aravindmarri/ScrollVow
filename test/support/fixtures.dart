@@ -55,6 +55,31 @@ abstract final class Fixtures {
     selectionSlot: 1,
   );
 
+  /// Monday 2 March 2026 as a day number: "today" for the vow fixtures.
+  static const int today = 20514;
+
+  /// A thirty-day vow made today, starting today.
+  static const Vow evenings = Vow(
+    id: 'evenings',
+    name: 'Reclaim my evenings',
+    motivation: 'More time with the family',
+    mode: VowMode.vow,
+    startDay: today,
+    lastDay: today + 29,
+    cooldownMinutes: 1440,
+    committedOn: today,
+  );
+
+  /// Every evening, 19:00 to 22:00, belonging to [evenings].
+  static const FocusSchedule vowEvening = FocusSchedule(
+    id: 'vow-evening',
+    name: 'Quiet evening',
+    kind: ScheduleKind.custom,
+    isEnabled: true,
+    windows: [ScheduleWindow(weekdayMask: Weekdays.all, startMinute: 1140, endMinute: 1320)],
+    vowId: 'evenings',
+  );
+
   static const SelectionSummary selection = SelectionSummary(
     applicationCount: 3,
     categoryCount: 1,

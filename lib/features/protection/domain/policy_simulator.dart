@@ -3,6 +3,7 @@ import 'package:meta/meta.dart';
 import '../../schedules/domain/schedule_models.dart';
 import '../../schedules/domain/schedule_validator.dart';
 import '../../schedules/domain/week_coverage.dart';
+import '../../vows/domain/vow_models.dart';
 import 'strict_policy.dart';
 
 // The policy simulator, mirrored from the native `PolicySimulator`.
@@ -18,16 +19,22 @@ import 'strict_policy.dart';
 /// One calendar day handed to the simulator.
 @immutable
 class SimulationDay {
-  const SimulationDay({required this.weekday, this.skipped, this.repeated});
+  const SimulationDay({required this.weekday, this.day, this.skipped, this.repeated});
 
   factory SimulationDay.fromJson(Map<String, Object?> json) => SimulationDay(
     weekday: json['weekday']! as int,
+    day: json['day'] as int?,
     skipped: _range(json['skipped']),
     repeated: _range(json['repeated']),
   );
 
   /// Monday-based weekday index, 0...6.
   final int weekday;
+
+  /// The date as a [LocalDay] number. Vows need it: their schedules count
+  /// only on the days of their period. Without it the day is read as a
+  /// plain weekday.
+  final int? day;
 
   /// Wall-clock minutes that do not happen on this day (clocks go forward).
   final (int from, int to)? skipped;
@@ -168,6 +175,8 @@ abstract final class SimulationNoteCode {
   static const String redundantSchedule = 'redundant_schedule';
   static const String listEmpty = 'list_empty';
   static const String capacityHigh = 'capacity_high';
+  static const String vowStarts = 'vow_starts';
+  static const String vowEnds = 'vow_ends';
 }
 
 /// Something worth pointing out about a simulated policy. Facts only; the
@@ -188,6 +197,7 @@ class SimulationNote {
     this.sameList,
     this.slot,
     this.changeId,
+    this.vowId,
   });
 
   final String code;
@@ -203,6 +213,7 @@ class SimulationNote {
   final bool? sameList;
   final int? slot;
   final String? changeId;
+  final String? vowId;
 
   /// Only the fields that are set, which is how the shared vectors are
   /// compared.
@@ -220,6 +231,7 @@ class SimulationNote {
     'sameList': ?sameList,
     'slot': ?slot,
     'changeId': ?changeId,
+    'vowId': ?vowId,
   };
 }
 
@@ -283,14 +295,17 @@ abstract final class PolicySimulator {
 
   static const int _dayLength = WeekCoverage.minutesPerDay;
 
-  /// [count] ordinary days starting on the day of [start].
+  /// [count] ordinary days starting on the day of [start], with their dates.
   ///
   /// Clock changes are not looked for here: the simulated engine has no
   /// device time zone worth modelling. On an iPhone the native simulator
   /// supplies them.
   static List<SimulationDay> ordinaryDays(DateTime start, {int count = 7}) => [
     for (var offset = 0; offset < count; offset++)
-      SimulationDay(weekday: (start.weekday - 1 + offset) % 7),
+      SimulationDay(
+        weekday: (start.weekday - 1 + offset) % 7,
+        day: LocalDay.of(start) + offset,
+      ),
   ];
 
   /// Where a moment falls on the simulated days. Moments before the first day
@@ -337,6 +352,8 @@ abstract final class PolicySimulator {
     final active = List<int>.filled(total, 0);
 
     var cached = _coverages(inForce);
+    // On a calendar day the simulation shows the plan as if it were in force.
+    var asIfActivated = inForce.copyWith(activated: true);
     var cursor = 0;
     for (final (index, day) in days.indexed) {
       for (var minute = 0; minute < _dayLength; minute++) {
@@ -350,11 +367,11 @@ abstract final class PolicySimulator {
           final operation = change.operation;
           if (operation != null) {
             try {
-              inForce = StrictPolicy.applying(operation, inForce);
-              alters =
-                  operation.kind == StrictOperationKind.upsertSchedule ||
-                  operation.kind == StrictOperationKind.deleteSchedule;
+              final changeDay = change.dayIndex < days.length ? days[change.dayIndex].day : null;
+              inForce = StrictPolicy.applying(operation, inForce, today: changeDay ?? 0);
+              alters = operation.kind.changesTimetable;
               cached = _coverages(inForce);
+              asIfActivated = inForce.copyWith(activated: true);
             } on ScheduleValidationException {
               notes.add(
                 SimulationNote(
@@ -376,11 +393,22 @@ abstract final class PolicySimulator {
             ),
           );
         }
-        final minuteOfWeek = day.weekday * _dayLength + minute;
-        final entries = <_ActiveEntry>[
-          for (final (entry, coverage) in cached)
-            if (coverage.contains(minuteOfWeek)) entry,
-        ];
+        final date = day.day;
+        final List<_ActiveEntry> entries;
+        if (date == null) {
+          final minuteOfWeek = day.weekday * _dayLength + minute;
+          entries = [
+            for (final (entry, coverage) in cached)
+              if (coverage.contains(minuteOfWeek)) entry,
+          ];
+        } else {
+          // A calendar day: vows count only within their periods.
+          entries = [
+            for (final schedule in inForce.schedules)
+              if (asIfActivated.covers(schedule, date, minute))
+                _ActiveEntry(schedule.id, schedule.kind, schedule.listSlot),
+          ];
+        }
         if (entries.isEmpty) continue;
         final key = [
           for (final entry in entries) '${entry.id}\u0000${entry.kind.index}\u0000${entry.slot}',
@@ -547,14 +575,15 @@ abstract final class PolicySimulator {
     }
 
     // Whole-policy observations, made on the policy as it stands today.
-    final enabled = [
-      for (final schedule in policy.schedules)
-        if (schedule.isEnabled) schedule,
-    ];
+    final enabled = policy.liveSchedules;
     for (final schedule in enabled) {
       final others = WeekCoverage();
       for (final other in enabled) {
-        if (other.id != schedule.id && other.listSlot == schedule.listSlot) {
+        // Only schedules that last at least as long can stand in for this
+        // one: the policy's own, or the same vow's.
+        if (other.id != schedule.id &&
+            other.listSlot == schedule.listSlot &&
+            (other.owner.isEmpty || other.owner == schedule.owner)) {
           other.windows.forEach(others.insert);
         }
       }
@@ -573,9 +602,26 @@ abstract final class PolicySimulator {
         );
       }
     }
-    final required = ActivityPlanner.plan(policy.schedules).length;
+    final required = ActivityPlanner.plan(enabled).length;
     if (required >= capacityWarning) {
       notes.add(SimulationNote(SimulationNoteCode.capacityHigh, count: required));
+    }
+    // Vows that begin or end on one of the days shown.
+    final indexOf = <int, int>{
+      for (final (index, day) in days.indexed)
+        if (day.day != null) day.day!: index,
+    };
+    for (final vow in policy.vows) {
+      if (vow.committedOn == null || vow.endedEarlyOn != null) continue;
+      final starts = indexOf[vow.startDay];
+      if (starts != null) {
+        notes.add(SimulationNote(SimulationNoteCode.vowStarts, dayIndex: starts, vowId: vow.id));
+      }
+      final last = vow.lastDay;
+      final ends = last == null ? null : indexOf[last];
+      if (ends != null) {
+        notes.add(SimulationNote(SimulationNoteCode.vowEnds, dayIndex: ends, vowId: vow.id));
+      }
     }
 
     return PolicySimulation(
@@ -589,10 +635,10 @@ abstract final class PolicySimulator {
     );
   }
 
-  /// The enabled schedules of a policy, in policy order, with their coverage.
+  /// The live schedules of a policy, in policy order, with their coverage.
   static List<(_ActiveEntry, WeekCoverage)> _coverages(PolicyRules policy) => [
     for (final schedule in policy.schedules)
-      if (schedule.isEnabled)
+      if (policy.isLive(schedule))
         (
           _ActiveEntry(schedule.id, schedule.kind, schedule.listSlot),
           WeekCoverage.ofWindows(schedule.windows),

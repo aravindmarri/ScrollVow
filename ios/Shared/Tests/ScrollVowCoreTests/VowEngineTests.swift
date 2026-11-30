@@ -296,4 +296,40 @@ final class VowEngineTests: XCTestCase {
         XCTAssertNil(policy.schedules[0].vowId)
         XCTAssertEqual(policy.enabledSchedules.map(\.id), ["office"])
     }
+
+    // MARK: Restoring a configuration
+
+    func testRestoringAConfigurationBringsItsVowsBackAsTheyWere() throws {
+        var made = vow(start: monday, last: monday + 29)
+        made.name = " Reclaim my evenings "
+        let restored = try StrictModeEngine.activating(
+            PolicyDocument.initial(now: Fixtures.referenceDate),
+            schedules: [evening(vow: "evenings")],
+            strictMode: true,
+            cooldownMinutes: 1440,
+            denyAppRemoval: false,
+            vows: [made],
+            now: Fixtures.referenceDate
+        )
+
+        XCTAssertEqual(restored.vows.count, 1)
+        XCTAssertEqual(restored.vows[0].name, "Reclaim my evenings")
+        XCTAssertEqual(restored.vows[0].committedOn, Fixtures.today)
+        XCTAssertEqual(VowEngine.state(of: restored.vows[0], in: restored, today: monday), .active)
+    }
+
+    func testActivationRefusesAScheduleWhoseVowIsMissing() {
+        XCTAssertThrowsError(
+            try StrictModeEngine.activating(
+                PolicyDocument.initial(now: Fixtures.referenceDate),
+                schedules: [evening(vow: "evenings")],
+                strictMode: true,
+                cooldownMinutes: 1440,
+                denyAppRemoval: false,
+                now: Fixtures.referenceDate
+            )
+        ) { error in
+            XCTAssertEqual(error as? PolicyValidationError, .unknownVow)
+        }
+    }
 }

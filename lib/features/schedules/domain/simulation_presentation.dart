@@ -85,6 +85,7 @@ abstract final class SimulationPresentation {
     required String Function(String scheduleId) scheduleName,
     required String Function(int slot) listName,
     required bool use24Hour,
+    String Function(String vowId)? vowName,
   }) {
     final day = note.dayIndex;
     final minute = note.minuteOfDay;
@@ -141,12 +142,25 @@ abstract final class SimulationPresentation {
         return 'These schedules need ${note.count} of the ${simulation.activityLimit} time windows '
             'iOS can watch. Using the same start and end times on more days keeps the number '
             'down.';
+      case SimulationNoteCode.vowStarts:
+        if (day == null || note.vowId == null) return null;
+        return '${_vowLabel(note.vowId!, vowName)} begins ${_when(simulation, day)}. Its '
+            'schedules block nothing before then.';
+      case SimulationNoteCode.vowEnds:
+        if (day == null || note.vowId == null) return null;
+        return '${_vowLabel(note.vowId!, vowName)} ends ${_when(simulation, day)}. A window '
+            'that starts that day still runs to its end.';
       case SimulationNoteCode.changeDropped:
         return 'A change that is waiting can no longer be applied, for example because its '
             'schedule has been deleted. It will be dropped and nothing will change.';
       default:
         return null;
     }
+  }
+
+  static String _vowLabel(String vowId, String Function(String vowId)? vowName) {
+    final name = vowName?.call(vowId);
+    return name == null ? 'A vow' : 'The vow “$name”';
   }
 
   static const String disclaimer =

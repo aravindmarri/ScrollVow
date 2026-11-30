@@ -111,6 +111,30 @@ void main() {
       expect(request.schedules.last.selectionSlot, 1);
     });
 
+    test('vows are mirrored and go back with a restored configuration as they were', () async {
+      gateway.seedActivePolicy(
+        schedules: const [Fixtures.office, Fixtures.vowEvening],
+        vows: const [Fixtures.evenings],
+      );
+
+      await repository.syncPolicy();
+
+      expect(await repository.mirroredVows(), const [Fixtures.evenings]);
+      expect(await repository.mirroredSchedules(), [Fixtures.office, Fixtures.vowEvening]);
+      final request = await repository.mirroredActivation();
+      expect(request!.vows, const [Fixtures.evenings]);
+      expect(request.schedules.last.vowId, 'evenings');
+
+      // The restore itself: a fresh engine takes the vow back, still made.
+      final fresh = FakeProtectionGateway(now: clock.now);
+      await fresh.requestAuthorization();
+      await fresh.presentActivityPicker();
+      final restored = await fresh.activateProtection(request);
+      expect(restored.outcome, PolicyChangeOutcome.applied);
+      expect(restored.policy.vows, const [Fixtures.evenings]);
+      expect(restored.policy.stateOf(Fixtures.evenings), VowState.active);
+    });
+
     test('a list that was renamed or deleted is not kept in the mirror', () async {
       await gateway.requestPolicyChange(const PolicyChangeRequest.createSelectionList('Social'));
       await gateway.requestPolicyChange(const PolicyChangeRequest.createSelectionList('Games'));

@@ -41,6 +41,9 @@ class FocusSchedules extends Table {
   /// The blocked list the schedule shields. Null is the main list.
   IntColumn get selectionSlot => integer().nullable()();
 
+  /// The vow the schedule belongs to. Null follows the policy's own rules.
+  TextColumn get vowId => text().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
@@ -191,6 +194,30 @@ class SchemaMigrations extends Table {
   Set<Column<Object>> get primaryKey => {version};
 }
 
+/// Commitments, mirrored from the native policy so that a configuration can
+/// be restored with them. The motivation is the user's own words and never
+/// leaves the device.
+@DataClassName('VowRow')
+class Vows extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get motivation => text()();
+  TextColumn get mode => text()();
+  IntColumn get startDay => integer()();
+  IntColumn get lastDay => integer().nullable()();
+  IntColumn get cooldownMinutes => integer()();
+  IntColumn get committedOn => integer().nullable()();
+  IntColumn get endedEarlyOn => integer().nullable()();
+
+  /// Schedules filed away after the vow finished, as JSON. Kept for the
+  /// vow's history; nothing queries them.
+  TextColumn get archivedSchedules => text().withDefault(const Constant('[]'))();
+  IntColumn get sortOrder => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
 /// Events observed by the native engine and its extensions, imported once.
 /// The primary key makes the import idempotent.
 @DataClassName('EventRow')
@@ -231,6 +258,7 @@ class SchemaStep {
     SchemaMigrations,
     ProtectionEvents,
     SelectionLists,
+    Vows,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -242,12 +270,19 @@ class AppDatabase extends _$AppDatabase {
   static const List<SchemaStep> schemaSteps = [
     SchemaStep(1, 'Initial schema', null),
     SchemaStep(2, 'Blocked lists', _addBlockedLists),
+    SchemaStep(3, 'Vows', _addVows),
   ];
 
   /// Version 2: a schedule can shield a named list of its own.
   static Future<void> _addBlockedLists(Migrator migrator, AppDatabase database) async {
     await migrator.addColumn(database.focusSchedules, database.focusSchedules.selectionSlot);
     await migrator.createTable(database.selectionLists);
+  }
+
+  /// Version 3: commitments, and schedules that belong to one.
+  static Future<void> _addVows(Migrator migrator, AppDatabase database) async {
+    await migrator.addColumn(database.focusSchedules, database.focusSchedules.vowId);
+    await migrator.createTable(database.vows);
   }
 
   @override

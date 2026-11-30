@@ -198,6 +198,7 @@ class FocusSchedule {
     required this.isEnabled,
     required this.windows,
     this.selectionSlot,
+    this.vowId,
   });
 
   factory FocusSchedule.fromJson(Map<String, Object?> json) => FocusSchedule(
@@ -210,6 +211,7 @@ class FocusSchedule {
         ScheduleWindow.fromJson((window! as Map<Object?, Object?>).cast<String, Object?>()),
     ],
     selectionSlot: json['selectionSlot'] as int?,
+    vowId: json['vowId'] as String?,
   );
 
   final String id;
@@ -224,6 +226,13 @@ class FocusSchedule {
   /// The slot as a number: 0 for the main list.
   int get listSlot => selectionSlot ?? SelectionList.mainSlot;
 
+  /// The vow this schedule belongs to. `null` follows the policy's own
+  /// rules (strict mode and its change delay).
+  final String? vowId;
+
+  /// Whose rules the schedule follows: its vow, or "" for the policy's own.
+  String get owner => vowId ?? '';
+
   FocusSchedule copyWith({
     String? id,
     String? name,
@@ -237,6 +246,7 @@ class FocusSchedule {
     isEnabled: isEnabled ?? this.isEnabled,
     windows: windows ?? this.windows,
     selectionSlot: selectionSlot,
+    vowId: vowId,
   );
 
   /// The same schedule shielding another list. Slot 0, like `null`, is the
@@ -248,6 +258,19 @@ class FocusSchedule {
     isEnabled: isEnabled,
     windows: windows,
     selectionSlot: slot == null || slot == SelectionList.mainSlot ? null : slot,
+    vowId: vowId,
+  );
+
+  /// The same schedule belonging to a vow, or with `null` or "" to the
+  /// policy's own rules. "" is stored as `null`.
+  FocusSchedule inVow(String? identifier) => FocusSchedule(
+    id: id,
+    name: name,
+    kind: kind,
+    isEnabled: isEnabled,
+    windows: windows,
+    selectionSlot: selectionSlot,
+    vowId: identifier == null || identifier.isEmpty ? null : identifier,
   );
 
   Map<String, Object?> toJson() => {
@@ -257,6 +280,7 @@ class FocusSchedule {
     'isEnabled': isEnabled,
     'windows': [for (final window in windows) window.toJson()],
     'selectionSlot': ?selectionSlot,
+    'vowId': ?vowId,
   };
 
   static const ListEquality<ScheduleWindow> _windowEquality = ListEquality<ScheduleWindow>();
@@ -269,13 +293,15 @@ class FocusSchedule {
       other.kind == kind &&
       other.isEnabled == isEnabled &&
       other.selectionSlot == selectionSlot &&
+      other.vowId == vowId &&
       _windowEquality.equals(other.windows, windows);
 
   @override
   int get hashCode =>
-      Object.hash(id, name, kind, isEnabled, selectionSlot, _windowEquality.hash(windows));
+      Object.hash(id, name, kind, isEnabled, selectionSlot, vowId, _windowEquality.hash(windows));
 
   @override
   String toString() =>
-      'FocusSchedule($id, $name, ${kind.name}, enabled: $isEnabled, list: $listSlot, $windows)';
+      'FocusSchedule($id, $name, ${kind.name}, enabled: $isEnabled, list: $listSlot, '
+      'vow: ${vowId ?? '-'}, $windows)';
 }

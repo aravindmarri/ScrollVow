@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
@@ -107,6 +109,7 @@ class ProtectionRepository {
                 isEnabled: schedule.isEnabled,
                 sortOrder: index,
                 selectionSlot: Value(schedule.selectionSlot),
+                vowId: Value(schedule.vowId),
               ),
             );
         for (final window in schedule.windows) {
@@ -121,6 +124,29 @@ class ProtectionRepository {
                 ),
               );
         }
+      }
+
+      await database.delete(database.vows).go();
+      for (final (index, vow) in policy.vows.indexed) {
+        await database
+            .into(database.vows)
+            .insert(
+              VowsCompanion.insert(
+                id: vow.id,
+                name: vow.name,
+                motivation: vow.motivation,
+                mode: vow.mode.name,
+                startDay: vow.startDay,
+                lastDay: Value(vow.lastDay),
+                cooldownMinutes: vow.cooldownMinutes,
+                committedOn: Value(vow.committedOn),
+                endedEarlyOn: Value(vow.endedEarlyOn),
+                archivedSchedules: Value(
+                  jsonEncode([for (final schedule in vow.archivedSchedules) schedule.toJson()]),
+                ),
+                sortOrder: index,
+              ),
+            );
       }
 
       // Pending changes: whatever the engine no longer lists has resolved.
@@ -165,7 +191,43 @@ class ProtectionRepository {
       // The lists go back with the schedules that point at them. Their
       // tokens never left the native store; only the names are restored.
       selectionLists: await mirroredLists(),
+      // So do the vows, as they were: a restore never loosens a commitment.
+      vows: await mirroredVows(),
     );
+  }
+
+  /// The vows as last mirrored. A row this version cannot read (a mode it
+  /// does not know) is left out rather than guessed at.
+  Future<List<Vow>> mirroredVows() async {
+    final rows = await (database.select(
+      database.vows,
+    )..orderBy([(table) => OrderingTerm.asc(table.sortOrder)])).get();
+    final vows = <Vow>[];
+    for (final row in rows) {
+      final mode = VowMode.tryParse(row.mode);
+      if (mode == null) {
+        logger.warning('policy', 'a mirrored vow has a mode this version does not know');
+        continue;
+      }
+      vows.add(
+        Vow(
+          id: row.id,
+          name: row.name,
+          motivation: row.motivation,
+          mode: mode,
+          startDay: row.startDay,
+          lastDay: row.lastDay,
+          cooldownMinutes: row.cooldownMinutes,
+          committedOn: row.committedOn,
+          endedEarlyOn: row.endedEarlyOn,
+          archivedSchedules: [
+            for (final schedule in jsonDecode(row.archivedSchedules) as List<Object?>)
+              FocusSchedule.fromJson((schedule! as Map<Object?, Object?>).cast<String, Object?>()),
+          ],
+        ),
+      );
+    }
+    return vows;
   }
 
   Future<List<SelectionList>> mirroredLists() async {
@@ -208,6 +270,7 @@ class ProtectionRepository {
                 ),
           ],
           selectionSlot: row.selectionSlot,
+          vowId: row.vowId,
         ),
     ];
   }
@@ -324,6 +387,7 @@ class ProtectionRepository {
   Future<void> refreshRecentSummaries(
     List<FocusSchedule> schedules, {
     required bool activated,
+    List<Vow> vows = const [],
   }) async {
     final now = clock.now();
     final today = Statistics.startOfDay(now);
@@ -350,7 +414,9 @@ class ProtectionRepository {
               .get();
       final compromised = dayEvents.any((event) => _compromisingEvents.contains(event.eventType));
       final dismissals = dayEvents.where((event) => event.eventType == 'shieldDismissed').length;
-      final scheduled = activated ? Statistics.configuredMinutesOn(day, schedules) : 0;
+      final scheduled = activated
+          ? Statistics.configuredMinutesOn(day, schedules, vows: vows)
+          : 0;
 
       await database
           .into(database.dailySummaries)

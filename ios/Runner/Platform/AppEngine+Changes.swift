@@ -194,15 +194,19 @@ extension AppEngine {
     /// Turns the onboarding draft into an enforced policy. Also the recovery
     /// path when the stored policy can no longer be read.
     ///
-    /// - Parameter selectionLists: the blocked lists of a configuration that
-    ///   is being restored. Their tokens are still in the token store; only
-    ///   the names come from the caller.
+    /// - Parameters:
+    ///   - selectionLists: the blocked lists of a configuration that is being
+    ///     restored. Their tokens are still in the token store; only the names
+    ///     come from the caller.
+    ///   - vows: the vows of a configuration that is being restored, as they
+    ///     were recorded.
     func activate(
         schedules: [FocusSchedule],
         strictMode: Bool,
         cooldownMinutes: Int,
         denyAppRemoval: Bool,
-        selectionLists: [SelectionList]?
+        selectionLists: [SelectionList]?,
+        vows: [Vow]? = nil
     ) async -> ChangeResult {
         guard let context else {
             return rejected("app_group_unavailable", "Shared storage is unavailable in this build.")
@@ -234,6 +238,7 @@ extension AppEngine {
                 cooldownMinutes: cooldownMinutes,
                 denyAppRemoval: denyAppRemoval,
                 selectionLists: selectionLists,
+                vows: vows,
                 now: Date()
             )
             policy = try save(activated)

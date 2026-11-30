@@ -9,6 +9,7 @@ import 'package:scrollvow/features/schedules/domain/schedule_evaluator.dart';
 import 'package:scrollvow/features/schedules/domain/schedule_models.dart';
 import 'package:scrollvow/features/schedules/domain/schedule_validator.dart';
 import 'package:scrollvow/features/schedules/domain/week_coverage.dart';
+import 'package:scrollvow/features/vows/domain/vow_engine.dart';
 
 // Replays the vectors in test_vectors/. The native Swift test suite replays
 // exactly the same files (ios/Shared/Tests/ScrollVowCoreTests/
@@ -26,6 +27,23 @@ List<Map<String, Object?>> _load(String name) {
 
 Map<String, Object?> _map(Object? value) =>
     (value! as Map<Object?, Object?>).cast<String, Object?>();
+
+/// "Today" in the vectors: Monday 2 March 2026 as a day number.
+const int _vectorToday = 20514;
+
+void _expectEvaluation(WeekEvaluation result, Map<String, Object?> expected, String where) {
+  expect(
+    result.activeKinds.map((kind) => kind.name).toSet(),
+    (expected['activeKinds']! as List<Object?>).toSet(),
+    reason: where,
+  );
+  expect(result.activeScheduleNames, expected['activeScheduleNames'], reason: where);
+  expect(result.minutesUntilRelease, expected['minutesUntilRelease'], reason: where);
+  expect(result.isContinuous, expected['isContinuous'], reason: where);
+  expect(result.minutesUntilNextStart, expected['minutesUntilNextStart'], reason: where);
+  expect(result.nextScheduleName, expected['nextScheduleName'], reason: where);
+  expect(result.nextKind?.name, expected['nextKind'], reason: where);
+}
 
 /// The vectors write an absent value as `null`; the Dart models leave it out.
 Map<String, Object?> _withoutNulls(Map<String, Object?> map) => {
@@ -64,23 +82,48 @@ void main() {
       test(vector['name']! as String, () {
         final policy = PolicyRules.fromJson(_map(vector['policy']));
         final expected = _map(vector['expect']);
+        final day = vector['day'] as int?;
+        if (day != null) {
+          // A calendar case, with vows: what enforces.
+          final minuteOfDay = vector['minuteOfDay']! as int;
+          _expectEvaluation(
+            ScheduleEvaluator.evaluateOn(policy, day: day, minuteOfDay: minuteOfDay),
+            expected,
+            'on day $day',
+          );
+          expect(
+            ScheduleEvaluator.activeSlotsOn(policy, day: day, minuteOfDay: minuteOfDay),
+            expected['activeSlots'],
+          );
+          return;
+        }
         final minuteOfWeek = vector['minuteOfWeek']! as int;
-        final result = ScheduleEvaluator.evaluate(
-          policy.schedules,
-          activated: policy.activated,
-          minuteOfWeek: minuteOfWeek,
+        _expectEvaluation(
+          ScheduleEvaluator.evaluate(
+            policy.schedules,
+            activated: policy.activated,
+            minuteOfWeek: minuteOfWeek,
+          ),
+          expected,
+          'weekly',
         );
-
-        expect(
-          result.activeKinds.map((kind) => kind.name).toSet(),
-          (expected['activeKinds']! as List<Object?>).toSet(),
-        );
-        expect(result.activeScheduleNames, expected['activeScheduleNames']);
-        expect(result.minutesUntilRelease, expected['minutesUntilRelease']);
-        expect(result.isContinuous, expected['isContinuous']);
-        expect(result.minutesUntilNextStart, expected['minutesUntilNextStart']);
-        expect(result.nextScheduleName, expected['nextScheduleName']);
-        expect(result.nextKind?.name, expected['nextKind']);
+        // The calendar evaluation, which is what enforces, must give the
+        // weekly answer for a policy without vows on any matching day.
+        final normalized = WeekCoverage.normalize(minuteOfWeek);
+        for (final week in const [0, 10]) {
+          final calendarDay =
+              _vectorToday + week * 7 + normalized ~/ WeekCoverage.minutesPerDay;
+          final minuteOfDay = normalized % WeekCoverage.minutesPerDay;
+          _expectEvaluation(
+            ScheduleEvaluator.evaluateOn(policy, day: calendarDay, minuteOfDay: minuteOfDay),
+            expected,
+            'on day $calendarDay',
+          );
+          expect(
+            ScheduleEvaluator.activeSlotsOn(policy, day: calendarDay, minuteOfDay: minuteOfDay),
+            expected['activeSlots'],
+          );
+        }
         // Which blocked lists should be shielded at that minute.
         expect(
           ScheduleEvaluator.activeSlots(
@@ -108,6 +151,7 @@ void main() {
           assessment = StrictPolicy.assess(
             operation,
             policy,
+            today: vector['today']! as int,
             selectionReduces: vector['selectionReduces']! as bool,
             listSupersets: [
               for (final pair in vector['listSupersets']! as List<Object?>)
@@ -131,13 +175,16 @@ void main() {
   group('validation vectors', () {
     for (final vector in _load('validation_cases.json')) {
       test(vector['name']! as String, () {
-        final policy = PolicyRules.fromJson(_map(vector['policy']));
         String? errorCode;
         try {
+          // Reading the policy is part of it: an unknown vow mode is refused
+          // as the document is read, as the native decoder refuses it.
+          final policy = PolicyRules.fromJson(_map(vector['policy']));
           ScheduleValidator.validatePolicy(
             policy.schedules,
             cooldownMinutes: policy.cooldownMinutes,
             lists: policy.selectionLists,
+            vows: policy.vows,
           );
         } on ScheduleValidationException catch (error) {
           errorCode = error.code;
@@ -151,7 +198,7 @@ void main() {
     for (final vector in _load('planner_cases.json')) {
       test(vector['name']! as String, () {
         final policy = PolicyRules.fromJson(_map(vector['policy']));
-        expect(ActivityPlanner.plan(policy.schedules), vector['activityNames']);
+        expect(ActivityPlanner.plan(policy.liveSchedules), vector['activityNames']);
       });
     }
   });
@@ -185,6 +232,42 @@ void main() {
     }
   });
 
+  group('vow vectors', () {
+    for (final vector in _load('vow_cases.json')) {
+      test(vector['name']! as String, () {
+        final policy = PolicyRules.fromJson(_map(vector['policy']));
+        final today = vector['today']! as int;
+        final pending = [
+          for (final entry in vector['pending']! as List<Object?>)
+            (
+              _map(entry)['targetKey']! as String,
+              StrictOperationKind.fromName(_map(entry)['kind']! as String),
+            ),
+        ];
+        final expected = _map(vector['expect']);
+
+        expect(
+          {
+            for (final vow in policy.vows)
+              vow.id: VowEngine.state(vow, policy, today: today, pending: pending).name,
+          },
+          expected['states'],
+        );
+
+        final settled = VowEngine.settling(policy, today: today);
+        final expectedSettled = expected['settled'];
+        if (expectedSettled == null) {
+          expect(settled, isNull, reason: 'nothing should settle');
+        } else {
+          final want = PolicyRules.fromJson(_map(expectedSettled));
+          expect(settled, isNotNull);
+          expect(settled!.schedules, want.schedules, reason: 'schedules left');
+          expect(settled.vows, want.vows, reason: 'vows after settling');
+        }
+      });
+    }
+  });
+
   group('integrity vectors', () {
     for (final vector in _load('integrity_cases.json')) {
       test(vector['name']! as String, () {
@@ -213,6 +296,7 @@ void main() {
       'planner_cases.json',
       'simulation_cases.json',
       'integrity_cases.json',
+      'vow_cases.json',
     ]) {
       expect(_load(name), isNotEmpty, reason: name);
     }

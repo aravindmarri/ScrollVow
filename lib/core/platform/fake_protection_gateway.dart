@@ -5,6 +5,7 @@ import '../../features/schedules/domain/schedule_evaluator.dart';
 import '../../features/schedules/domain/schedule_models.dart';
 import '../../features/schedules/domain/schedule_validator.dart';
 import '../../features/schedules/domain/week_coverage.dart';
+import '../../features/vows/domain/vow_engine.dart';
 import 'protection_gateway.dart';
 import 'protection_models.dart';
 
@@ -135,6 +136,7 @@ class FakeProtectionGateway implements ProtectionGateway {
       webDomainCount: 0,
     ),
     List<SelectionList> lists = const [],
+    List<Vow> vows = const [],
   }) {
     authorization = AuthorizationStatus.approved;
     _selection = selection;
@@ -156,10 +158,15 @@ class FakeProtectionGateway implements ProtectionGateway {
       denyAppRemoval: denyAppRemoval,
       schedules: schedules,
       selectionLists: lists,
+      vows: vows,
     );
     _activatedAt = _now();
     _version++;
   }
+
+  /// The calendar day the simulated engine takes to be today. The fake has
+  /// no monotonic clock, so it believes the clock it was given.
+  int _today() => LocalDay.of(_now());
 
   SelectionSummary _counts(int slot) =>
       slot == SelectionList.mainSlot ? _selection : (_listCounts[slot] ?? SelectionSummary.empty);
@@ -191,6 +198,7 @@ class FakeProtectionGateway implements ProtectionGateway {
     schedules: _rules.schedules,
     selectionLists: _lists(),
     mainItemCount: _selection.total,
+    vows: _rules.vows,
   );
 
   void seedPin(String pin) => _pin = pin;
@@ -304,11 +312,16 @@ class FakeProtectionGateway implements ProtectionGateway {
         proposed.applicationCount == current.applicationCount &&
         proposed.categoryCount == current.categoryCount &&
         proposed.webDomainCount == current.webDomainCount;
-    // Removals only wait when a schedule that is switched on shields the list.
+    // Removals only wait when a schedule with days to come shields the list.
     final mustWait =
         removesItems &&
         _rules.activated &&
-        WeekCoverage.slotsInUse(_rules.schedules).contains(slot);
+        StrictPolicy.assess(
+          _selectionOperation(slot),
+          _rules,
+          today: _today(),
+          selectionReduces: true,
+        ).isReduction;
 
     if (!mustWait) {
       if (unchanged && !_selectionDrafts.containsKey(slot)) return _summary(slot: slot);
@@ -339,7 +352,12 @@ class FakeProtectionGateway implements ProtectionGateway {
 
   SelectionSummary _scheduleSelection(int slot, SelectionSummary proposed) {
     final operation = _selectionOperation(slot);
-    final assessment = StrictPolicy.assess(operation, _rules, selectionReduces: true);
+    final assessment = StrictPolicy.assess(
+      operation,
+      _rules,
+      today: _today(),
+      selectionReduces: true,
+    );
     _pending.removeWhere((change) => _isSelectionChangeFor(change, slot));
     if (!assessment.willBeDelayed) {
       _setCounts(slot, proposed);
@@ -359,22 +377,34 @@ class FakeProtectionGateway implements ProtectionGateway {
   }
 
   // --- Policy ---------------------------------------------------------------
-  PolicySnapshot _snapshot() => PolicySnapshot(
-    version: _version,
-    isActivated: _rules.activated,
-    strictMode: _rules.strictMode,
-    cooldownMinutes: _rules.cooldownMinutes,
-    denyAppRemoval: _rules.denyAppRemoval,
-    schedules: List.unmodifiable(_rules.schedules),
-    pendingChanges: _pendingChanges(),
-    selectionLists: List.unmodifiable(_lists()),
-    applicationCount: _selection.applicationCount,
-    categoryCount: _selection.categoryCount,
-    webDomainCount: _selection.webDomainCount,
-    isReadable: policyReadable,
-    activatedAt: _activatedAt,
-    loadIssue: policyReadable ? null : 'checksum_mismatch',
-  );
+  PolicySnapshot _snapshot() {
+    final today = _today();
+    final pending = [
+      for (final change in _pending) (change.change.targetKey, change.operation.kind),
+    ];
+    return PolicySnapshot(
+      version: _version,
+      isActivated: _rules.activated,
+      strictMode: _rules.strictMode,
+      cooldownMinutes: _rules.cooldownMinutes,
+      denyAppRemoval: _rules.denyAppRemoval,
+      schedules: List.unmodifiable(_rules.schedules),
+      pendingChanges: _pendingChanges(),
+      selectionLists: List.unmodifiable(_lists()),
+      vows: List.unmodifiable(_rules.vows),
+      vowStates: {
+        for (final vow in _rules.vows)
+          vow.id: VowEngine.state(vow, _rules, today: today, pending: pending),
+      },
+      today: today,
+      applicationCount: _selection.applicationCount,
+      categoryCount: _selection.categoryCount,
+      webDomainCount: _selection.webDomainCount,
+      isReadable: policyReadable,
+      activatedAt: _activatedAt,
+      loadIssue: policyReadable ? null : 'checksum_mismatch',
+    );
+  }
 
   List<PendingChange> _pendingChanges() {
     final now = _now();
@@ -444,15 +474,25 @@ class FakeProtectionGateway implements ProtectionGateway {
           : 'Remove the accountability PIN',
     StrictOperationKind.upsertSelectionList => 'Name a blocked list',
     StrictOperationKind.deleteSelectionList => 'Delete a blocked list',
+    StrictOperationKind.upsertVow => 'Change the vow “${operation.vow?.name ?? 'vow'}”',
+    StrictOperationKind.commitVow => 'Make the vow “${_vowName(operation)}”',
+    StrictOperationKind.endVow => 'End the vow “${_vowName(operation)}” early',
+    StrictOperationKind.deleteVow => 'Delete the vow “${_vowName(operation)}”',
   };
+
+  String _vowName(StrictOperation operation) {
+    final identifier = operation.targetVowId;
+    return (identifier == null ? null : _rules.vowWithId(identifier)?.name) ?? 'vow';
+  }
 
   void _applyDueChanges() {
     final now = _now();
+    final today = _today();
     final due = _pending.where((pending) => !now.isBefore(pending.change.effectiveAt)).toList();
     for (final pending in due) {
       _pending.remove(pending);
       try {
-        _rules = StrictPolicy.applying(pending.operation, _rules);
+        _rules = StrictPolicy.applying(pending.operation, _rules, today: today);
         _applySideEffects(pending.operation, selection: pending.selection);
         _version++;
         _events.add(
@@ -466,6 +506,12 @@ class FakeProtectionGateway implements ProtectionGateway {
       } on ScheduleValidationException {
         // The change no longer applies (for example its schedule is gone).
       }
+    }
+    // Schedules of vows that can no longer shield anything are filed away.
+    final settled = VowEngine.settling(_rules, today: today);
+    if (settled != null) {
+      _rules = settled;
+      _version++;
     }
   }
 
@@ -490,6 +536,10 @@ class FakeProtectionGateway implements ProtectionGateway {
       case StrictOperationKind.setCooldownMinutes:
       case StrictOperationKind.setDenyAppRemoval:
       case StrictOperationKind.upsertSelectionList:
+      case StrictOperationKind.upsertVow:
+      case StrictOperationKind.commitVow:
+      case StrictOperationKind.endVow:
+      case StrictOperationKind.deleteVow:
         break;
     }
   }
@@ -527,11 +577,17 @@ class FakeProtectionGateway implements ProtectionGateway {
       for (final list in request.selectionLists ?? _rules.selectionLists)
         list.copyWith(name: list.name.trim()),
     ];
+    // A restored configuration brings its vows back as they were.
+    final vows = [
+      for (final vow in request.vows ?? _rules.vows)
+        vow.copyWith(name: vow.name.trim(), motivation: vow.motivation.trim()),
+    ];
     try {
       ScheduleValidator.validatePolicy(
         request.schedules,
         cooldownMinutes: request.cooldownMinutes,
         lists: lists,
+        vows: vows,
       );
     } on ScheduleValidationException catch (error) {
       return _rejected(error.code, error.message);
@@ -546,6 +602,7 @@ class FakeProtectionGateway implements ProtectionGateway {
           schedule.copyWith(name: schedule.name.trim()).onList(schedule.selectionSlot),
       ],
       selectionLists: lists,
+      vows: vows,
     );
     _pending.clear();
     _activatedAt = _now();
@@ -568,7 +625,7 @@ class FakeProtectionGateway implements ProtectionGateway {
   @override
   Future<MonitoringReport> registerSchedules() async {
     _maybeFail();
-    final count = ActivityPlanner.plan(_rules.schedules).length;
+    final count = ActivityPlanner.plan(_rules.liveSchedules).length;
     return MonitoringReport(
       requested: count,
       registered: authorization.isApproved ? count : 0,
@@ -594,16 +651,14 @@ class FakeProtectionGateway implements ProtectionGateway {
     final readable = policyReadable;
     final approved = authorization.isApproved;
     final judged = readable && _rules.activated && approved;
-    final minute = ScheduleEvaluator.minuteOfWeek(now);
+    final (day, minute) = ScheduleEvaluator.calendarPosition(now);
     final intended = readable
-        ? ScheduleEvaluator.activeSlots(
-            _rules.schedules,
-            activated: _rules.activated,
-            minuteOfWeek: minute,
-          )
+        ? ScheduleEvaluator.activeSlotsOn(_rules, day: day, minuteOfDay: minute)
         : const <int>[];
-    final inUse = WeekCoverage.slotsInUse(_rules.schedules);
-    final planned = _rules.activated ? ActivityPlanner.plan(_rules.schedules) : const <String>[];
+    final live = _rules.liveSchedules;
+    final inUse = WeekCoverage.slotsInUse(live);
+    final planned = _rules.activated ? ActivityPlanner.plan(live) : const <String>[];
+    final evaluation = ScheduleEvaluator.evaluateOn(_rules, day: day, minuteOfDay: minute);
     final shielding = judged && intended.any((slot) => _counts(slot).total > 0);
     if (!shielding) {
       _protectedSince = null;
@@ -617,7 +672,9 @@ class FakeProtectionGateway implements ProtectionGateway {
       policy: readable ? 'loaded' : 'corrupt',
       activated: readable && _rules.activated,
       intendedSlots: intended,
-      nextStartKnown: !WeekCoverage.ofSchedules(_rules.schedules).isEmpty,
+      // From the calendar evaluation, so that a vow that has finished no
+      // longer counts as something coming.
+      nextStartKnown: evaluation.isActive || evaluation.minutesUntilNextStart != null,
       slots: [
         for (final slot in [
           SelectionList.mainSlot,
@@ -661,12 +718,9 @@ class FakeProtectionGateway implements ProtectionGateway {
     );
     final state = _stateFor(report.state);
     final issues = [for (final finding in report.findings) finding.code];
+    final (day, minute) = ScheduleEvaluator.calendarPosition(now);
     final evaluation = policyReadable && _rules.activated && authorization.isApproved
-        ? ScheduleEvaluator.evaluate(
-            _rules.schedules,
-            activated: true,
-            minuteOfWeek: ScheduleEvaluator.minuteOfWeek(now),
-          )
+        ? ScheduleEvaluator.evaluateOn(_rules, day: day, minuteOfDay: minute)
         : WeekEvaluation.inactive;
 
     final applied = state == ProtectionState.active ? evaluation.activeKinds : <ScheduleKind>{};
@@ -744,6 +798,7 @@ class FakeProtectionGateway implements ProtectionGateway {
       final assessment = StrictPolicy.assess(
         operation,
         _rules,
+        today: _today(),
         selectionReduces: request.kind == PolicyOperationKind.commitSelectionDraft,
         listSupersets: listSupersets,
       );
@@ -787,11 +842,13 @@ class FakeProtectionGateway implements ProtectionGateway {
       return _rejected('pin_not_set', 'There is no accountability PIN to remove.');
     }
 
+    final today = _today();
     final ChangeAssessment assessment;
     try {
       assessment = StrictPolicy.assess(
         operation,
         _rules,
+        today: today,
         selectionReduces: isSelection,
         listSupersets: listSupersets,
       );
@@ -828,6 +885,14 @@ class FakeProtectionGateway implements ProtectionGateway {
     }
 
     _pending.removeWhere((pending) => pending.operation.targetKey == operation.targetKey);
+    if (operation.kind == StrictOperationKind.deleteVow) {
+      // Nothing may wait on the schedules that go with the vow.
+      final keys = {
+        for (final schedule in _rules.schedules)
+          if (schedule.vowId == operation.vowId) 'schedule:${schedule.id}',
+      };
+      _pending.removeWhere((pending) => keys.contains(pending.change.targetKey));
+    }
     if (assessment.willBeDelayed) {
       final pending = _makePending(operation, assessment, request.kind, selection: draft);
       _pending.add(pending);
@@ -843,7 +908,7 @@ class FakeProtectionGateway implements ProtectionGateway {
       );
     }
 
-    _rules = StrictPolicy.applying(operation, _rules);
+    _rules = StrictPolicy.applying(operation, _rules, today: today);
     _applySideEffects(operation, selection: draft);
     if (isSelection) _selectionDrafts.remove(operation.listSlot);
     _version++;

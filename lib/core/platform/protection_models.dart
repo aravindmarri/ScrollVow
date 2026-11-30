@@ -3,6 +3,7 @@ import 'package:meta/meta.dart';
 import '../../features/protection/domain/integrity.dart';
 import '../../features/protection/domain/strict_policy.dart';
 import '../../features/schedules/domain/schedule_models.dart';
+import '../../features/vows/domain/vow_models.dart';
 
 export '../../features/protection/domain/integrity.dart'
     show
@@ -24,6 +25,7 @@ export '../../features/protection/domain/policy_simulator.dart'
         SimulationSegment;
 export '../../features/protection/domain/strict_policy.dart' show ReductionReason;
 export '../../features/schedules/domain/schedule_models.dart' show SelectionList;
+export '../../features/vows/domain/vow_models.dart' show LocalDay, Vow, VowMode, VowState;
 
 // Domain models for everything that crosses the native bridge. The generated
 // Pigeon DTOs are converted to and from these in exactly one file
@@ -139,6 +141,10 @@ enum PolicyOperationKind {
   resetAccountabilityPin,
   upsertSelectionList,
   deleteSelectionList,
+  upsertVow,
+  commitVow,
+  endVow,
+  deleteVow,
 }
 
 @immutable
@@ -150,6 +156,8 @@ class PolicyChangeRequest {
     this.boolValue,
     this.intValue,
     this.stringValue,
+    this.vow,
+    this.vowId,
     this.accountabilityPin,
   });
 
@@ -192,12 +200,31 @@ class PolicyChangeRequest {
   const PolicyChangeRequest.deleteSelectionList(int slot)
     : this._(kind: PolicyOperationKind.deleteSelectionList, intValue: slot);
 
+  /// Creates a draft vow, or edits one. Only the name, motivation, mode,
+  /// days and change delay are read.
+  const PolicyChangeRequest.upsertVow(Vow vow)
+    : this._(kind: PolicyOperationKind.upsertVow, vow: vow);
+
+  /// Makes the draft vow [vowId]. From then on weakening it waits.
+  const PolicyChangeRequest.commitVow(String vowId)
+    : this._(kind: PolicyOperationKind.commitVow, vowId: vowId);
+
+  /// Ends the vow [vowId] early. Waits for the vow's change delay.
+  const PolicyChangeRequest.endVow(String vowId)
+    : this._(kind: PolicyOperationKind.endVow, vowId: vowId);
+
+  /// Deletes a draft, or a vow that has finished, with its schedules.
+  const PolicyChangeRequest.deleteVow(String vowId)
+    : this._(kind: PolicyOperationKind.deleteVow, vowId: vowId);
+
   final PolicyOperationKind kind;
   final FocusSchedule? schedule;
   final String? scheduleId;
   final bool? boolValue;
   final int? intValue;
   final String? stringValue;
+  final Vow? vow;
+  final String? vowId;
 
   /// Held only for the duration of one bridge call. Never logged or stored.
   final String? accountabilityPin;
@@ -209,6 +236,8 @@ class PolicyChangeRequest {
     boolValue: boolValue,
     intValue: intValue,
     stringValue: stringValue,
+    vow: vow,
+    vowId: vowId,
     accountabilityPin: pin,
   );
 
@@ -255,6 +284,16 @@ class PolicyChangeRequest {
     PolicyOperationKind.deleteSelectionList => StrictOperation(
       kind: StrictOperationKind.deleteSelectionList,
       intValue: intValue,
+    ),
+    PolicyOperationKind.upsertVow => StrictOperation(kind: StrictOperationKind.upsertVow, vow: vow),
+    PolicyOperationKind.commitVow => StrictOperation(
+      kind: StrictOperationKind.commitVow,
+      vowId: vowId,
+    ),
+    PolicyOperationKind.endVow => StrictOperation(kind: StrictOperationKind.endVow, vowId: vowId),
+    PolicyOperationKind.deleteVow => StrictOperation(
+      kind: StrictOperationKind.deleteVow,
+      vowId: vowId,
     ),
   };
 }
@@ -337,6 +376,9 @@ class PolicySnapshot {
     required this.webDomainCount,
     required this.isReadable,
     this.selectionLists = const [],
+    this.vows = const [],
+    this.vowStates = const {},
+    this.today = 0,
     this.activatedAt,
     this.loadIssue,
   });
@@ -367,6 +409,17 @@ class PolicySnapshot {
   /// The blocked lists besides the main one, in slot order.
   final List<SelectionList> selectionLists;
 
+  /// Vows, drafts included.
+  final List<Vow> vows;
+
+  /// The state of each vow by id, worked out by the engine for [today].
+  final Map<String, VowState> vowStates;
+
+  /// The day the engine took to be today, as a [LocalDay] number. A vow's
+  /// days are counted from it. Earlier than the device's day while the
+  /// clock looks tampered with.
+  final int today;
+
   /// Counts of the main list.
   final int applicationCount;
   final int categoryCount;
@@ -385,7 +438,20 @@ class PolicySnapshot {
     schedules: schedules,
     selectionLists: selectionLists,
     mainItemCount: applicationCount + categoryCount + webDomainCount,
+    vows: vows,
   );
+
+  Vow? vowWithId(String identifier) => rules.vowWithId(identifier);
+
+  /// The engine's state for [vow]. A vow the engine did not report on is
+  /// treated as a draft, which shields nothing.
+  VowState stateOf(Vow vow) => vowStates[vow.id] ?? VowState.draft;
+
+  /// The schedules that belong to the vow [vowId], switched on or not.
+  List<FocusSchedule> schedulesOf(String vowId) => [
+    for (final schedule in schedules)
+      if (schedule.vowId == vowId) schedule,
+  ];
 
   SelectionSummary get selection => SelectionSummary(
     applicationCount: applicationCount,
@@ -478,6 +544,7 @@ class ActivationRequest {
     required this.cooldownMinutes,
     required this.denyAppRemoval,
     this.selectionLists,
+    this.vows,
   });
 
   final List<FocusSchedule> schedules;
@@ -488,6 +555,10 @@ class ActivationRequest {
   /// Only when a configuration is being restored: its blocked lists. Their
   /// tokens are still held natively; only the names travel.
   final List<SelectionList>? selectionLists;
+
+  /// Only when a configuration is being restored: its vows as they were,
+  /// made or not, so that a restore never loosens a commitment.
+  final List<Vow>? vows;
 }
 
 // ---------------------------------------------------------------------------

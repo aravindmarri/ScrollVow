@@ -34,5 +34,7 @@ void main() {
     _expectSameNames(EvidenceLevel.values, pg.EvidenceLevelDto.values);
     _expectSameNames(FindingSeverity.values, pg.FindingSeverityDto.values);
     _expectSameNames(FindingAction.values, pg.FindingActionDto.values);
+    _expectSameNames(VowMode.values, pg.VowModeDto.values);
+    _expectSameNames(VowState.values, pg.VowStateDto.values);
   });
 }

@@ -547,12 +547,23 @@ enum StrictModeEngine {
         cooldownMinutes: Int,
         denyAppRemoval: Bool,
         selectionLists: [SelectionList]? = nil,
+        vows: [Vow]? = nil,
         now: Date
     ) throws -> PolicyDocument {
         guard !policy.isActivated else { throw StrictModeError.alreadyActivated }
         guard !schedules.isEmpty else { throw PolicyValidationError.noSchedules }
 
         var next = policy
+        if let vows {
+            // Restoring a configuration brings its vows back as they were.
+            // Nothing is enforced before activation, so this loosens nothing.
+            next.vows = vows.map { vow in
+                var copy = vow
+                copy.name = copy.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                copy.motivation = copy.motivation.trimmingCharacters(in: .whitespacesAndNewlines)
+                return copy
+            }
+        }
         if let selectionLists {
             // Restoring a configuration brings its lists with it.
             next.selectionLists = selectionLists.map { list in

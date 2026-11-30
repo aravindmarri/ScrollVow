@@ -74,8 +74,9 @@ enum VowEngine {
     static func dayNumber(of vow: Vow, today: Int) -> Int? {
         guard today >= vow.startDay else { return nil }
         let number = today - vow.startDay + 1
-        if let length = length(of: vow) {
-            return min(number, length)
+        // Past the end, or past an early end, the count stops.
+        if let last = vow.lastInForceDay {
+            return min(number, last - vow.startDay + 1)
         }
         return number
     }

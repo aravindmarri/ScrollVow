@@ -36,6 +36,7 @@ String? _note(SimulationNote note, {PolicySimulation? simulation, bool use24Hour
       scheduleName: _schedule,
       listName: _list,
       use24Hour: use24Hour,
+      vowName: (id) => id == 'evenings' ? 'Reclaim my evenings' : 'vow',
     );
 
 String _segment(SimulationSegment segment, {bool use24Hour = false}) =>
@@ -309,6 +310,18 @@ void main() {
         _note(const SimulationNote(SimulationNoteCode.changeDropped, changeId: 'c1')),
         contains('can no longer be applied'),
       );
+    });
+
+    test('a vow beginning and ending within the days shown is named', () {
+      expect(
+        _note(const SimulationNote(SimulationNoteCode.vowStarts, dayIndex: 1, vowId: 'evenings')),
+        'The vow “Reclaim my evenings” begins tomorrow. Its schedules block nothing before then.',
+      );
+      expect(
+        _note(const SimulationNote(SimulationNoteCode.vowEnds, dayIndex: 0, vowId: 'evenings')),
+        startsWith('The vow “Reclaim my evenings” ends today.'),
+      );
+      expect(_note(const SimulationNote(SimulationNoteCode.vowEnds, dayIndex: 0)), isNull);
     });
 
     test('a note this version does not know is left out, not guessed at', () {

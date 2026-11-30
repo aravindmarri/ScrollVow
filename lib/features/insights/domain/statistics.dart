@@ -1,7 +1,9 @@
 import 'package:meta/meta.dart';
 
+import '../../protection/domain/policy_rules.dart';
 import '../../schedules/domain/schedule_models.dart';
 import '../../schedules/domain/week_coverage.dart';
+import '../../vows/domain/vow_models.dart';
 
 /// An observed protection session: a shield was applied from [start] until
 /// [end]. `end == null` means it is still applied.
@@ -62,9 +64,32 @@ abstract final class Statistics {
   static int configuredMinutesPerWeek(List<FocusSchedule> schedules) =>
       WeekCoverage.ofSchedules(schedules).totalMinutes;
 
-  /// Configured protected minutes on the calendar day containing [day].
-  static int configuredMinutesOn(DateTime day, List<FocusSchedule> schedules) =>
-      WeekCoverage.ofSchedules(schedules).minutesOnWeekday(day.weekday - 1);
+  /// Configured protected minutes on the calendar day containing [day]. A
+  /// vow's schedules count only on the days of the vow; a draft's not at all.
+  static int configuredMinutesOn(
+    DateTime day,
+    List<FocusSchedule> schedules, {
+    List<Vow> vows = const [],
+  }) {
+    final plan = PolicyRules(
+      activated: true,
+      strictMode: false,
+      cooldownMinutes: 0,
+      denyAppRemoval: false,
+      schedules: schedules,
+      vows: vows,
+    );
+    final date = LocalDay.of(day);
+    const perDay = WeekCoverage.minutesPerDay;
+    final bits = plan.calendarBits(
+      schedules,
+      firstDay: date - 1,
+      lastDay: date,
+      lo: date * perDay,
+      hi: (date + 1) * perDay,
+    );
+    return bits.fold(0, (sum, minute) => sum + minute);
+  }
 
   static DateTime startOfDay(DateTime moment) => DateTime(moment.year, moment.month, moment.day);
 

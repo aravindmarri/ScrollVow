@@ -491,6 +491,7 @@ class ActivationRequestDto {
     required this.cooldownMinutes,
     required this.denyAppRemoval,
     this.selectionLists,
+    this.vows,
   });
 
   List<ScheduleDto> schedules;
@@ -501,6 +502,11 @@ class ActivationRequestDto {
   /// Only when a configuration is being restored: the names of its blocked
   /// lists. The tokens are still in the native token store; counts are ignored.
   List<SelectionListDto>? selectionLists;
+
+  /// Only when a configuration is being restored: its vows as they were,
+  /// made or not, so that a restore never loosens a commitment. States are
+  /// ignored and worked out again.
+  List<VowDto>? vows;
 }
 
 // ---------------------------------------------------------------------------

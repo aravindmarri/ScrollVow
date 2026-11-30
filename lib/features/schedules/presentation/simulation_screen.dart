@@ -128,6 +128,7 @@ class _SimulationBody extends ConsumerWidget {
           scheduleName: scheduleName,
           listName: listName,
           use24Hour: use24Hour,
+          vowName: (id) => policy?.vowWithId(id)?.name ?? 'vow',
         ),
     ];
     final percent = (simulation.coverage * 100).round();
