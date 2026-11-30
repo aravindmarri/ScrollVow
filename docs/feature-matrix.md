@@ -1,0 +1,78 @@
+# Feature matrix
+
+What the next-generation plan asks for, what the repository already has, what stands between the two, and whether Apple's public APIs allow it.
+
+This page is the feature-gap analysis from Phase 0 of [ROADMAP.md](../ROADMAP.md). It is updated at the end of every phase. [DEVELOPMENT_STATUS.md](../DEVELOPMENT_STATUS.md) remains the record of what was actually run.
+
+## How to read the status column
+
+| Status | Meaning |
+| --- | --- |
+| **Proposed** | Described in the roadmap. No code |
+| **Implemented** | Source code exists in the repository |
+| **Compiled** | Built by the real toolchain in CI (`flutter analyze`, `swift build`, the unsigned iOS build) |
+| **Tested** | Automated tests for it ran and passed in CI. The cell says which |
+| **Device-verified** | Observed on a physical iPhone with a signed build. **Nothing has this status**: no signed build exists |
+
+A feature is listed at the highest level that all of its parts have reached. "Tested" never means "works on an iPhone".
+
+## Features
+
+| # | Feature | Already in the repository | Gap | Phase | Status |
+| --- | --- | --- | --- | --- | --- |
+| 5 | **Vow Engine**: commitments with a duration, a motivation and a state machine | One policy; recurring schedules; strict mode; one pending change per target, delayed by a monotonic clock; cancel a pending change | No commitment with a start and an end, no states, no per-commitment selection, no readable change history | 2 | Proposed |
+| 6 | **Mindful mode**: pauses, reflection, budgets | A shield with one button that closes the app | Nothing mindful. See "pause before opening" under Apple APIs | 2, 3 | Proposed |
+| 6 | **Focus mode**: schedules, instant sessions, per-schedule selections | Recurring schedules of five kinds; website blocking through the same picker | No instant session. Per-schedule selections: **Phase 1** | 1, 2 | See 6a |
+| 6a | Per-schedule selections (named blocked lists) | One blocked list shared by every schedule | A schedule could not block a different set of apps | 1 | Implemented (see [DEVELOPMENT_STATUS.md](../DEVELOPMENT_STATUS.md) for what CI has confirmed) |
+| 6 | **Vow mode**: no immediate override, mandatory cooldown, change history | Strict mode with a cooldown of one hour to seven days; partner PIN; conservative clock | It is a global switch, not a property of a commitment | 2 | Proposed |
+| 7 | **VowGuard**: protection integrity monitoring | Six dashboard states, eleven issue codes, a read-back of the shield stores, three recovery actions | No single report, no separation of intent from observation from evidence, no dedicated screen | 1 | Implemented (as above) |
+| 8 | **Policy simulator** | A weekly timeline; an onboarding review | No hour-by-hour view, no pending changes, no daylight-saving or capacity information, no explanations | 1 | Implemented (as above) |
+| 9 | **VowSense**: offline intelligence | Routine suggestion with a deterministic validator; weekly summary; assistant; plain-code fallbacks for all of them | No pattern analysis, no commitment suggestions, no explanation of conflicts or diagnostics | 3 | Proposed |
+| 10 | **LifeSync**: calendar-aware protection | Nothing | Everything | 3 | Proposed |
+| 11 | **VowReset**: alternatives to scrolling | Nothing | Everything | 4 | Proposed |
+| 12 | **FutureMe**: personal motivation | Up to twelve user-approved shield messages, rotated | Not tied to a commitment; no journal; no milestones | 2 | Proposed |
+| 13 | **VowPartner**: offline accountability | Partner PIN in the Keychain (PBKDF2, rate limited); delayed removal; forgotten-PIN recovery after at least 72 hours | No approval history; no signed in-person approval | 4 | Proposed |
+| 14 | **VowKey**: NFC and QR | Nothing | Everything | 4 | Proposed |
+| 15 | **Usage budgets** | Nothing | Everything | 3 | Proposed |
+| 16 | **Interface redesign** | "Obsidian and Copper" theme with design tokens; four tabs | New palette; Today and Vows tabs; a prominent protection status | 5 | Proposed (the protection status indicator arrives with VowGuard in Phase 1) |
+| 17 | **Onboarding** | Eight steps: welcome, privacy, access, office hours, sleep, selection, strict mode, review | Goals, mode choice, a first commitment, a schedule preview | 5 | Proposed |
+| 18 | **Widgets, Live Activities, App Intents** | Nothing | New extension targets and a read-only view of the shared state | 5 | Proposed |
+| 19 | **Apple Watch companion** | Nothing | A watchOS target | 5 | Proposed |
+| 20 | **Privacy, security, recovery** | Atomic, checksummed policy file with a backup; cross-process lock; Keychain; log redaction; offline guard; fail-closed reconciliation | Encrypted local backup and restore; serialised policy writes; recovery when run-time state is lost. The last two: **Phase 1** | 1, 6 | Partly implemented |
+| 21 | **Safari distraction filtering** | Nothing | An investigation, then perhaps a Safari Web Extension | 6 | Proposed |
+| 22 | **Tests** | 133 Swift tests, 346 Dart tests, one simulator integration test, twenty documented device scenarios | Coverage for every new feature; native enforcement code that no test reaches | every phase | Ongoing |
+
+## Apple APIs: what is possible
+
+Checked against Apple's developer documentation on 29 November 2026. "Verified" means the documentation says so. It does not mean the behaviour was observed.
+
+| Need | API | Availability | Verified facts | Consequence for ScrollVow |
+| --- | --- | --- | --- | --- |
+| Block apps and sites | `ManagedSettingsStore.shield` | iOS 15 | "Your app can shield up to 50 application tokens at once." Setting a value to `nil` removes the app's configuration. "The system doesn't guarantee that the settings you specify govern the device's behavior" | Lists are limited to 50 tokens of each type. An app can read back what it set, never what iOS enforces |
+| Separate shields per source | `ManagedSettingsStore(named:)`, `clearAllSettings()` | iOS 16 | Stores with the same name share settings | One named store per blocked list. Clearing one cannot lift another |
+| Find stores left behind | `ManagedSettingsStore.stores`, `deleteStore()`, `isActive` | **iOS 26.5** | Lists every store the app configured | Not usable on iOS 17 to 26.4, so store names come from a fixed set of slots that can be swept in full |
+| Run at schedule boundaries | `DeviceActivityCenter.startMonitoring` | iOS 15 | Callbacks arrive "when the device is in use". Monitoring too many, or too tightly scheduled, activities throws. A new registration for the same name overwrites the old one | Boundaries are wake-up calls; the whole policy is re-evaluated each time |
+| Usage budgets | `DeviceActivityEvent(threshold:)`, `eventDidReachThreshold` | iOS 15; `includesPastActivity` iOS 17.4 | Activity "accumulates based on the time zone of the scheduled start date". The app is told a threshold was reached, not how much was used | Budgets are feasible as "shield when iOS says the threshold was reached". No usage figure reaches the app |
+| Text on the shield | `ShieldConfiguration` | iOS 15 | Icon, title, subtitle, a primary and a secondary button; submenu items for the secondary button on newer systems | FutureMe messages fit. Nothing interactive beyond buttons |
+| A pause before opening | `ShieldActionResponse.defer`, `.close`, `.none` | iOS 15 | `defer` redraws the shield so the extension can change its appearance | A "wait, then decide" shield is possible. Whether a countdown can be shown is **unverified**: iOS does not refresh a shield on its own |
+| Open ScrollVow from the shield | `ShieldActionResponse.openParentalControlsApp` | **iOS 26.5** | Opens the app responsible for the shield | Reflection prompts can open in the app on iOS 26.5 or later; earlier systems need a fallback |
+| Individual authorization | `AuthorizationCenter.requestAuthorization(for: .individual)` | iOS 16 | The person authenticates themselves | Unchanged. The owner can always revoke it |
+| On-device language model | `FoundationModels.SystemLanguageModel` | iOS 26 | Three model versions so far, changing with system updates | Output must stay validated by code; wording can change between systems |
+| Calendar | `EKEventStore.requestFullAccessToEvents` | iOS 17 | The system asks once | LifeSync can read events while the app runs. Background refresh is at the system's discretion |
+| NFC | `NFCNDEFReaderSession` | iOS 11 | One session at a time, started by the app | VowKey is a foreground scan. Tag contents can be copied, so a tag is friction, not authentication |
+| Live Activities | `ActivityKit.Activity` | iOS 16.1 | "You can only start a Live Activity while the app is in the foreground" unless it is started remotely | A focus-session countdown can start from the app, not from the monitor extension |
+| Siri and Shortcuts | `AppIntent` | iOS 16 | Intents can require authentication and confirmation | Only actions that strengthen protection or read status will be exposed |
+| Apple Watch | `WCSession` | watchOS 2 | Family Controls lists iOS, iPadOS and Mac Catalyst only | The watch can show status and start a session on the phone. It cannot block anything itself |
+| Widgets | WidgetKit | iOS 14 | Timelines are refreshed on the system's budget | Widgets show the plan (next window, progress), not live enforcement |
+
+## What is not possible, and what ScrollVow does instead
+
+| Asked for | Why not | Closest legitimate alternative |
+| --- | --- | --- |
+| Preventing the owner from revoking Screen Time access or deleting the app | No public API under individual authorization | State it plainly; record the loss of access; require re-selection afterwards |
+| Confirming that an app is blocked right now | iOS does not report enforcement | VowGuard's three levels: intended, observed in the app's own stores, and "a shield was drawn at this time" recorded by the shield extension |
+| Blocking Reels or Shorts inside a native app | Shields cover whole apps and whole domains | Block the app; a Safari extension for the same sites on the web is under investigation (Phase 6) |
+| Exact usage time per app | The host app receives no usage data | Thresholds from iOS; Apple's own report view for figures the app cannot read |
+| Remote partner approval | Would need a server | A PIN entered on the device; signed approvals exchanged in person |
+| Instant calendar-driven protection while the app is closed | Background execution is not guaranteed | Calendar-derived windows are registered ahead of time and refreshed when the app runs |
+| Applying a delayed change at the exact second | The monitor extension must not edit the policy, and the app may not be running | The change applies when the app is next opened; protection can only last longer |

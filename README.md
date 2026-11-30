@@ -134,6 +134,10 @@ docs/                    Architecture, setup, signing, privacy, limits, testing
 | Document | Contents |
 | --- | --- |
 | [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) | What is written, checked, compiled, tested and still unverified |
+| [ROADMAP.md](ROADMAP.md) | Where the project is going, phase by phase, and the audit behind the plan |
+| [docs/feature-matrix.md](docs/feature-matrix.md) | Every planned feature: what exists, what is missing, what Apple's APIs allow |
+| [COMPETITOR_ANALYSIS.md](COMPETITOR_ANALYSIS.md) | Eight similar products and what ScrollVow does differently |
+| [CHANGELOG.md](CHANGELOG.md) | What changed |
 | [docs/architecture.md](docs/architecture.md) | Components, data flow, enforcement and strict-mode design |
 | [docs/testing.md](docs/testing.md) | Test layers and how to run them |
 | [docs/acceptance-tests.md](docs/acceptance-tests.md) | Twenty scenarios to run on a physical iPhone |

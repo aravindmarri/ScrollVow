@@ -21,6 +21,14 @@ Treat every statement about behaviour below as a description of what the code is
 
 This document is the single place where that distinction is kept. Update it whenever a level changes, and only on the basis of something that was actually run.
 
+## Next-generation work
+
+From 29 November 2026 the project follows [ROADMAP.md](ROADMAP.md) on the branch `feature/scrollvow-next-generation`. Everything above and below this section describes `main` at commit `93a0b3b` unless it says otherwise.
+
+**Baseline.** CI run #9 on `93a0b3b`: every job passed. 133 Swift tests; 346 Dart tests on Ubuntu and on Windows with a clean analyzer; the unsigned iOS build with its bundle check; the integration test on an iPhone 17 Pro simulator (iOS 26.5) at the first attempt. This is the state every later phase is compared with.
+
+**Phase 0 (audit and planning).** Documents only: the roadmap with the audit findings, the competitor analysis and the feature matrix. No behaviour changed. CI now also runs on `feature/**` branches.
+
 ## The five levels
 
 | Level | Meaning |
