@@ -443,6 +443,7 @@ class FakeProtectionGateway implements ProtectionGateway {
       pendingChanges: _pendingChanges(),
       selectionLists: List.unmodifiable(_lists()),
       vows: List.unmodifiable(_rules.vows),
+      budgets: List.unmodifiable(_rules.budgets),
       vowStates: {
         for (final vow in _rules.vows)
           vow.id: VowEngine.state(vow, _rules, today: today, pending: pending),
