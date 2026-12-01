@@ -8265,6 +8265,227 @@
      }
     ]
    }
+  },
+  {
+   "changes": [],
+   "days": [
+    {
+     "repeated": null,
+     "skipped": null,
+     "weekday": 0
+    },
+    {
+     "repeated": null,
+     "skipped": null,
+     "weekday": 1
+    },
+    {
+     "repeated": null,
+     "skipped": null,
+     "weekday": 2
+    },
+    {
+     "repeated": null,
+     "skipped": null,
+     "weekday": 3
+    },
+    {
+     "repeated": null,
+     "skipped": null,
+     "weekday": 4
+    },
+    {
+     "repeated": null,
+     "skipped": null,
+     "weekday": 5
+    },
+    {
+     "repeated": null,
+     "skipped": null,
+     "weekday": 6
+    }
+   ],
+   "expect": {
+    "activitiesRequired": 2,
+    "activityLimit": 20,
+    "changes": [],
+    "days": [
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 480,
+      "segments": [
+       {
+        "endMinute": 1020,
+        "kinds": [
+         "office"
+        ],
+        "scheduleIds": [
+         "office"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 540
+       }
+      ],
+      "weekday": 0
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 480,
+      "segments": [
+       {
+        "endMinute": 1020,
+        "kinds": [
+         "office"
+        ],
+        "scheduleIds": [
+         "office"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 540
+       }
+      ],
+      "weekday": 1
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 480,
+      "segments": [
+       {
+        "endMinute": 1020,
+        "kinds": [
+         "office"
+        ],
+        "scheduleIds": [
+         "office"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 540
+       }
+      ],
+      "weekday": 2
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 480,
+      "segments": [
+       {
+        "endMinute": 1020,
+        "kinds": [
+         "office"
+        ],
+        "scheduleIds": [
+         "office"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 540
+       }
+      ],
+      "weekday": 3
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 480,
+      "segments": [
+       {
+        "endMinute": 1020,
+        "kinds": [
+         "office"
+        ],
+        "scheduleIds": [
+         "office"
+        ],
+        "slots": [
+         0
+        ],
+        "startMinute": 540
+       }
+      ],
+      "weekday": 4
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 0,
+      "segments": [],
+      "weekday": 5
+     },
+     {
+      "lengthMinutes": 1440,
+      "protectedMinutes": 0,
+      "segments": [],
+      "weekday": 6
+     }
+    ],
+    "notes": [
+     {
+      "code": "budget_limit",
+      "minutes": 30,
+      "slot": 0
+     },
+     {
+      "code": "budget_limit",
+      "minutes": 20,
+      "slot": 1
+     }
+    ],
+    "totalMinutes": 10080,
+    "totalProtectedMinutes": 2400
+   },
+   "name": "budgets are pointed out, since usage is unknown",
+   "policy": {
+    "activated": true,
+    "budgets": [
+     {
+      "minutesPerDay": 30,
+      "slot": 0
+     },
+     {
+      "minutesPerDay": 20,
+      "slot": 1
+     }
+    ],
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [
+     {
+      "counts": {
+       "applications": 2,
+       "categories": 0,
+       "webDomains": 0
+      },
+      "name": "Social",
+      "slot": 1
+     }
+    ],
+    "strictMode": true
+   }
   }
  ]
 }

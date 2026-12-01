@@ -52,6 +52,13 @@ struct RuntimeState: Codable, Equatable, Sendable {
     /// Schedule boundaries in a row that passed without the monitor extension
     /// being seen to run. See `BoundaryAudit`.
     var missedBoundaries: Int
+    /// Daily budgets iOS has reported as reached, by list and calendar day.
+    /// Written by the monitor extension; only the last few days are kept.
+    var budgetsReached: [BudgetReach] = []
+    /// What the budget activity was last registered with: each budget's list,
+    /// minutes and selection fingerprint. Re-registering restarts iOS's count
+    /// on systems before iOS 17.4, so it is done only when this changes.
+    var registeredBudgetSignature: String?
 
     init() {
         activeKinds = []
@@ -78,6 +85,7 @@ struct RuntimeState: Codable, Equatable, Sendable {
         case activeKinds, activeSlots, protectedSince, lastReconcileAt, lastTrigger, conservativeHold
         case everAuthorized, authorizationApproved, voidedSlots, monitoring, registeredPolicyVersion
         case lastIssueCodes, lastExtensionReconcileAt, lastExtensionErrorAt, missedBoundaries
+        case budgetsReached, registeredBudgetSignature
     }
 
     /// Written by versions that had a single blocked list.
@@ -101,6 +109,8 @@ struct RuntimeState: Codable, Equatable, Sendable {
         lastExtensionReconcileAt = try container.decodeIfPresent(Date.self, forKey: .lastExtensionReconcileAt)
         lastExtensionErrorAt = try container.decodeIfPresent(Date.self, forKey: .lastExtensionErrorAt)
         missedBoundaries = try container.decodeIfPresent(Int.self, forKey: .missedBoundaries) ?? 0
+        budgetsReached = try container.decodeIfPresent([BudgetReach].self, forKey: .budgetsReached) ?? []
+        registeredBudgetSignature = try container.decodeIfPresent(String.self, forKey: .registeredBudgetSignature)
 
         if let slots = try container.decodeIfPresent([Int].self, forKey: .voidedSlots) {
             voidedSlots = slots

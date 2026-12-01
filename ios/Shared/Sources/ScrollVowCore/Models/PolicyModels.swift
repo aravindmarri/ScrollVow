@@ -42,6 +42,22 @@ enum PolicyLimits {
     /// searched only this far, so it cannot make the engine allocate without
     /// bound.
     static let horizonDays = maxVowLeadDays + maxVowDays + 7
+    /// A daily usage budget, in whole minutes.
+    static let minBudgetMinutes = 5
+    static let maxBudgetMinutes = 720
+}
+
+/// A daily usage budget for one blocked list.
+///
+/// iOS counts the time spent in everything on the list and tells the monitor
+/// extension when the day's total reaches the budget; from then until the
+/// end of that day the list is shielded. ScrollVow never learns the usage
+/// itself, only that the threshold was reached. A budget only ever adds
+/// shielding: it never lifts a shield a schedule calls for.
+struct UsageBudget: Codable, Equatable, Hashable, Sendable {
+    /// The blocked list. 0 is the main list.
+    var slot: Int
+    var minutesPerDay: Int
 }
 
 // MARK: - Calendar days
@@ -375,6 +391,10 @@ struct PolicyOperation: Codable, Equatable, Sendable {
         case endVow
         /// Delete the vow `vowId` and its schedules: a draft, or a vow that has finished.
         case deleteVow
+        /// Set the daily budget of a list. The payload is `budget`.
+        case upsertBudget
+        /// Remove the daily budget of the list in slot `intValue`.
+        case deleteBudget
     }
 
     var kind: Kind
@@ -385,6 +405,7 @@ struct PolicyOperation: Codable, Equatable, Sendable {
     var stringValue: String? = nil
     var vow: Vow? = nil
     var vowId: String? = nil
+    var budget: UsageBudget? = nil
 
     static func upsertSchedule(_ schedule: FocusSchedule) -> PolicyOperation {
         PolicyOperation(kind: .upsertSchedule, schedule: schedule, scheduleId: schedule.id, boolValue: nil, intValue: nil)
@@ -456,6 +477,17 @@ struct PolicyOperation: Codable, Equatable, Sendable {
 
     /// The vow an operation is about, whether named or carried.
     var targetVowId: String? { vowId ?? vow?.id }
+
+    static func upsertBudget(_ budget: UsageBudget) -> PolicyOperation {
+        PolicyOperation(kind: .upsertBudget, schedule: nil, scheduleId: nil, boolValue: nil, intValue: budget.slot, budget: budget)
+    }
+
+    static func deleteBudget(slot: Int) -> PolicyOperation {
+        PolicyOperation(kind: .deleteBudget, schedule: nil, scheduleId: nil, boolValue: nil, intValue: slot)
+    }
+
+    /// The list a budget operation is about.
+    var budgetSlot: Int? { budget?.slot ?? intValue }
 }
 
 /// Why a change counts as weakening protection.
@@ -470,6 +502,8 @@ enum ReductionReason: String, Codable, CaseIterable, Sendable {
     case commitmentShortened
     /// A vow would move to a gentler mode.
     case modeWeakened
+    /// A daily budget would be raised or removed.
+    case budgetLoosened
 }
 
 /// A protection-reducing change that is waiting for its cooldown.
@@ -496,8 +530,8 @@ struct PolicyDocument: Codable, Equatable, Sendable {
     /// `selectionSlot` of a schedule). Version 3 added vows (`vows`, and the
     /// `vowId` of a schedule). An older document is a newer one with none of
     /// those, so reading one needs no conversion and changes nothing that is
-    /// enforced.
-    static let currentSchemaVersion = 3
+    /// enforced. Version 4 added daily usage budgets (`budgets`).
+    static let currentSchemaVersion = 4
 
     var schemaVersion: Int
     /// Monotonically increasing; bumped on every persisted change.
@@ -518,13 +552,15 @@ struct PolicyDocument: Codable, Equatable, Sendable {
     var selectionLists: [SelectionList] = []
     /// Commitments, drafts included, in the order they were made.
     var vows: [Vow] = []
+    /// Daily usage budgets, at most one per list.
+    var budgets: [UsageBudget] = []
 
     // Written out so that `init(from:)` below can tolerate documents that
     // predate a field. Declaring the keys here, and the initializer in an
     // extension, keeps the memberwise initializer.
     enum CodingKeys: String, CodingKey {
         case schemaVersion, version, updatedAt, activatedAt, strictMode, cooldownMinutes
-        case denyAppRemoval, schedules, pendingChanges, selectionCounts, selectionLists, vows
+        case denyAppRemoval, schedules, pendingChanges, selectionCounts, selectionLists, vows, budgets
     }
 
     static func initial(now: Date) -> PolicyDocument {
@@ -561,6 +597,10 @@ struct PolicyDocument: Codable, Equatable, Sendable {
 
     func vow(withId id: String) -> Vow? {
         vows.first { $0.id == id }
+    }
+
+    func budget(forSlot slot: Int) -> UsageBudget? {
+        budgets.first { $0.slot == slot }
     }
 
     /// Whether a window of `schedule` that starts on `day` is enforced.
@@ -625,5 +665,6 @@ extension PolicyDocument {
         selectionCounts = try container.decode(SelectionCounts.self, forKey: .selectionCounts)
         selectionLists = try container.decodeIfPresent([SelectionList].self, forKey: .selectionLists) ?? []
         vows = try container.decodeIfPresent([Vow].self, forKey: .vows) ?? []
+        budgets = try container.decodeIfPresent([UsageBudget].self, forKey: .budgets) ?? []
     }
 }

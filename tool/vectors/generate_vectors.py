@@ -51,6 +51,12 @@ LAST_DAY_NUMBER = 100_000
 # operations always ends within it: it starts at most a year ahead and lasts
 # at most a year, and the searches look a week past the end.
 HORIZON_DAYS = MAX_VOW_LEAD_DAYS + MAX_VOW_DAYS + 7
+# Daily usage budgets: at most one per blocked list, in whole minutes.
+MIN_BUDGET_MINUTES = 5
+MAX_BUDGET_MINUTES = 720
+# Every budget is watched by one daily DeviceActivity activity, whose events
+# are the budgets. It counts towards the limit of twenty activities.
+BUDGET_ACTIVITY = "sv.b.daily"
 # Ordered from the gentlest to the strictest.
 MODES = ["mindful", "focus", "vow"]
 
@@ -117,7 +123,8 @@ def blocked_list(slot: int, name: str, items: dict[str, int] | None = None) -> d
 
 def policy(schedules: list[dict], *, activated: bool = True, strict: bool = True,
            cooldown: int = 1440, deny: bool = False, lists: list[dict] | None = None,
-           main: dict[str, int] | None = None, vows: list[dict] | None = None) -> dict:
+           main: dict[str, int] | None = None, vows: list[dict] | None = None,
+           budgets: list[dict] | None = None) -> dict:
     p = {
         "activated": activated,
         "strictMode": strict,
@@ -131,7 +138,22 @@ def policy(schedules: list[dict], *, activated: bool = True, strict: bool = True
     # exactly as it did before vows existed.
     if vows:
         p["vows"] = vows
+    if budgets:
+        p["budgets"] = budgets
     return p
+
+
+def budget(slot: int, minutes: int) -> dict:
+    """A daily usage budget for the blocked list in `slot`."""
+    return {"slot": slot, "minutesPerDay": minutes}
+
+
+def budgets_of(p: dict) -> list[dict]:
+    return p.get("budgets", [])
+
+
+def budget_for(p: dict, slot: int) -> dict | None:
+    return next((b for b in budgets_of(p) if b["slot"] == slot), None)
 
 
 def slot_of(s: dict) -> int:
@@ -443,8 +465,23 @@ def monitored(w: dict) -> tuple[int, int]:
 
 
 def plan(p: dict) -> list[str]:
+    """The DeviceActivity activities a policy needs: one per distinct start
+    and end of a live schedule window, sorted, then the budget activity."""
     pairs = sorted({monitored(w) for s in p["schedules"] if live(p, s) for w in s["windows"]})
-    return [f"sv.w.{start:04d}.{end:04d}" for start, end in pairs]
+    names = [f"sv.w.{start:04d}.{end:04d}" for start, end in pairs]
+    if budgets_of(p):
+        names.append(BUDGET_ACTIVITY)
+    return names
+
+
+def validate_budgets(p: dict, known: set[int]) -> None:
+    for b in budgets_of(p):
+        if b["slot"] not in known:
+            raise Invalid("unknown_selection_list")
+        if not MIN_BUDGET_MINUTES <= b["minutesPerDay"] <= MAX_BUDGET_MINUTES:
+            raise Invalid("invalid_budget")
+    if len({b["slot"] for b in budgets_of(p)}) != len(budgets_of(p)):
+        raise Invalid("duplicate_budget")
 
 
 def validate_lists(lists: list[dict]) -> None:
@@ -511,6 +548,7 @@ def validate_policy(p: dict) -> None:
             raise Invalid("unknown_selection_list")
         if s.get("vowId") and vow_by_id(p, s["vowId"]) is None:
             raise Invalid("unknown_vow")
+    validate_budgets(p, known)
     if not MIN_COOLDOWN <= p["cooldownMinutes"] <= MAX_COOLDOWN:
         raise Invalid("cooldown_out_of_range")
     if len(plan(p)) > MAX_ACTIVITIES:
@@ -598,7 +636,7 @@ def applying(op: dict, p: dict, today: int = MONDAY) -> dict:
             raise Invalid("missing_payload")
         if not any(entry["slot"] == slot for entry in nxt["selectionLists"]):
             raise Invalid("unknown_selection_list")
-        if any(slot_of(s) == slot for s in nxt["schedules"]):
+        if any(slot_of(s) == slot for s in nxt["schedules"]) or budget_for(nxt, slot) is not None:
             raise Invalid("list_in_use")
         nxt["selectionLists"] = [entry for entry in nxt["selectionLists"] if entry["slot"] != slot]
     elif kind == "replaceSelection":
@@ -607,6 +645,24 @@ def applying(op: dict, p: dict, today: int = MONDAY) -> dict:
             raise Invalid("unknown_selection_list")
     elif kind == "removeAccountabilityPin":
         pass
+    elif kind == "upsertBudget":
+        b = op.get("budget")
+        if b is None:
+            raise Invalid("missing_payload")
+        existing = budget_for(nxt, b["slot"])
+        if existing is None:
+            nxt.setdefault("budgets", []).append(dict(b))
+        else:
+            existing["minutesPerDay"] = b["minutesPerDay"]
+    elif kind == "deleteBudget":
+        slot = op.get("intValue")
+        if slot is None:
+            raise Invalid("missing_payload")
+        if budget_for(nxt, slot) is None:
+            raise Invalid("budget_not_found")
+        nxt["budgets"] = [b for b in budgets_of(nxt) if b["slot"] != slot]
+        if not nxt["budgets"]:
+            del nxt["budgets"]
     elif kind == "upsertVow":
         v = op.get("vow")
         if v is None:
@@ -762,12 +818,24 @@ def assess(op: dict, p: dict, selection_reduces: bool,
         slot = op.get("intValue") or 0
         users = {owner_of(s) for s in p["schedules"] if slot_of(s) == slot and live(p, s)
                  and (owner_of(s) == "" or not vow_finished(vow_by_id(p, owner_of(s)), today))}
+        if budget_for(p, slot) is not None:
+            # A budget limits everything on its list; taking items off the
+            # list frees them from it.
+            users.add("")
         if selection_reduces and users:
             reasons.append("selectionReduced")
             cooldowns += [regime_cooldown(p, owner) for owner in users]
     elif kind == "removeAccountabilityPin":
         reasons.append("accountabilityPinRemoved")
         cooldowns += global_weakening(p, today)
+    elif kind == "upsertBudget":
+        before = budget_for(p, op["budget"]["slot"])
+        if before is not None and op["budget"]["minutesPerDay"] > before["minutesPerDay"]:
+            reasons.append("budgetLoosened")
+            cooldowns.append(regime_cooldown(p, ""))
+    elif kind == "deleteBudget":
+        reasons.append("budgetLoosened")
+        cooldowns.append(regime_cooldown(p, ""))
 
     delay = 0
     if p["activated"]:
@@ -1064,6 +1132,9 @@ def simulate(p: dict, days: list[dict], changes: list[dict]) -> dict[str, Any]:
     required = len(plan(p))
     if required >= CAPACITY_WARNING:
         notes.append({"code": "capacity_high", "count": required})
+    # Budgets: what usage will do is unknown, so each is pointed out.
+    for b in budgets_of(p):
+        notes.append({"code": "budget_limit", "slot": b["slot"], "minutes": b["minutesPerDay"]})
     # Vows that begin or end on one of the days shown.
     index_of = {entry["day"]: index for index, entry in enumerate(days) if entry.get("day") is not None}
     for v in vows_of(p):
@@ -1642,6 +1713,36 @@ def strict_cases() -> list[dict]:
         ("a vow without a payload", base, {"kind": "upsertVow"}, False, [], MONDAY),
     ]
 
+    # Daily usage budgets. They only ever add shielding, so a new or lower
+    # budget applies at once and a higher one, or removing one, waits.
+    budgeted = policy([OFFICE, SLEEP], lists=[SOCIAL], budgets=[budget(1, 30)])
+    budgeted_loose = dict(budgeted, strictMode=False)
+    budgeted_only = policy([OFFICE], lists=[SOCIAL], budgets=[budget(1, 30)])
+    vowed += [
+        ("add a daily budget", with_social,
+         {"kind": "upsertBudget", "budget": budget(1, 30)}, False, [], MONDAY),
+        ("lower a daily budget", budgeted,
+         {"kind": "upsertBudget", "budget": budget(1, 15)}, False, [], MONDAY),
+        ("raise a daily budget", budgeted,
+         {"kind": "upsertBudget", "budget": budget(1, 45)}, False, [], MONDAY),
+        ("keep a daily budget as it is", budgeted,
+         {"kind": "upsertBudget", "budget": budget(1, 30)}, False, [], MONDAY),
+        ("remove a daily budget", budgeted, {"kind": "deleteBudget", "intValue": 1}, False, [], MONDAY),
+        ("remove a daily budget with strict mode off", budgeted_loose,
+         {"kind": "deleteBudget", "intValue": 1}, False, [], MONDAY),
+        ("remove a budget that does not exist", with_social,
+         {"kind": "deleteBudget", "intValue": 1}, False, [], MONDAY),
+        ("a budget for a list that does not exist", base,
+         {"kind": "upsertBudget", "budget": budget(4, 30)}, False, [], MONDAY),
+        ("a budget below five minutes", with_social,
+         {"kind": "upsertBudget", "budget": budget(1, 4)}, False, [], MONDAY),
+        ("a budget without a payload", base, {"kind": "upsertBudget"}, False, [], MONDAY),
+        ("removals from a list only a budget uses", budgeted_only,
+         {"kind": "replaceSelection", "intValue": 1}, True, [], MONDAY),
+        ("a list with a budget cannot be deleted", budgeted_only,
+         {"kind": "deleteSelectionList", "intValue": 1}, False, [], MONDAY),
+    ]
+
     out = []
     every = [(*s, [], MONDAY) for s in scenarios] + [(*s, MONDAY) for s in listed] + vowed
     for name, p, op, selection_reduces, supersets, today in every:
@@ -1747,6 +1848,15 @@ def validation_cases() -> list[dict]:
             [dict(s, vowId="m") for s in distinct_schedules(11)], vows=[vow("m", "Made")])),
         ("a vow problem is reported before a schedule problem",
          policy([dict(OFFICE, name="")], vows=[vow("v", "")])),
+        ("a budget on the main list", policy([OFFICE], budgets=[budget(0, 30)])),
+        ("budgets of five and of 720 minutes", policy([OFFICE], lists=[SOCIAL],
+                                                     budgets=[budget(0, 5), budget(1, 720)])),
+        ("a budget of more than twelve hours", policy([OFFICE], budgets=[budget(0, 721)])),
+        ("a budget for a list that does not exist", policy([OFFICE], budgets=[budget(3, 30)])),
+        ("two budgets for one list", policy([OFFICE], budgets=[budget(0, 30), budget(0, 60)])),
+        ("the budget activity counts towards the limit", policy(
+            distinct_schedules(10), budgets=[budget(0, 30)])),
+        ("twenty windows without a budget are allowed", policy(distinct_schedules(10))),
     ]
     out = []
     for name, p in scenarios:
@@ -1778,6 +1888,9 @@ def planner_cases() -> list[dict]:
          policy([OFFICE, EVENING], vows=[dict(EVENINGS, committedOn=None)])),
         ("schedules of a made vow are registered before it starts",
          policy([OFFICE, EVENING], vows=[dict(EVENINGS, startDay=MONDAY + 10, lastDay=MONDAY + 20)])),
+        ("budgets share one daily activity, after the windows", policy(
+            [OFFICE, SLEEP], lists=[SOCIAL], budgets=[budget(0, 30), budget(1, 20)])),
+        ("a budget alone still needs its activity", policy([], budgets=[budget(0, 45)])),
     ]
     return [{"name": name, "policy": p, "activityNames": plan(p)} for name, p in scenarios]
 
@@ -1841,6 +1954,8 @@ def simulation_cases() -> list[dict]:
          [change("c1", 2, hm(10), {"kind": "endVow", "vowId": "evenings"})]),
         ("a vow starting part-way through the days shown", policy([EVENING], vows=[EVENINGS]),
          calendar_week(MONDAY - 3), []),
+        ("budgets are pointed out, since usage is unknown",
+         policy([OFFICE], lists=[SOCIAL], budgets=[budget(0, 30), budget(1, 20)]), week_from(0), []),
     ]
     # Calendar days give the same answer as weekdays for a policy without vows.
     plain = simulate(policy([OFFICE, SLEEP]), week_from(0), [])
