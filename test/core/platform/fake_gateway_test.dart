@@ -283,10 +283,431 @@ void main() {
     });
   });
 
+  group('blocked lists', () {
+    const createSocial = PolicyChangeRequest.createSelectionList('Social');
+
+    /// Office hours on the main list, evenings on "Social" (two apps).
+    FakeProtectionGateway withSocialInUse() => FakeProtectionGateway(now: clock.now)
+      ..seedActivePolicy(
+        schedules: const [Fixtures.office, Fixtures.evening],
+        lists: const [Fixtures.social],
+      );
+
+    test('a new list takes the lowest free slot and starts empty', () async {
+      final first = await gateway.requestPolicyChange(
+        const PolicyChangeRequest.createSelectionList('  Social  '),
+      );
+      expect(first.outcome, PolicyChangeOutcome.applied);
+      expect(first.policy.selectionLists, const [SelectionList(slot: 1, name: 'Social')]);
+
+      await gateway.requestPolicyChange(const PolicyChangeRequest.createSelectionList('Games'));
+      await gateway.requestPolicyChange(const PolicyChangeRequest.deleteSelectionList(1));
+      final reused = await gateway.requestPolicyChange(
+        const PolicyChangeRequest.createSelectionList('News'),
+      );
+      expect(reused.policy.selectionLists, const [
+        SelectionList(slot: 1, name: 'News'),
+        SelectionList(slot: 2, name: 'Games'),
+      ]);
+    });
+
+    test('names must differ, whatever their case', () async {
+      await gateway.requestPolicyChange(createSocial);
+      final duplicate = await gateway.requestPolicyChange(
+        const PolicyChangeRequest.createSelectionList('social'),
+      );
+      expect(duplicate.outcome, PolicyChangeOutcome.rejected);
+      expect(duplicate.errorCode, 'duplicate_list_name');
+      expect(duplicate.policy.selectionLists, hasLength(1));
+    });
+
+    test('there is room for eight lists and no more', () async {
+      for (var index = 1; index <= 8; index++) {
+        final result = await gateway.requestPolicyChange(
+          PolicyChangeRequest.createSelectionList('List $index'),
+        );
+        expect(result.outcome, PolicyChangeOutcome.applied, reason: 'list $index');
+      }
+      final ninth = await gateway.requestPolicyChange(
+        const PolicyChangeRequest.createSelectionList('One too many'),
+      );
+      expect(ninth.outcome, PolicyChangeOutcome.rejected);
+      expect(ninth.errorCode, 'too_many_lists');
+    });
+
+    test('renaming a list changes nothing that is blocked, so it never waits', () async {
+      await gateway.requestPolicyChange(createSocial);
+      const rename = PolicyChangeRequest.renameSelectionList(1, 'Evenings');
+
+      final preview = await gateway.previewPolicyChange(rename);
+      expect(preview.isValid, isTrue);
+      expect(preview.isReduction, isFalse);
+      expect(preview.willBeDelayed, isFalse);
+
+      final renamed = await gateway.requestPolicyChange(rename);
+      expect(renamed.outcome, PolicyChangeOutcome.applied);
+      expect(renamed.policy.listName(1), 'Evenings');
+    });
+
+    test('each list has a selection of its own', () async {
+      await gateway.requestPolicyChange(createSocial);
+      gateway.nextPickerSelection = const SelectionSummary(
+        applicationCount: 2,
+        categoryCount: 0,
+        webDomainCount: 1,
+      );
+
+      final summary = await gateway.presentActivityPicker(slot: 1);
+
+      expect(summary.outcome, SelectionOutcome.applied);
+      expect(summary.slot, 1);
+      expect(summary.total, 3);
+      expect((await gateway.getSelectionSummary()).total, 4, reason: 'the main list is untouched');
+      final policy = await gateway.getPolicy();
+      expect(policy.selectionLists.single.itemCount, 3);
+      expect(policy.applicationCount, 3);
+    });
+
+    test('the picker refuses a list that does not exist', () async {
+      final summary = await gateway.presentActivityPicker(slot: 4);
+      expect(summary.outcome, SelectionOutcome.failed);
+    });
+
+    test('taking items off a list no schedule uses applies at once', () async {
+      await gateway.requestPolicyChange(createSocial);
+      gateway.nextPickerSelection = const SelectionSummary(
+        applicationCount: 5,
+        categoryCount: 0,
+        webDomainCount: 0,
+      );
+      await gateway.presentActivityPicker(slot: 1);
+
+      gateway.nextPickerSelection = const SelectionSummary(
+        applicationCount: 1,
+        categoryCount: 0,
+        webDomainCount: 0,
+      );
+      final summary = await gateway.presentActivityPicker(slot: 1);
+
+      expect(summary.outcome, SelectionOutcome.applied);
+      expect(summary.applicationCount, 1);
+      expect((await gateway.getPolicy()).pendingChanges, isEmpty);
+    });
+
+    test('taking items off a list a schedule uses waits for the delay', () async {
+      gateway = withSocialInUse();
+      gateway.nextPickerSelection = const SelectionSummary(
+        applicationCount: 1,
+        categoryCount: 0,
+        webDomainCount: 0,
+      );
+
+      final summary = await gateway.presentActivityPicker(slot: 1);
+
+      expect(summary.outcome, SelectionOutcome.reductionScheduled);
+      expect(summary.applicationCount, 2, reason: 'the removal has not happened yet');
+      final pending = (await gateway.getPolicy()).pendingChanges.single;
+      expect(pending.targetKey, 'selection:1');
+      expect(pending.summary, 'Remove items from “Social”');
+      expect(
+        (await gateway.getSelectionSummary()).hasPendingReduction,
+        isFalse,
+        reason: 'the main list has nothing waiting',
+      );
+
+      clock.advance(const Duration(hours: 25));
+      await gateway.reconcileProtection();
+      expect((await gateway.getSelectionSummary(slot: 1)).applicationCount, 1);
+    });
+
+    test('a list a schedule uses cannot be deleted, even if the schedule is paused', () async {
+      gateway = FakeProtectionGateway(now: clock.now)
+        ..seedActivePolicy(
+          schedules: [Fixtures.office, Fixtures.evening.copyWith(isEnabled: false)],
+          lists: const [Fixtures.social],
+        );
+      const delete = PolicyChangeRequest.deleteSelectionList(1);
+
+      final preview = await gateway.previewPolicyChange(delete);
+      expect(preview.isValid, isFalse);
+      expect(preview.errorCode, 'list_in_use');
+
+      final result = await gateway.requestPolicyChange(delete);
+      expect(result.outcome, PolicyChangeOutcome.rejected);
+      expect(result.errorCode, 'list_in_use');
+      expect(result.policy.selectionLists, hasLength(1));
+    });
+
+    test('deleting an unused list removes it and what was chosen for it', () async {
+      await gateway.requestPolicyChange(createSocial);
+      await gateway.presentActivityPicker(slot: 1);
+
+      final deleted = await gateway.requestPolicyChange(
+        const PolicyChangeRequest.deleteSelectionList(1),
+      );
+
+      expect(deleted.outcome, PolicyChangeOutcome.applied);
+      expect(deleted.policy.selectionLists, isEmpty);
+      expect((await gateway.getSelectionSummary(slot: 1)).total, 0);
+    });
+
+    test('moving a schedule to another list counts as removing protection', () async {
+      gateway = FakeProtectionGateway(now: clock.now)
+        ..seedActivePolicy(
+          schedules: const [Fixtures.office, Fixtures.sleep],
+          lists: const [Fixtures.social],
+        );
+      final move = PolicyChangeRequest.upsertSchedule(Fixtures.office.onList(1));
+
+      final preview = await gateway.previewPolicyChange(move);
+      expect(preview.isReduction, isTrue);
+      expect(preview.removedMinutesPerWeek, 2400);
+
+      final result = await gateway.requestPolicyChange(move);
+      expect(result.outcome, PolicyChangeOutcome.scheduled);
+      expect(result.policy.schedules.first.selectionSlot, isNull, reason: 'it has not moved yet');
+    });
+
+    test('unless the new list is known to contain everything the old one does', () async {
+      gateway = FakeProtectionGateway(now: clock.now)
+        ..seedActivePolicy(
+          schedules: const [Fixtures.office, Fixtures.sleep],
+          lists: const [Fixtures.social],
+        )
+        // The main list (0) is contained in "Social" (1).
+        ..listSupersets = const [
+          [0, 1],
+        ];
+
+      final result = await gateway.requestPolicyChange(
+        PolicyChangeRequest.upsertSchedule(Fixtures.office.onList(1)),
+      );
+
+      expect(result.outcome, PolicyChangeOutcome.applied);
+      expect(result.policy.schedules.first.selectionSlot, 1);
+    });
+
+    test('a schedule cannot be put on a list that does not exist', () async {
+      final result = await gateway.requestPolicyChange(
+        PolicyChangeRequest.upsertSchedule(Fixtures.office.onList(3)),
+      );
+      expect(result.outcome, PolicyChangeOutcome.rejected);
+      expect(result.errorCode, 'unknown_selection_list');
+    });
+
+    test('only the lists that should be shielded now are intended', () async {
+      gateway = withSocialInUse();
+
+      // Monday 10:00: office hours, on the main list.
+      expect((await gateway.getProtectionStatus()).activeScheduleNames, ['Office hours']);
+
+      // Monday 19:00: the evening schedule, on "Social".
+      clock.set(DateTime(2026, 3, 2, 19));
+      final evening = await gateway.getProtectionStatus();
+      expect(evening.state, ProtectionState.active);
+      expect(evening.activeScheduleNames, ['Evening']);
+    });
+  });
+
+  group('protection health', () {
+    test('active means the plan and the records agree, not that a shield was seen', () async {
+      final report = (await gateway.getProtectionStatus()).integrity;
+      expect(report.state, IntegrityState.active);
+      expect(report.intended, isTrue);
+      expect(report.observed, ObservedState.match);
+      expect(report.evidence, EvidenceLevel.never);
+      expect(report.findings, isEmpty);
+      expect(report.shieldsSeenCount, 0);
+    });
+
+    test('a shield seen in this stretch is evidence; one seen before it is not', () async {
+      await gateway.getProtectionStatus(); // The stretch is first noticed at 10:00.
+      gateway.lastShieldSeenAt = clock.now().subtract(const Duration(hours: 3));
+      expect((await gateway.getProtectionStatus()).integrity.evidence, EvidenceLevel.seenEarlier);
+
+      clock.advance(const Duration(minutes: 5));
+      gateway.recordShieldSeen();
+      final report = (await gateway.getProtectionStatus()).integrity;
+      expect(report.evidence, EvidenceLevel.seenThisWindow);
+      expect(report.lastShieldSeenAt, clock.now());
+      expect(report.protectedSince, Fixtures.mondayMorning);
+      expect(report.shieldsSeenCount, 1);
+    });
+
+    test('nothing is expected of iOS outside protected hours', () async {
+      gateway.recordShieldSeen();
+      clock.set(Fixtures.mondayEvening);
+      final report = (await gateway.getProtectionStatus()).integrity;
+      expect(report.state, IntegrityState.scheduled);
+      expect(report.intended, isFalse);
+      expect(report.evidence, EvidenceLevel.notApplicable);
+    });
+
+    test('revoked access is reported as such, with the way back', () async {
+      gateway.authorization = const AuthorizationStatus(
+        state: AuthorizationState.revoked,
+        canRequest: true,
+      );
+      final status = await gateway.getProtectionStatus();
+      expect(status.integrity.state, IntegrityState.awaitingAuthorization);
+      expect(status.integrity.observed, ObservedState.unknown);
+      expect(status.integrity.findings, const [
+        IntegrityFinding(
+          code: IntegrityCode.authorizationRevoked,
+          severity: FindingSeverity.critical,
+          action: FindingAction.authorize,
+        ),
+      ]);
+      expect(status.issues, ['authorization_revoked']);
+    });
+
+    test('an empty list that a schedule uses is named', () async {
+      gateway = FakeProtectionGateway(now: clock.now)
+        ..seedActivePolicy(
+          schedules: const [Fixtures.office, Fixtures.evening],
+          lists: const [SelectionList(slot: 1, name: 'Social')],
+        );
+      final status = await gateway.getProtectionStatus();
+      expect(status.state, ProtectionState.degraded);
+      expect(status.integrity.findings, const [
+        IntegrityFinding(
+          code: IntegrityCode.selectionEmpty,
+          severity: FindingSeverity.critical,
+          action: FindingAction.chooseApps,
+          slot: 1,
+        ),
+      ]);
+    });
+
+    test('boundaries the background check missed are reported, not hidden', () async {
+      gateway.missedBoundaries = 1;
+      expect(
+        (await gateway.getProtectionStatus()).integrity.findings.single.code,
+        IntegrityCode.monitorLate,
+      );
+
+      gateway.missedBoundaries = 3;
+      final report = (await gateway.getProtectionStatus()).integrity;
+      expect(report.findings.single.code, IntegrityCode.monitorNotRunning);
+      expect(report.findings.single.action, FindingAction.reregister);
+      expect(report.missedBoundaries, 3);
+      expect(report.state, IntegrityState.active, reason: 'a late check does not lift a shield');
+    });
+
+    test('an unreadable configuration needs recovery', () async {
+      gateway.policyReadable = false;
+      final status = await gateway.getProtectionStatus();
+      expect(status.state, ProtectionState.configurationError);
+      expect(status.integrity.state, IntegrityState.recoveryRequired);
+      expect(status.integrity.findings.single.action, FindingAction.restore);
+    });
+
+    test('opening Settings is a request the engine carries out', () async {
+      expect(await gateway.openSystemSettings(), isTrue);
+      expect(gateway.systemSettingsOpened, 1);
+    });
+  });
+
+  group('simulation', () {
+    test('the next seven days start today', () async {
+      final simulation = await gateway.simulatePolicy();
+      expect(simulation.startOfFirstDay, DateTime(2026, 3, 2));
+      expect(simulation.days.map((day) => day.weekday).toList(), [0, 1, 2, 3, 4, 5, 6]);
+      expect(simulation.days.first.protectedMinutes, 960);
+      expect(simulation.totalProtectedMinutes, 5760);
+      expect(simulation.totalMinutes, 7 * 1440);
+      expect(simulation.changes, isEmpty);
+      expect(simulation.activitiesRequired, 2);
+      expect(simulation.activityLimit, 20);
+    });
+
+    test('a waiting change is drawn from the moment it may take effect', () async {
+      await gateway.requestPolicyChange(const PolicyChangeRequest.deleteSchedule('office'));
+
+      final simulation = await gateway.simulatePolicy();
+
+      final marker = simulation.changes.single;
+      expect((marker.dayIndex, marker.minuteOfDay), (1, 600));
+      expect(marker.altersTimeline, isTrue);
+      expect(marker.summary, 'Delete a schedule');
+      // Monday keeps office hours, Tuesday keeps them until 10:00, then none.
+      expect(simulation.days.take(3).map((day) => day.protectedMinutes).toList(), [960, 540, 480]);
+      expect(
+        (await gateway.getPolicy()).schedules,
+        hasLength(2),
+        reason: 'simulating changes nothing',
+      );
+    });
+
+    test('a change that leaves the timetable alone is marked and alters nothing', () async {
+      await gateway.requestPolicyChange(const PolicyChangeRequest.setStrictMode(enabled: false));
+      final simulation = await gateway.simulatePolicy();
+      expect(simulation.changes.single.altersTimeline, isFalse);
+      expect(simulation.totalProtectedMinutes, 5760);
+    });
+
+    test('a draft is simulated in place of the schedules in force', () async {
+      await gateway.requestPolicyChange(const PolicyChangeRequest.deleteSchedule('office'));
+
+      final simulation = await gateway.simulatePolicy(draftSchedules: const [Fixtures.sleep]);
+
+      expect(simulation.totalProtectedMinutes, 3360);
+      expect(simulation.changes, isEmpty, reason: 'a draft is shown on its own');
+      expect((await gateway.getPolicy()).schedules, hasLength(2), reason: 'nothing was saved');
+    });
+
+    test('a schedule on an empty list is pointed out', () async {
+      gateway = FakeProtectionGateway(now: clock.now)
+        ..seedActivePolicy(
+          schedules: const [Fixtures.office, Fixtures.evening],
+          lists: const [SelectionList(slot: 1, name: 'Social')],
+        );
+      final simulation = await gateway.simulatePolicy();
+      final note = simulation.notes.singleWhere(
+        (note) => note.code == SimulationNoteCode.listEmpty,
+      );
+      expect(note.scheduleId, 'evening');
+      expect(note.slot, 1);
+    });
+
+    test('the number of days is kept between one and fourteen', () async {
+      expect((await gateway.simulatePolicy(dayCount: 0)).days, hasLength(1));
+      expect((await gateway.simulatePolicy(dayCount: 100)).days, hasLength(14));
+    });
+  });
+
   group('activation', () {
     late FakeProtectionGateway fresh;
 
     setUp(() => fresh = FakeProtectionGateway(now: clock.now));
+
+    test('a restored configuration brings its lists back with it', () async {
+      await fresh.requestAuthorization();
+      await fresh.presentActivityPicker();
+
+      final withoutLists = await fresh.activateProtection(
+        const ActivationRequest(
+          schedules: [Fixtures.office, Fixtures.evening],
+          strictMode: true,
+          cooldownMinutes: 1440,
+          denyAppRemoval: false,
+        ),
+      );
+      expect(withoutLists.errorCode, 'unknown_selection_list');
+
+      final restored = await fresh.activateProtection(
+        const ActivationRequest(
+          schedules: [Fixtures.office, Fixtures.evening],
+          strictMode: true,
+          cooldownMinutes: 1440,
+          denyAppRemoval: false,
+          selectionLists: [Fixtures.social],
+        ),
+      );
+      expect(restored.outcome, PolicyChangeOutcome.applied);
+      expect(restored.policy.listName(1), 'Social');
+      expect(restored.policy.schedules.last.selectionSlot, 1);
+    });
 
     test('needs authorization, a selection and a schedule', () async {
       const request = ActivationRequest(

@@ -28,8 +28,11 @@ It does **not** promise that blocking cannot be bypassed. On a personal iPhone, 
 | --- | --- | --- |
 | Look for an "ignore", "snooze" or "unlock" control | There is none. The shield has one button, "Go Back", which closes the blocked app | — |
 | Delete or disable a schedule | Classified as a reduction; with strict mode on it becomes a pending change that applies after the delay | Strict mode can be switched off *in advance* — but that is itself a delayed change |
-| Shorten a window, remove a weekday | Compared minute by minute across the week; any covered minute lost makes it a reduction | — |
-| Remove an app from the blocked list | Any dropped token is a reduction. Additions made in the same edit apply at once; the removals wait | Swapping an app for its whole category also waits, although it blocks more: tokens cannot be compared across types |
+| Shorten a window, remove a weekday | Compared minute by minute across the week, list by list; any covered minute lost makes it a reduction | — |
+| Move a schedule to a list with less on it, or to an empty one | Protection is a set of minute-and-list pairs. The move is a reduction unless the new list is known to contain everything the old one does, so it waits | The comparison is by token. A list with the same apps chosen through a category instead counts as different, and the move waits although nothing is lost |
+| Empty a list, or delete it | Taking items off a list that a switched-on schedule uses waits. A list cannot be deleted while any schedule, even a paused one, uses it | A list no schedule uses can be changed at once: it shields nothing |
+| Lean on a list that is about to shrink | When lists are compared, a list with a removal waiting counts as what it will be afterwards | — |
+| Remove an app from a blocked list that a schedule uses | Any dropped token is a reduction. Additions made in the same edit apply at once; the removals wait | Swapping an app for its whole category also waits, although it blocks more: tokens cannot be compared across types |
 | Turn off strict mode, shorten the delay, turn off the removal guard | All reductions; all wait for the *current* delay | — |
 | Request the same reduction repeatedly | One pending change per target; a new request replaces the old one and the wait starts again | — |
 | Use the AI assistant to change something | It has no tools and no reference to the engine. A schedule it proposes goes through the same rules as a manual edit | — |
@@ -47,6 +50,19 @@ It does **not** promise that blocking cannot be bypassed. On a personal iPhone, 
 | Change the time zone | For 24 hours after a zone change, windows are honoured in both the old and the new zone | Real travellers get up to a day of protection at both sets of hours. That is the intended trade |
 | Restart the phone to reset the monotonic clock | After a restart only time since boot is credited to pending changes, so a restart lengthens a delay | **A clock moved forward across a restart cannot be told apart from the phone having been switched off for that long.** The wall-clock half of the due check can be satisfied this way; the monotonic half still has to be earned with real uptime |
 | Switch the phone off to wait out a delay | Powered-off time is not credited | The delay counts time the phone is on. A phone that is mostly off waits longer than the nominal delay |
+| Move the date forward so a vow looks finished, then delete it | Vow decisions are made on the earliest believable day: the trusted time while the device clock disagrees with the monotonic clock, and the earlier of two time zones during the grace after a change. Until then the vow is still in force, its schedules still shield (evaluated at both times), and deleting it is refused | **After 24 hours of monotonic time the forward clock is believed.** The vow then counts as finished and can be deleted or filed away, so the trick costs a day rather than the vow's delay. Across a restart it cannot be told apart from the phone having been off |
+| Commit a vow far in the future to overload the engine | A vow can start at most a year ahead, every day number must lie between 1970 and 2243, and no calendar search looks further than the longest vow the operations can create | — |
+
+### Vows
+
+| Attempt | What happens | Residual risk |
+| --- | --- | --- |
+| Shorten a vow, end it early, choose a gentler mode or a shorter delay | Each counts as weakening the vow and waits for the vow's own delay | — |
+| Turn off strict mode to loosen a vow | A vow in Vow mode keeps its own delay regardless of strict mode | A Mindful vow, or a Focus vow without a delay, was never strict |
+| Move a schedule from a strict vow into a gentle one, or out of a vow | Removal is judged per owner: the minutes the strict vow loses count as removed unless the new owner's changes wait at least as long | — |
+| Edit a vow's schedule from the Schedule tab to drop its vow | The editor keeps a schedule's vow; moving it out is a change like any other and is judged as above | — |
+| Delete a vow that is in force | Refused. Only drafts and finished vows can be deleted; a vow is ended early first, which waits | — |
+| Let the configuration be restored without a vow | Restoring from the app's own copy brings vows back as they were. Activation, the only call that takes them, is accepted only while nothing is enforced | The copy is in the app's own database; someone who can edit that file can edit anything |
 
 ### Around the app
 
@@ -70,12 +86,16 @@ When something is wrong, the question is which way to fail.
 | Situation | Behaviour |
 | --- | --- |
 | The policy file is unreadable while shields are up | **Fail closed**: nothing is cleared. The app reports a configuration error and offers recovery |
+| The policy file, its backup and the run-time state are all missing | The shield stores themselves are consulted. If any is set, this is not a fresh install: nothing is cleared and recovery is offered |
+| Two changes are requested at almost the same moment | The app is the only writer and decides and saves each change without waiting in between, so neither is built on a stale copy of the policy |
+| The policy cannot be saved | The change is refused and reported. Nothing is assumed to have been written |
 | The policy file is unreadable and the backup is good | The backup is used and the fact is reported |
 | The clock looks tampered with | Shields are held for whichever reading says a window is active |
 | A pending change can no longer be applied (its schedule was deleted) | It is dropped, not forced |
 | Saving after applying a due change fails | The change is found due again next time; its side effects are idempotent |
-| Screen Time access is not approved | No store is touched, no session is recorded, and the dashboard never says "protected" |
+| Screen Time access is not approved | No store is touched, no session is recorded, and the dashboard never says "Active" |
 | Monitoring could not be registered | Reported as degraded, with the reason |
+| ScrollVow cannot tell whether iOS is shielding | It says so. "Active" means the plan and the app's own settings agree; green is kept for a stretch in which iOS has been seen to draw a shield |
 
 ## Safety limits the design accepts
 

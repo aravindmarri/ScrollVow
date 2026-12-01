@@ -66,9 +66,21 @@ struct StateDirectory: Sendable {
     var shieldMessagesURL: URL { root.appendingPathComponent("shield-messages.json") }
     var diagnosticsURL: URL { root.appendingPathComponent("diagnostics.log") }
     var diagnosticsRotatedURL: URL { root.appendingPathComponent("diagnostics.1.log") }
-    var selectionURL: URL { root.appendingPathComponent("selection.plist") }
-    var pendingSelectionURL: URL { root.appendingPathComponent("selection.pending.plist") }
-    var draftSelectionURL: URL { root.appendingPathComponent("selection.draft.plist") }
+    var evidenceURL: URL { root.appendingPathComponent("evidence.json") }
+    var historyURL: URL { root.appendingPathComponent("history.json") }
+
+    /// The token file of a blocked list. The main list (slot 0) keeps the
+    /// names it had before lists existed, so nothing has to be moved.
+    func selectionURL(slot: Int, stage: String? = nil) -> URL {
+        var name = "selection"
+        if slot != 0 {
+            name += ".\(slot)"
+        }
+        if let stage {
+            name += "." + stage
+        }
+        return root.appendingPathComponent(name + ".plist")
+    }
 
     /// Creates the directory and keeps it out of iCloud and iTunes backups.
     func prepare() throws {

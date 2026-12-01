@@ -45,6 +45,7 @@ flowchart TB
         Reconciler["ProtectionReconciler"]
         Clock["ConservativeClock"]
         Eval["ScheduleEvaluator · WeekCoverage"]
+        Integrity["IntegrityMonitor · PolicySimulator"]
         Pin["PinVault"]
         Store["PolicyStore · EventJournal"]
     end
@@ -57,7 +58,7 @@ flowchart TB
     end
 
     subgraph Shared["App Group container"]
-        Files[("policy.json · ledger.json · runtime.json<br/>events.jsonl · selection.plist")]
+        Files[("policy.json · ledger.json · runtime.json<br/>events.jsonl · evidence.json · selection*.plist")]
     end
 
     Keychain[("Keychain<br/>PIN record")]
@@ -81,13 +82,13 @@ flowchart TB
 | Component | Where | Responsibility |
 | --- | --- | --- |
 | Flutter app | `lib/` | Onboarding, dashboard, schedule editing, insights, settings. Holds no authority over enforcement |
-| Pigeon contract | `pigeons/protection_api.dart` | The only channel between Dart and Swift. Typed, versioned by the generator, 30 asynchronous calls |
+| Pigeon contract | `pigeons/protection_api.dart` | The only channel between Dart and Swift. Typed, versioned by the generator, 32 asynchronous calls |
 | `ProtectionBridge` | `ios/Runner/Bridge` | Translates bridge calls into engine calls and results into DTOs |
 | `AppEngine` | `ios/Runner/Platform` | The only writer of the policy. Owns authorization, the picker, monitoring registration, notifications |
-| `ScrollVowCore` | `ios/Shared/Sources/ScrollVowCore` | Pure rules: schedules, strict mode, clock, PIN, persistence, reconciliation. A Swift package with its own tests |
+| `ScrollVowCore` | `ios/Shared/Sources/ScrollVowCore` | Pure rules: schedules, blocked lists, strict mode, clock, PIN, persistence, reconciliation, the integrity monitor and the policy simulator. A Swift package with its own tests |
 | Enforcement glue | `ios/Shared/Enforcement` | The real `ShieldApplying` (ManagedSettings) and the store for selection tokens |
 | Monitor extension | `ios/DeviceActivityMonitor` | Runs the reconciler when iOS reports a window boundary |
-| Shield configuration extension | `ios/ShieldConfiguration` | Supplies the look and wording of the shield |
+| Shield configuration extension | `ios/ShieldConfiguration` | Supplies the look and wording of the shield, and records the time iOS asked for it |
 | Shield action extension | `ios/ShieldAction` | Handles the single "Go Back" button and records that it was pressed |
 | Report extension | `ios/DeviceActivityReport` | Lets iOS draw real Screen Time figures in a panel the app cannot read |
 
@@ -103,9 +104,10 @@ lib/
   core/         database, platform gateway, theme, logging, utilities
   features/
     onboarding/      domain · presentation
-    schedules/       domain · presentation
+    schedules/       domain · presentation   (schedules, blocked lists, the preview)
     protection/      domain · data · presentation
     dashboard/       domain · presentation
+    health/          domain · presentation   (protection health)
     accountability/  presentation
     insights/        domain · presentation
     ai_assistant/    presentation
@@ -132,7 +134,7 @@ What the interface leaves out matters as much as what it contains: there is no c
 
 The Drift database (`lib/core/database/app_database.dart`) stores:
 
-- a **mirror** of the native policy (schedules, windows, policy flags, pending changes), tagged with the native policy version;
+- a **mirror** of the native policy (schedules, windows, blocked lists by name and size, policy flags, pending changes), tagged with the native policy version;
 - **history**: protection events imported from the native journal, the sessions derived from them, and daily summaries;
 - **preferences** and approved shield messages, AI insight cache, schema migration records.
 
@@ -146,8 +148,10 @@ All enforcement state lives in the App Group container, under `Library/Applicati
 
 | File | Contents | Written by |
 | --- | --- | --- |
-| `policy.json`, `policy.backup.json` | The policy: schedules, strict-mode flags, pending changes, selection counts. Checksummed; the previous version is kept as a backup | App only |
-| `selection.plist`, `selection.pending.plist`, `selection.draft.plist` | Apple's opaque selection tokens: enforced, waiting for the delay, waiting for the PIN | App only |
+| `policy.json`, `policy.backup.json` | The policy: schedules, blocked lists (name and counts), strict-mode flags, pending changes. Checksummed; the previous version is kept as a backup | App only |
+| `selection.plist`, `selection.pending.plist`, `selection.draft.plist` | Apple's opaque selection tokens for the main list: enforced, waiting for the delay, waiting for the PIN | App only |
+| `selection.<n>.plist` and its `.pending` and `.draft` forms | The same three files for the blocked list in slot `n` (1 to 8) | App only |
+| `evidence.json` | When iOS last asked the shield extension to draw a shield, and how often it has. Nothing about which app | Shield configuration extension |
 | `ledger.json` | Clock observations and the time credited to each pending change | App and monitor |
 | `runtime.json` | What is currently shielded, last reconcile, monitoring report, authorization memory | App and monitor |
 | `events.jsonl` | Append-only journal of observed events, drained by the app into the database | All |
@@ -161,7 +165,9 @@ The partner PIN is the one thing not stored here. Its salted derivation lives in
 
 ### Enforcement
 
-Each kind of schedule — office, sleep, study, gym, custom — owns a **named** `ManagedSettingsStore` (`scrollvow.office`, `scrollvow.sleep`, …). iOS computes the effective restriction from all stores together. A source can therefore only add shields, and clearing the store of a schedule that has ended cannot lift what another schedule still holds. A sixth store, `scrollvow.guard`, carries the optional "refuse app deletion" setting.
+Each blocked list owns a **named** `ManagedSettingsStore`: `scrollvow.list.0` for the main list and `scrollvow.list.1` to `scrollvow.list.8` for the lists the user creates. iOS computes the effective restriction from all stores together. A list can therefore only add shields, and clearing the store of a list that is no longer needed cannot lift what another list still holds. One more store, `scrollvow.guard`, carries the optional "refuse app deletion" setting.
+
+The names come from a fixed set of slots on purpose. Before iOS 26.5 an app cannot ask which stores it has configured, so a store under a name nobody remembers could shield for ever. With nine fixed names the reconciler visits every store on every run: the lists that should be shielded are applied, every other store is cleared. Stores from the earlier design, one per kind of schedule (`scrollvow.office`, …), are never written any more; they are cleared once the list stores have been applied.
 
 `ProtectionReconciler` is the only code that raises or lowers a shield. It never reacts to a single event; it always re-derives the answer from the whole policy:
 
@@ -181,8 +187,8 @@ sequenceDiagram
     else policy readable
         R->>R: ConservativeClock.observe()
         R->>R: evaluate every schedule at every required instant
-        loop each schedule kind
-            R->>MS: apply shield, or clear this kind's store
+        loop each list slot, 0 to 8
+            R->>MS: apply the list's shield, or clear its store
         end
         R->>F: write runtime + ledger, append events, unlock
     end
@@ -193,7 +199,8 @@ The app runs the same reconciler on launch, when it returns to the foreground, a
 Two details make boundary handling robust:
 
 - **Lookahead.** DeviceActivity callbacks can arrive slightly before the wall clock reaches the boundary. For interval callbacks the reconciler also evaluates 90 seconds ahead, so a start callback finds its window open. An end callback evaluates *only* the lookahead instant, so a callback that arrives a second early does not leave the shield up with no further callback coming. Windows are at least 15 minutes long, so 90 seconds can never skip one.
-- **Fail closed.** If the policy cannot be read while shields are up, nothing is cleared. The app reports a configuration error and offers recovery the next time it is opened.
+- **Fail closed.** If the policy cannot be read while shields are up, nothing is cleared. The app reports a configuration error and offers recovery the next time it is opened. "Shields are up" is read from the stores themselves, not only from the run-time state file, so losing that file as well does not make the engine take the phone for a fresh install.
+- **One writer at a time.** `AppEngine` is the only writer of the policy and runs on the main actor. A method that changes the policy does all of its waiting first (authorization, the PIN check, Apple's picker) and only then reads the policy, decides and saves, with nothing awaited in between. A change can therefore not be built on a copy of the policy that another change has replaced. A save that fails is reported; it is never swallowed.
 
 ### Scheduling
 
@@ -207,12 +214,14 @@ Registration is idempotent. An activity whose schedule is already what the polic
 
 1. Before protection is activated, every change applies immediately.
 2. A change that keeps or increases protection always applies immediately.
-3. With strict mode on, a change that reduces protection becomes a pending change and applies no sooner than the configured delay (24 hours by default, one hour to seven days).
+3. A change that reduces protection becomes a pending change and applies no sooner than the longest delay among the owners it weakens: the policy's own (strict mode and its delay, 24 hours by default, one hour to seven days) for schedules outside any vow, and each vow's own for that vow. With no vows this is exactly "with strict mode on, wait for the delay".
 4. Forgotten-PIN recovery always waits at least 72 hours once protection is active, whether or not strict mode is on.
-5. At most one change waits per target (a schedule, strict mode, the delay, the removal guard, the selection, the PIN). A newer request replaces the older one.
+5. At most one change waits per target (a schedule, strict mode, the delay, the removal guard, the selection of each list, the PIN). A newer request replaces the older one.
 6. Cancelling a pending change keeps protection, so it is always allowed.
 
-"Reduces protection" is decided mechanically: a schedule change is a reduction if any of the 10,080 minutes of the week that was covered is no longer covered; a selection change is a reduction if any token is dropped.
+"Reduces protection" is decided mechanically. Protection is a set of pairs: a minute of the week and a list. A schedule change is a reduction if any pair that was covered is no longer covered. A minute that list A covered counts as still covered only if, afterwards, a schedule covers it with A itself or with a list known to contain everything in A. The engine cannot look inside a list (tokens are opaque), so the app, which can compare tokens, states which lists contain which; a list that is about to lose items counts as what it will be afterwards. With nothing stated, lists are treated as unrelated, which is the cautious reading.
+
+A selection change is a reduction if any token is dropped **and** a schedule that is switched on uses the list. Naming a list shields nothing, and a list can only be deleted once no schedule, paused or not, uses it; neither is a reduction.
 
 ```mermaid
 stateDiagram-v2
@@ -231,6 +240,18 @@ stateDiagram-v2
 
 A pending change is due only when **both** the wall clock has reached its effective time **and** enough monotonic time has been credited to it. Only the app applies due changes; the monitor extension never edits the policy.
 
+### Vows
+
+A vow is part of the policy document (schema version 3): a name, a private reason, a first and last day as `LocalDay` numbers (days since 1 January 1970), a mode (Mindful, Focus or Vow) and a change delay. A schedule belongs to a vow through its `vowId`; the others follow the policy's own rules.
+
+- **When a vow's schedules count.** A window belongs to the day it starts. A vow's window is in force if the vow has been made, the day is within its period and before any early end. Evaluation therefore works on calendar days (`ScheduleEvaluator.activeSources(_:day:minuteOfDay:)`); for a schedule outside any vow the calendar answer is the weekly answer, and the shared vectors check that on every weekly case.
+- **What weakening a vow means.** Removal is compared on the calendar from today until a week after the last vow ends, as (minute, list) pairs, per owner. A pair an owner loses is still covered only by the same owner or one whose changes wait at least as long, so a schedule cannot be moved from a strict vow to a gentle one to dodge the wait. Shortening a vow, ending it early, a gentler mode and a shorter delay are reductions in their own right.
+- **States** are worked out, never stored: draft, scheduled, active, change pending, completed, recovery pending (an early end is waiting), interrupted (ended early). `VowEngine.state`.
+- **Settling.** Two days after a vow's last day nothing of it can still be running, so its schedules are filed away with it (`VowEngine.settling`), freeing their monitoring slots. The app does this when it reconciles.
+- **Which day it is.** Every vow decision uses `ConservativeClock.decisionDay`: the earliest day any believable reading gives (the device clock, the monotonic time while they disagree, the previous zone during the grace). A vow therefore never ends early because the date was moved; the remaining gap is that a moved clock is believed after a day, as for shields.
+- **Bounds.** A vow starts at most a year ahead and names at most 365 days, every day number lies between 1970 and 2243, and no calendar search looks further than the longest vow the operations can create, so a corrupt or hostile document cannot make the monitor extension allocate without bound.
+- **Focus sessions** are one-day Focus vows with one schedule from the current minute, made in three requests. **FutureMe** lines are approved shield messages with a `vowId`; the shield extension shows one only while that vow is shielding, with "Day N of your M-day vow" and never the vow's name. **The change history** is a bounded file (`history.json`) written by `AppEngine` after every request, cancellation, due change and activation, and read through `getChangeHistory`.
+
 ### Time
 
 The wall clock and the time zone can be changed by the user, so `ConservativeClock` believes neither on its own:
@@ -240,6 +261,14 @@ The wall clock and the time zone can be changed by the user, so `ConservativeClo
 - **A time-zone change does not lift protection.** For 24 hours after the zone changes, schedules are honoured in both the old zone and the new one.
 
 The dashboard says so in words ("Shields are being held while the clock or time zone settles") instead of presenting it as ordinary protection. The remaining gap is documented in [threat-model.md](threat-model.md).
+
+### Protection integrity
+
+`IntegrityMonitor` turns observable facts into one report: a state, three separate statements (what the plan intends, whether the app's own stores and registrations read back as planned, and whether iOS has been seen to draw a shield), and a list of findings, each with something to do about it. It is a pure function in the core with its own vectors. `AppEngine` only gathers the facts. The whole design is in [protection-integrity.md](protection-integrity.md).
+
+### The policy simulator
+
+`PolicySimulator` works out what the policy will do over a number of consecutive days: which schedules and lists are active in each stretch, where one schedule ends while another carries on, short gaps, schedules that add nothing, lists that are empty, how close the plan is to DeviceActivity's limit of twenty, and the effect of each pending change from the earliest moment it may apply. Days on which the clocks change are supplied by the caller, which reads them from the time zone. It uses `StrictModeEngine.applying` and `WeekCoverage`, the same code that enforces, and it writes nothing. Its answer is a statement about the rules. It is never evidence of what a device does, and the screen says so.
 
 ### The partner PIN
 
@@ -283,7 +312,7 @@ sequenceDiagram
 
 | Seam | Real | In tests |
 | --- | --- | --- |
-| `ShieldApplying` | `ManagedSettingsShieldApplier` | `FakeShields` records calls |
+| `ShieldApplying` | `ManagedSettingsShieldApplier` | `FakeShields` records calls, per list slot |
 | `SystemClock` | `DeviceClock` | `FakeClock` sets wall, monotonic and zone independently |
 | `SecureStore` | `KeychainStore` | `InMemorySecureStore` |
 | `StateDirectory` | App Group container | a temporary directory |

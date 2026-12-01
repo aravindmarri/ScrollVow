@@ -269,6 +269,79 @@ final class ConservativeClockTests: XCTestCase {
         XCTAssertEqual(assessment.instants.map(\.timeZone), [Fixtures.newYork, Fixtures.london])
     }
 
+    // MARK: The day vow decisions are made on
+
+    private func decisionDay(_ clock: FakeClock, _ ledger: TimeLedger) -> Int {
+        ConservativeClock.decisionDay(clock.read(), ledger: ledger)
+    }
+
+    func testTheDecisionDayIsTheDeviceDayWhenTheClockIsBelieved() {
+        let clock = FakeClock()
+        var ledger = TimeLedger()
+        XCTAssertEqual(decisionDay(clock, ledger), Fixtures.today)
+
+        _ = observe(clock, &ledger)
+        clock.advance(2 * day)
+        XCTAssertEqual(decisionDay(clock, ledger), Fixtures.today + 2)
+    }
+
+    func testMovingTheDateForwardDoesNotMoveTheDecisionDay() {
+        let clock = FakeClock()
+        var ledger = TimeLedger()
+        _ = observe(clock, &ledger)
+
+        // Seen before and after the next observation: the ledger is only read.
+        clock.tamper(by: 30 * day)
+        XCTAssertEqual(decisionDay(clock, ledger), Fixtures.today)
+        _ = observe(clock, &ledger)
+        let before = ledger
+        XCTAssertEqual(decisionDay(clock, ledger), Fixtures.today)
+        XCTAssertEqual(ledger, before)
+
+        // Real time still counts.
+        clock.advance(hour * 13)
+        XCTAssertEqual(decisionDay(clock, ledger), Fixtures.today + 1)
+    }
+
+    func testAForwardDateIsBelievedForDecisionsAfterADay() {
+        let clock = FakeClock()
+        var ledger = TimeLedger()
+        _ = observe(clock, &ledger)
+        clock.tamper(by: 30 * day)
+        _ = observe(clock, &ledger)
+
+        clock.advance(day)
+        XCTAssertEqual(decisionDay(clock, ledger), Fixtures.today + 31)
+    }
+
+    func testMovingTheDateBackMovesTheDecisionDayBack() {
+        let clock = FakeClock()
+        var ledger = TimeLedger()
+        _ = observe(clock, &ledger)
+
+        clock.tamper(by: -3 * day)
+        XCTAssertEqual(decisionDay(clock, ledger), Fixtures.today - 3)
+    }
+
+    func testAZoneWhereItIsAlreadyTomorrowDoesNotMoveTheDecisionDay() {
+        // 23:00 in London is already the next day in Kolkata.
+        let clock = FakeClock(
+            wall: Fixtures.referenceDate.addingTimeInterval(11 * hour),
+            timeZone: Fixtures.london
+        )
+        var ledger = TimeLedger()
+        _ = observe(clock, &ledger)
+        XCTAssertEqual(decisionDay(clock, ledger), Fixtures.today)
+
+        clock.timeZone = Fixtures.kolkata
+        XCTAssertEqual(decisionDay(clock, ledger), Fixtures.today)
+        _ = observe(clock, &ledger)
+        XCTAssertEqual(decisionDay(clock, ledger), Fixtures.today)
+
+        clock.advance(day)
+        XCTAssertEqual(decisionDay(clock, ledger), Fixtures.today + 2)
+    }
+
     // MARK: Persistence
 
     func testLedgerSurvivesEncodingAndToleratesMissingFields() throws {

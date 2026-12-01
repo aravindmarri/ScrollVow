@@ -14,7 +14,7 @@ ProtectionStatus _status(
   String? nextName,
   bool continuous = false,
   bool hold = false,
-  int blocked = 4,
+  IntegrityReport integrity = IntegrityReport.unknown,
 }) => ProtectionStatus(
   state: state,
   evaluatedAt: _now,
@@ -23,26 +23,90 @@ ProtectionStatus _status(
   isContinuous: continuous,
   issues: issues,
   conservativeHold: hold,
-  applicationCount: blocked,
+  applicationCount: 4,
   releaseAt: releaseAt,
   nextStartAt: nextStartAt,
   nextScheduleName: nextName,
+  integrity: integrity,
+);
+
+/// The report of an engine that is shielding, with the given evidence.
+IntegrityReport _report({
+  EvidenceLevel evidence = EvidenceLevel.never,
+  DateTime? seenAt,
+  List<IntegrityFinding> findings = const [],
+}) => IntegrityReport(
+  state: IntegrityState.active,
+  intended: true,
+  observed: ObservedState.match,
+  evidence: evidence,
+  lastShieldSeenAt: seenAt,
+  findings: findings,
 );
 
 StatusPresentation _present(ProtectionStatus status) =>
     StatusPresentation.of(status, now: _now, use24Hour: false);
 
 void main() {
-  group('the protected presentation is reserved for verified active protection', () {
-    test('only the active state is ever shown as protected', () {
+  group('green is kept for protection that iOS has been seen to enforce', () {
+    test('only active protection with a shield seen in this stretch is green', () {
       for (final state in ProtectionState.values) {
-        final tone = _present(_status(state)).tone;
-        expect(
-          tone == StatusTone.protected,
-          state == ProtectionState.active,
-          reason: '${state.name} was shown as ${tone.name}',
-        );
+        for (final evidence in EvidenceLevel.values) {
+          final tone = _present(
+            _status(
+              state,
+              integrity: _report(evidence: evidence, seenAt: DateTime(2026, 3, 2, 9, 55)),
+            ),
+          ).tone;
+          expect(
+            tone == StatusTone.protected,
+            state == ProtectionState.active && evidence == EvidenceLevel.seenThisWindow,
+            reason: '${state.name} with ${evidence.name} was shown as ${tone.name}',
+          );
+        }
       }
+    });
+
+    test('active without a shield seen says so, and is not green', () {
+      final presentation = _present(
+        _status(ProtectionState.active, names: ['Office hours'], integrity: _report()),
+      );
+      expect(presentation.tone, StatusTone.active);
+      expect(presentation.title, 'Active');
+      expect(presentation.footnote, contains('cannot see whether iOS is showing a shield'));
+    });
+
+    test('a shield seen in this stretch is reported with its time', () {
+      final presentation = _present(
+        _status(
+          ProtectionState.active,
+          names: ['Office hours'],
+          integrity: _report(
+            evidence: EvidenceLevel.seenThisWindow,
+            seenAt: DateTime(2026, 3, 2, 9, 55),
+          ),
+        ),
+      );
+      expect(presentation.tone, StatusTone.protected);
+      expect(presentation.title, 'Active');
+      expect(presentation.footnote, contains('iOS last drew a shield 9:55 AM.'));
+    });
+
+    test('a shield seen before this stretch began is not evidence for it', () {
+      final presentation = _present(
+        _status(
+          ProtectionState.active,
+          names: ['Office hours'],
+          integrity: _report(evidence: EvidenceLevel.seenEarlier, seenAt: DateTime(2026, 3, 1, 22)),
+        ),
+      );
+      expect(presentation.tone, StatusTone.active);
+      expect(presentation.footnote, contains('cannot see whether iOS is showing a shield'));
+    });
+
+    test('a status that could not be judged is never green', () {
+      // What a status looks like when the engine sent no report with it.
+      expect(_present(_status(ProtectionState.active)).tone, StatusTone.active);
     });
 
     test('missing authorization is a problem, not a quiet state', () {
@@ -79,10 +143,26 @@ void main() {
           releaseAt: DateTime(2026, 3, 2, 17),
         ),
       );
-      expect(presentation.title, 'Protected');
+      expect(presentation.title, 'Active');
       expect(presentation.detail, 'Office hours until 5:00 PM.');
-      expect(presentation.footnote, contains('4 items are blocked'));
       expect(presentation.footnote, contains('no override'));
+    });
+
+    test('active never claims that anything is blocked', () {
+      for (final evidence in EvidenceLevel.values) {
+        final presentation = _present(
+          _status(
+            ProtectionState.active,
+            names: ['Office hours'],
+            releaseAt: DateTime(2026, 3, 2, 17),
+            integrity: _report(evidence: evidence, seenAt: DateTime(2026, 3, 2, 9, 55)),
+          ),
+        );
+        final words = '${presentation.title} ${presentation.detail} ${presentation.footnote}';
+        expect(words, isNot(contains('is blocked')), reason: evidence.name);
+        expect(words, isNot(contains('are blocked')), reason: evidence.name);
+        expect(words, isNot(contains('Protected')), reason: evidence.name);
+      }
     });
 
     test('active with two schedules', () {
@@ -106,18 +186,6 @@ void main() {
     test('active only because of clock caution makes no time claim', () {
       final presentation = _present(_status(ProtectionState.active, names: [], hold: true));
       expect(presentation.detail, contains('clock or time zone'));
-    });
-
-    test('a single blocked item is singular', () {
-      final presentation = _present(
-        _status(
-          ProtectionState.active,
-          names: ['Sleep'],
-          releaseAt: DateTime(2026, 3, 2, 12),
-          blocked: 1,
-        ),
-      );
-      expect(presentation.footnote, contains('1 item is blocked'));
     });
 
     test('scheduled names the next window', () {
@@ -187,6 +255,112 @@ void main() {
       ).single;
       expect(issue.blocking, isFalse);
       expect(issue.action, IssueAction.none);
+    });
+
+    test('the findings of the engine are used when it sent any', () {
+      final issues = StatusPresentation.issues(
+        _status(
+          ProtectionState.degraded,
+          // Superseded by the findings below.
+          issues: ['monitoring_failed'],
+          integrity: _report(
+            findings: const [
+              IntegrityFinding(
+                code: IntegrityCode.selectionEmpty,
+                severity: FindingSeverity.critical,
+                action: FindingAction.chooseApps,
+                slot: 2,
+              ),
+            ],
+          ),
+        ),
+        listName: (slot) => 'Social',
+      );
+      expect(issues.single.code, 'selection_empty');
+      expect(issues.single.slot, 2);
+      expect(issues.single.action, IssueAction.chooseApps);
+      expect(
+        issues.single.message,
+        '“Social” is empty, so the schedules that use it block nothing.',
+      );
+    });
+
+    test('a finding about the main list reads as it always did', () {
+      final issue = StatusPresentation.issues(
+        _status(
+          ProtectionState.degraded,
+          integrity: _report(
+            findings: const [
+              IntegrityFinding(
+                code: IntegrityCode.selectionEmpty,
+                severity: FindingSeverity.critical,
+                action: FindingAction.chooseApps,
+                slot: SelectionList.mainSlot,
+              ),
+            ],
+          ),
+        ),
+      ).single;
+      expect(issue.message, 'Nothing is selected to block.');
+      expect(issue.slot, SelectionList.mainSlot);
+    });
+
+    test('revoked access asks for it again', () {
+      final issue = StatusPresentation.issues(
+        _status(
+          ProtectionState.authorizationRequired,
+          integrity: _report(
+            findings: const [
+              IntegrityFinding(
+                code: IntegrityCode.authorizationRevoked,
+                severity: FindingSeverity.critical,
+                action: FindingAction.authorize,
+              ),
+            ],
+          ),
+        ),
+      ).single;
+      expect(issue.blocking, isTrue);
+      expect(issue.action, IssueAction.authorize);
+    });
+
+    test('shield settings that are missing can be applied again', () {
+      final issue = StatusPresentation.issues(
+        _status(
+          ProtectionState.degraded,
+          integrity: _report(
+            findings: const [
+              IntegrityFinding(
+                code: IntegrityCode.shieldNotApplied,
+                severity: FindingSeverity.critical,
+                action: FindingAction.reconcile,
+                slot: SelectionList.mainSlot,
+              ),
+            ],
+          ),
+        ),
+      ).single;
+      expect(issue.action, IssueAction.recheck);
+      expect(issue.message, contains('Main list'));
+    });
+
+    test('findings Home has no words for are left to the health screen', () {
+      final issues = StatusPresentation.issues(
+        _status(
+          ProtectionState.active,
+          integrity: _report(
+            findings: const [
+              IntegrityFinding(
+                code: IntegrityCode.monitoringStale,
+                severity: FindingSeverity.warning,
+                action: FindingAction.reregister,
+              ),
+              IntegrityFinding(code: IntegrityCode.monitorLate, severity: FindingSeverity.info),
+            ],
+          ),
+        ),
+      );
+      expect(issues, isEmpty);
     });
   });
 }

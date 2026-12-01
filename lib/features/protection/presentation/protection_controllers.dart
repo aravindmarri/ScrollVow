@@ -116,7 +116,11 @@ class ProtectionStatusController extends AsyncNotifier<ProtectionStatus> {
     try {
       await repository.importEvents();
       final policy = await gateway.getPolicy();
-      await repository.refreshRecentSummaries(policy.schedules, activated: policy.isActivated);
+      await repository.refreshRecentSummaries(
+        policy.schedules,
+        activated: policy.isActivated,
+        vows: policy.vows,
+      );
     } on Object catch (error) {
       logger.failure('sync', 'history import', error);
     }
@@ -148,13 +152,15 @@ class SelectionController extends AsyncNotifier<SelectionSummary> {
   @override
   Future<SelectionSummary> build() => ref.watch(gatewayProvider).getSelectionSummary();
 
-  /// Opens Apple's picker. The result says what the engine did with the
-  /// choice: applied, scheduled, waiting for a PIN, and so on.
-  Future<SelectionSummary> pick() async {
+  /// Opens Apple's picker for the blocked list in [slot]. The result says
+  /// what the engine did with the choice: applied, scheduled, waiting for a
+  /// PIN, and so on.
+  Future<SelectionSummary> pick({int slot = SelectionList.mainSlot}) async {
     final gateway = ref.read(gatewayProvider);
-    final summary = await gateway.presentActivityPicker();
+    final summary = await gateway.presentActivityPicker(slot: slot);
     if (!ref.mounted) return summary;
-    state = AsyncData(summary);
+    // This provider holds the main list. The others are read from the policy.
+    if (slot == SelectionList.mainSlot) state = AsyncData(summary);
     ref.invalidate(policyProvider);
     ref.invalidate(protectionStatusProvider);
     return summary;

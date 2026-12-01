@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:scrollvow/core/platform/protection_models.dart';
 import 'package:scrollvow/core/theme/app_theme.dart';
 import 'package:scrollvow/features/dashboard/domain/status_presentation.dart';
 import 'package:scrollvow/features/dashboard/presentation/dashboard_screen.dart';
@@ -11,6 +12,14 @@ import 'package:scrollvow/shared/widgets/sv_widgets.dart';
 
 import '../support/fixtures.dart';
 import '../support/test_app.dart';
+
+/// Scrolls the screen's list until [finder] is on stage. Rows that are
+/// scrolled out of view are skipped by finders.
+Future<void> _bringIntoView(WidgetTester tester, Finder finder) async {
+  final list = find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable));
+  await tester.scrollUntilVisible(finder, 200, scrollable: list.first);
+  await settle(tester);
+}
 
 double _luminance(Color color) => color.computeLuminance();
 
@@ -55,14 +64,41 @@ void main() {
         tester,
         const StatusHero(
           presentation: StatusPresentation(
-            tone: StatusTone.protected,
-            title: 'Protected',
+            tone: StatusTone.active,
+            title: 'Active',
             detail: 'Office hours until 5:00 PM.',
           ),
         ),
       );
 
-      expect(find.bySemanticsLabel('Protected. Office hours until 5:00 PM.'), findsOneWidget);
+      expect(find.bySemanticsLabel('Active. Office hours until 5:00 PM.'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('each day of the preview is read out as one description', (tester) async {
+      useTallSurface(tester);
+      final handle = tester.ensureSemantics();
+      harness.gateway.seedActivePolicy(schedules: const [Fixtures.office]);
+      await harness.pumpApp(tester);
+      await tester.tap(find.text('Schedule'));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('preview-link')));
+      await settle(tester);
+
+      // The bar is a picture; the words carry everything it shows.
+      // The card merges everything inside it into one node, so what a screen
+      // reader is given is the merged data, not the node's own (empty) label.
+      String spoken(String key) =>
+          tester.getSemantics(find.byKey(Key(key))).getSemanticsData().label;
+
+      final today = spoken('simulation-day-0');
+      expect(today, contains('Today'));
+      expect(today, contains('8 h scheduled'));
+      expect(today, contains('9:00 AM – 5:00 PM'));
+      expect(today, contains('Office hours'));
+      final saturday = spoken('simulation-day-5');
+      expect(saturday, contains('Saturday 7 Mar'));
+      expect(saturday, contains('Nothing scheduled'));
       handle.dispose();
     });
 
@@ -171,6 +207,68 @@ void main() {
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       handle.dispose();
     });
+
+    testWidgets('protection health meets the iOS tap target guideline', (tester) async {
+      usePhoneSurface(tester);
+      final handle = tester.ensureSemantics();
+      // Revoked access puts a finding with a button on the screen.
+      harness.gateway
+        ..seedActivePolicy(schedules: const [Fixtures.office, Fixtures.sleep])
+        ..authorization = const AuthorizationStatus(
+          state: AuthorizationState.revoked,
+          canRequest: true,
+        );
+      await harness.pumpApp(tester);
+      await tester.tap(find.byKey(const Key('health-link')));
+      await settle(tester);
+
+      expect(find.text('Awaiting authorization'), findsOneWidget);
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      handle.dispose();
+    });
+
+    testWidgets('blocked lists meet the iOS tap target guideline', (tester) async {
+      useTallSurface(tester);
+      final handle = tester.ensureSemantics();
+      harness.gateway.seedActivePolicy(
+        schedules: const [Fixtures.office, Fixtures.sleep],
+        lists: const [Fixtures.social],
+      );
+      await harness.pumpApp(tester);
+      await tester.tap(find.text('Schedule'));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('lists-link')));
+      await settle(tester);
+
+      expect(find.text('Social'), findsOneWidget);
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      handle.dispose();
+    });
+
+    testWidgets('vows and a vow meet the iOS tap target guideline', (tester) async {
+      useTallSurface(tester);
+      final handle = tester.ensureSemantics();
+      harness.gateway.seedActivePolicy(
+        schedules: const [Fixtures.office, Fixtures.sleep, Fixtures.vowEvening],
+        vows: const [Fixtures.evenings],
+      );
+      await harness.pumpApp(tester);
+      await tester.tap(find.widgetWithText(NavigationDestination, 'Vows'));
+      await settle(tester);
+
+      expect(find.text('Reclaim my evenings'), findsOneWidget);
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+
+      await tester.tap(find.byKey(const Key('vow-evenings')));
+      await settle(tester);
+      expect(find.text('Day 1 of 30'), findsOneWidget);
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      handle.dispose();
+    });
   });
 
   group('dynamic type', () {
@@ -187,7 +285,81 @@ void main() {
         harness.gateway.seedActivePolicy(schedules: const [Fixtures.office, Fixtures.sleep]);
         await harness.pumpApp(tester);
         expect(tester.takeException(), isNull);
-        expect(find.text('Protected'), findsOneWidget);
+        expect(find.text('Active'), findsOneWidget);
+      });
+
+      testWidgets('protection health lays out at text scale $scale', (tester) async {
+        usePhoneSurface(tester, textScale: scale);
+        harness.gateway.seedActivePolicy(schedules: const [Fixtures.office, Fixtures.sleep]);
+        await harness.pumpApp(tester);
+        // At the largest size the status block fills the screen and the link
+        // sits below it.
+        await _bringIntoView(tester, find.byKey(const Key('health-link')));
+        await tester.tap(find.byKey(const Key('health-link')));
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+        expect(find.text('Configured and active'), findsOneWidget);
+      });
+
+      testWidgets('the schedule, its preview and the lists lay out at text scale $scale', (
+        tester,
+      ) async {
+        usePhoneSurface(tester, textScale: scale);
+        harness.gateway.seedActivePolicy(
+          schedules: const [Fixtures.office, Fixtures.evening],
+          lists: const [Fixtures.social],
+        );
+        await harness.pumpApp(tester);
+        await tester.tap(find.text('Schedule'));
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+
+        await _bringIntoView(tester, find.byKey(const Key('preview-link')));
+        await tester.tap(find.byKey(const Key('preview-link')));
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+        expect(find.text('Expected, not observed'), findsOneWidget);
+
+        // Back to the schedule, then on to the lists.
+        await tester.tap(find.byTooltip('Back'));
+        await settle(tester);
+        await _bringIntoView(tester, find.byKey(const Key('lists-link')));
+        await tester.tap(find.byKey(const Key('lists-link')));
+        await settle(tester);
+        await _bringIntoView(tester, find.text('Social'));
+        expect(tester.takeException(), isNull);
+        expect(find.text('Social'), findsOneWidget);
+      });
+    }
+  });
+
+  group('dynamic type for vows', () {
+    for (final scale in const [1.0, 1.3, 1.6]) {
+      testWidgets('vows, a vow and a new vow lay out at text scale $scale', (tester) async {
+        usePhoneSurface(tester, textScale: scale);
+        harness.gateway.seedActivePolicy(
+          schedules: const [Fixtures.office, Fixtures.sleep, Fixtures.vowEvening],
+          vows: const [Fixtures.evenings],
+        );
+        await harness.pumpApp(tester);
+        await tester.tap(find.widgetWithText(NavigationDestination, 'Vows'));
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+
+        // The buttons are at the top of the list, so the editor first: the
+        // list keeps its scroll position when it is returned to.
+        await tester.tap(find.byKey(const Key('make-vow')));
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(const Key('vow-name')), findsOneWidget);
+
+        await tester.tap(find.byTooltip('Back'));
+        await settle(tester);
+        await _bringIntoView(tester, find.byKey(const Key('vow-evenings')));
+        await tester.tap(find.byKey(const Key('vow-evenings')));
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(const Key('vow-progress')), findsOneWidget);
       });
     }
   });

@@ -67,12 +67,16 @@ enum ShieldAppearance {
     static func currentCopy(for subject: ShieldSubject) -> ShieldCopy {
         let directory = StateDirectory.appGroup()
         var policy: PolicyDocument?
-        var messages: [String] = []
+        var messages: [ShieldMessage] = []
         if let directory {
+            // iOS asking how to draw a shield is the only sign an app ever
+            // gets that one is being shown. Note the time; nothing else, and
+            // in particular nothing about which app it was.
+            ShieldEvidence.recordShown(in: directory, at: Date())
             if case .loaded(let loaded, _) = PolicyStore(directory: directory).load() {
                 policy = loaded
             }
-            messages = StateFiles.load([String].self, from: directory.shieldMessagesURL) ?? []
+            messages = ShieldMessage.load(from: directory.shieldMessagesURL)
         }
         return ShieldCopywriter.compose(
             subject: subject,

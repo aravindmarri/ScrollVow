@@ -130,6 +130,15 @@ class _ProtectionSection extends ConsumerWidget {
               description: value ? 'Refuse app deletion' : 'Allow app deletion',
             ),
           ),
+          const Divider(indent: SvSpacing.md),
+          ListTile(
+            key: const Key('history-link'),
+            leading: const Icon(SvIcons.clock),
+            title: const Text('Change history'),
+            subtitle: const Text('What was changed, what waited and what was cancelled'),
+            trailing: const Icon(SvIcons.chevron),
+            onTap: () => context.go(Routes.history),
+          ),
         ],
       ),
     );
@@ -296,7 +305,11 @@ class _ShieldMessagesSectionState extends ConsumerState<_ShieldMessagesSection> 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final messages = ref.watch(shieldMessagesProvider).value ?? const <String>[];
+    // Here, the messages for any time. A vow's own are on its page.
+    final messages = [
+      for (final message in ref.watch(shieldMessagesProvider).value ?? const <ShieldMessage>[])
+        if (message.vowId == null) message,
+    ];
     final preferences = ref.watch(preferencesProvider).value;
     final aiAvailable = ref.watch(aiAvailabilityProvider).value?.isAvailable ?? false;
     final controller = ref.read(shieldMessagesProvider.notifier);
@@ -334,7 +347,7 @@ class _ShieldMessagesSectionState extends ConsumerState<_ShieldMessagesSection> 
           for (final message in messages)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              title: Text(message),
+              title: Text(message.text),
               trailing: IconButton(
                 onPressed: () => controller.remove(message),
                 icon: const Icon(SvIcons.close),
@@ -372,7 +385,7 @@ class _ShieldMessagesSectionState extends ConsumerState<_ShieldMessagesSection> 
             ),
           ],
           for (final suggestion in _suggestions)
-            if (!messages.contains(suggestion))
+            if (!messages.any((message) => message.text == suggestion))
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(suggestion),

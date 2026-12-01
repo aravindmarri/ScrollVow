@@ -11,6 +11,34 @@ struct ShieldCopy: Equatable, Sendable {
     var primaryButton: String
 }
 
+/// A line the user approved for the shield. With `vowId`, it belongs to that
+/// vow and is shown while the vow's schedules are shielding; without, it can
+/// be shown at any time.
+struct ShieldMessage: Codable, Equatable, Sendable {
+    var text: String
+    var vowId: String?
+
+    init(text: String, vowId: String? = nil) {
+        self.text = text
+        self.vowId = vowId
+    }
+
+    /// The most a message can be: the shield has room for a sentence.
+    static let maxLength = 120
+    /// The most messages kept: eight of the user's own and three for each of
+    /// twelve vows.
+    static let maxCount = 8 + 3 * PolicyLimits.maxVows
+
+    /// Reads the approved messages. Versions before vows stored a plain list
+    /// of strings; those are read as messages for any time.
+    static func load(from url: URL) -> [ShieldMessage] {
+        if let messages = StateFiles.load([ShieldMessage].self, from: url) {
+            return messages
+        }
+        return (StateFiles.load([String].self, from: url) ?? []).map { ShieldMessage(text: $0) }
+    }
+}
+
 /// The words shown on the blocked-app screen.
 ///
 /// The shield is a static screen drawn by iOS: it is configured once when it
@@ -29,7 +57,7 @@ enum ShieldCopywriter {
         subject: ShieldSubject,
         policy: PolicyDocument?,
         instant: EvaluationInstant,
-        approvedMessages: [String] = [],
+        approvedMessages: [ShieldMessage] = [],
         locale: Locale = .current
     ) -> ShieldCopy {
         var sentences: [String] = []
@@ -46,7 +74,16 @@ enum ShieldCopywriter {
             }
         }
 
-        sentences.append(closingLine(approvedMessages: approvedMessages, instant: instant))
+        let vows = policy.map { shieldingVows(in: $0, at: instant) } ?? []
+        if let vow = vows.first {
+            sentences.append(progressSentence(for: vow, today: ScheduleEvaluator.calendarPosition(of: instant).day))
+            if vow.mode == .mindful {
+                sentences.append(reflectionPrompt(instant: instant))
+            }
+        }
+        sentences.append(
+            closingLine(approvedMessages: approvedMessages, vowIds: Set(vows.map(\.id)), instant: instant)
+        )
         return ShieldCopy(
             title: title,
             subtitle: sentences.joined(separator: " "),
@@ -90,15 +127,61 @@ enum ShieldCopywriter {
         return formatter.string(from: release)
     }
 
-    /// One of the messages the user approved, chosen by the day so it is stable
-    /// for the whole day. No language model runs when a shield is shown.
-    static func closingLine(approvedMessages: [String], instant: EvaluationInstant) -> String {
-        let usable = approvedMessages
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty && $0.count <= 120 }
-        guard !usable.isEmpty else { return closing }
+    /// The vows whose schedules shield at `instant`, in policy order.
+    static func shieldingVows(in policy: PolicyDocument, at instant: EvaluationInstant) -> [Vow] {
+        let (day, minute) = ScheduleEvaluator.calendarPosition(of: instant)
+        var identifiers: [String] = []
+        for schedule in policy.schedules {
+            guard let vowId = schedule.vowId, !identifiers.contains(vowId),
+                  policy.covers(schedule, day: day, minuteOfDay: minute) else { continue }
+            identifiers.append(vowId)
+        }
+        return identifiers.compactMap { policy.vow(withId: $0) }
+    }
+
+    /// "Day 12 of your 30-day vow." The vow's name is left out: the shield can
+    /// be seen by anyone holding the phone.
+    static func progressSentence(for vow: Vow, today: Int) -> String {
+        let number = VowEngine.dayNumber(of: vow, today: today) ?? 1
+        if let length = VowEngine.length(of: vow) {
+            return length == 1 ? "This is your one-day vow." : "Day \(number) of your \(length)-day vow."
+        }
+        return "Day \(number) of your vow."
+    }
+
+    /// Questions a Mindful vow puts on the shield. Calm, never shaming, and
+    /// never an offer to open the app: the shield has no button for that.
+    static let reflectionPrompts = [
+        "Take a breath. What were you reaching for?",
+        "Notice the pull, and let it pass.",
+        "Is this how you want to spend the next ten minutes?",
+        "What would you rather be doing right now?",
+    ]
+
+    /// One reflection prompt, chosen by the day so it is stable for the day.
+    static func reflectionPrompt(instant: EvaluationInstant) -> String {
         let calendar = WeekClock.calendar(in: instant.timeZone)
         let dayOfYear = calendar.ordinality(of: .day, in: .year, for: instant.date) ?? 1
-        return usable[dayOfYear % usable.count]
+        return reflectionPrompts[dayOfYear % reflectionPrompts.count]
+    }
+
+    /// One of the messages the user approved, chosen by the day so it is stable
+    /// for the whole day. Messages for a vow that is shielding come first; then
+    /// messages for any time. No language model runs when a shield is shown.
+    static func closingLine(
+        approvedMessages: [ShieldMessage],
+        vowIds: Set<String> = [],
+        instant: EvaluationInstant
+    ) -> String {
+        let usable = approvedMessages
+            .map { ShieldMessage(text: $0.text.trimmingCharacters(in: .whitespacesAndNewlines), vowId: $0.vowId) }
+            .filter { !$0.text.isEmpty && $0.text.count <= ShieldMessage.maxLength }
+        let forVows = usable.filter { $0.vowId.map(vowIds.contains) ?? false }
+        let general = usable.filter { $0.vowId == nil }
+        let chosen = forVows.isEmpty ? general : forVows
+        guard !chosen.isEmpty else { return closing }
+        let calendar = WeekClock.calendar(in: instant.timeZone)
+        let dayOfYear = calendar.ordinality(of: .day, in: .year, for: instant.date) ?? 1
+        return chosen[dayOfYear % chosen.count].text
     }
 }

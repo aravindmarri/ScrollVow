@@ -90,6 +90,7 @@ enum SelectionOutcomeDto {
 
 class SelectionSummaryDto {
   SelectionSummaryDto({
+    required this.slot,
     required this.applicationCount,
     required this.categoryCount,
     required this.webDomainCount,
@@ -101,6 +102,8 @@ class SelectionSummaryDto {
     this.message,
   });
 
+  /// The blocked list this is about. 0 is the main list.
+  int slot;
   int applicationCount;
   int categoryCount;
   int webDomainCount;
@@ -114,6 +117,24 @@ class SelectionSummaryDto {
   SelectionOutcomeDto outcome;
   int? pendingEffectiveAtMs;
   String? message;
+}
+
+/// A named blocked list other than the main one. Counts only, as always.
+class SelectionListDto {
+  SelectionListDto({
+    required this.slot,
+    required this.name,
+    required this.applicationCount,
+    required this.categoryCount,
+    required this.webDomainCount,
+  });
+
+  /// 1...8. Slot 0, the main list, always exists and is not listed.
+  int slot;
+  String name;
+  int applicationCount;
+  int categoryCount;
+  int webDomainCount;
 }
 
 // ---------------------------------------------------------------------------
@@ -147,6 +168,8 @@ class ScheduleDto {
     required this.kind,
     required this.isEnabled,
     required this.windows,
+    this.selectionSlot,
+    this.vowId,
   });
 
   String id;
@@ -154,6 +177,71 @@ class ScheduleDto {
   ScheduleKindDto kind;
   bool isEnabled;
   List<ScheduleWindowDto> windows;
+
+  /// The blocked list this schedule shields. `null` is the main list.
+  int? selectionSlot;
+
+  /// The vow this schedule belongs to. `null` follows the policy's own rules.
+  String? vowId;
+}
+
+// ---------------------------------------------------------------------------
+// Vows
+// ---------------------------------------------------------------------------
+
+/// How a vow treats a change that would weaken it, from gentlest to strictest.
+enum VowModeDto { mindful, focus, vow }
+
+/// Where a vow stands, worked out by the native engine for today.
+enum VowStateDto {
+  draft,
+  scheduled,
+  active,
+  changePending,
+  completed,
+  recoveryPending,
+  interrupted,
+}
+
+/// A commitment. Days are numbers: days since 1 January 1970.
+///
+/// When sent with `upsertVow` only the name, motivation, mode, days and
+/// cooldown are read. Being made, ending early and the state are the engine's
+/// to set.
+class VowDto {
+  VowDto({
+    required this.id,
+    required this.name,
+    required this.motivation,
+    required this.mode,
+    required this.startDay,
+    required this.cooldownMinutes,
+    required this.state,
+    required this.archivedSchedules,
+    this.lastDay,
+    this.committedOn,
+    this.endedEarlyOn,
+  });
+
+  String id;
+  String name;
+
+  /// The user's own reason. Private: never logged by either side.
+  String motivation;
+  VowModeDto mode;
+  int startDay;
+  int cooldownMinutes;
+  VowStateDto state;
+
+  /// Schedules filed away after the vow finished, for its history.
+  List<ScheduleDto> archivedSchedules;
+
+  /// Inclusive. `null` is open-ended.
+  int? lastDay;
+
+  /// `null` for a draft.
+  int? committedOn;
+  int? endedEarlyOn;
 }
 
 // ---------------------------------------------------------------------------
@@ -167,6 +255,7 @@ enum PolicyOperationKindDto {
   setDenyAppRemoval,
 
   /// Schedule the selection draft that `presentActivityPicker` parked.
+  /// `intValue` is the slot of the list; `null` is the main list.
   commitSelectionDraft,
 
   /// Remove the accountability PIN (requires the current PIN).
@@ -174,6 +263,26 @@ enum PolicyOperationKindDto {
 
   /// Forgotten-PIN recovery: no PIN needed, always delayed.
   resetAccountabilityPin,
+
+  /// Create a blocked list (`intValue == null`) or rename the one in slot
+  /// `intValue`. `stringValue` is the name.
+  upsertSelectionList,
+
+  /// Delete the blocked list in slot `intValue`. Refused while a schedule
+  /// uses it.
+  deleteSelectionList,
+
+  /// Create a draft vow, or edit one. The payload is `vow`.
+  upsertVow,
+
+  /// Make the draft vow `vowId`.
+  commitVow,
+
+  /// End the vow `vowId` early. Waits for the vow's cooldown.
+  endVow,
+
+  /// Delete the vow `vowId`: a draft, or a vow that has finished.
+  deleteVow,
 }
 
 enum ReductionReasonDto {
@@ -183,6 +292,8 @@ enum ReductionReasonDto {
   removalGuardDisabled,
   selectionReduced,
   accountabilityPinRemoved,
+  commitmentShortened,
+  modeWeakened,
 }
 
 class PolicyChangeRequestDto {
@@ -192,6 +303,9 @@ class PolicyChangeRequestDto {
     this.scheduleId,
     this.boolValue,
     this.intValue,
+    this.stringValue,
+    this.vow,
+    this.vowId,
     this.accountabilityPin,
   });
 
@@ -200,6 +314,9 @@ class PolicyChangeRequestDto {
   String? scheduleId;
   bool? boolValue;
   int? intValue;
+  String? stringValue;
+  VowDto? vow;
+  String? vowId;
 
   /// Only read when a PIN is configured and the change reduces protection.
   /// Never logged, never persisted.
@@ -269,6 +386,9 @@ class PolicySnapshotDto {
     required this.denyAppRemoval,
     required this.schedules,
     required this.pendingChanges,
+    required this.selectionLists,
+    required this.vows,
+    required this.today,
     required this.applicationCount,
     required this.categoryCount,
     required this.webDomainCount,
@@ -284,6 +404,18 @@ class PolicySnapshotDto {
   bool denyAppRemoval;
   List<ScheduleDto> schedules;
   List<PendingChangeDto> pendingChanges;
+
+  /// The blocked lists besides the main one, in slot order.
+  List<SelectionListDto> selectionLists;
+
+  /// Vows, drafts included, with the state each is in today.
+  List<VowDto> vows;
+
+  /// The day number the engine took to be today when it worked out the
+  /// states. The Flutter side counts a vow's days from it.
+  int today;
+
+  /// Counts of the main list.
   int applicationCount;
   int categoryCount;
   int webDomainCount;
@@ -358,12 +490,237 @@ class ActivationRequestDto {
     required this.strictMode,
     required this.cooldownMinutes,
     required this.denyAppRemoval,
+    this.selectionLists,
+    this.vows,
   });
 
   List<ScheduleDto> schedules;
   bool strictMode;
   int cooldownMinutes;
   bool denyAppRemoval;
+
+  /// Only when a configuration is being restored: the names of its blocked
+  /// lists. The tokens are still in the native token store; counts are ignored.
+  List<SelectionListDto>? selectionLists;
+
+  /// Only when a configuration is being restored: its vows as they were,
+  /// made or not, so that a restore never loosens a commitment. States are
+  /// ignored and worked out again.
+  List<VowDto>? vows;
+}
+
+// ---------------------------------------------------------------------------
+// Protection integrity (VowGuard)
+// ---------------------------------------------------------------------------
+enum IntegrityStateDto {
+  active,
+  scheduled,
+  idle,
+  notConfigured,
+  awaitingAuthorization,
+  degraded,
+  recoveryRequired,
+  unavailable,
+}
+
+/// Whether what the app can read back matches the plan.
+enum ObservedStateDto { match, mismatch, unknown }
+
+/// Whether iOS has been seen to draw a shield. The only evidence of
+/// enforcement an app can have.
+enum EvidenceLevelDto { seenThisWindow, seenEarlier, never, notApplicable }
+
+enum FindingSeverityDto { info, warning, critical }
+
+enum FindingActionDto {
+  noAction,
+  authorize,
+  chooseApps,
+  reregister,
+  restore,
+  reconcile,
+  openSettings,
+  exportDiagnostics,
+}
+
+class IntegrityFindingDto {
+  IntegrityFindingDto({
+    required this.code,
+    required this.severity,
+    required this.action,
+    this.slot,
+  });
+
+  /// Stable machine readable code, e.g. `selection_empty`.
+  String code;
+  FindingSeverityDto severity;
+  FindingActionDto action;
+
+  /// The blocked list the finding is about, when it is about one.
+  int? slot;
+}
+
+class IntegrityReportDto {
+  IntegrityReportDto({
+    required this.state,
+    required this.intended,
+    required this.observed,
+    required this.evidence,
+    required this.findings,
+    required this.shieldsSeenCount,
+    required this.missedBoundaries,
+    this.lastShieldSeenAtMs,
+    this.protectedSinceMs,
+    this.lastExtensionRunAtMs,
+  });
+
+  IntegrityStateDto state;
+
+  /// The plan says something should be shielded now.
+  bool intended;
+  ObservedStateDto observed;
+  EvidenceLevelDto evidence;
+  List<IntegrityFindingDto> findings;
+
+  /// How many times iOS has asked the shield extension to draw a shield.
+  int shieldsSeenCount;
+
+  /// Schedule boundaries in a row at which the monitor extension was not
+  /// seen to run.
+  int missedBoundaries;
+  int? lastShieldSeenAtMs;
+  int? protectedSinceMs;
+  int? lastExtensionRunAtMs;
+}
+
+// ---------------------------------------------------------------------------
+// Policy simulator
+// ---------------------------------------------------------------------------
+class SimulationRequestDto {
+  SimulationRequestDto({required this.dayCount, this.draftSchedules});
+
+  int dayCount;
+
+  /// When given, these are simulated in place of the schedules in force and
+  /// pending changes are left out: a preview of an edit not yet submitted.
+  List<ScheduleDto>? draftSchedules;
+}
+
+class SimulationSegmentDto {
+  SimulationSegmentDto({
+    required this.startMinute,
+    required this.endMinute,
+    required this.scheduleIds,
+    required this.kinds,
+    required this.slots,
+  });
+
+  int startMinute;
+  int endMinute;
+  List<String> scheduleIds;
+  List<ScheduleKindDto> kinds;
+  List<int> slots;
+}
+
+class SimulatedDayDto {
+  SimulatedDayDto({
+    required this.weekday,
+    required this.lengthMinutes,
+    required this.protectedMinutes,
+    required this.segments,
+    this.skippedFrom,
+    this.skippedTo,
+    this.repeatedFrom,
+    this.repeatedTo,
+  });
+
+  /// Monday-based, 0...6.
+  int weekday;
+  int lengthMinutes;
+  int protectedMinutes;
+  List<SimulationSegmentDto> segments;
+
+  /// Wall-clock minutes that do not happen (clocks go forward).
+  int? skippedFrom;
+  int? skippedTo;
+
+  /// Wall-clock minutes that happen twice (clocks go back).
+  int? repeatedFrom;
+  int? repeatedTo;
+}
+
+class SimulationMarkerDto {
+  SimulationMarkerDto({
+    required this.changeId,
+    required this.dayIndex,
+    required this.minuteOfDay,
+    required this.altersTimeline,
+    required this.summary,
+  });
+
+  String changeId;
+  int dayIndex;
+  int minuteOfDay;
+  bool altersTimeline;
+  String summary;
+}
+
+/// A fact about the simulated policy. The sentence is composed in Dart.
+class SimulationNoteDto {
+  SimulationNoteDto({
+    required this.code,
+    this.dayIndex,
+    this.minuteOfDay,
+    this.endMinute,
+    this.untilDayIndex,
+    this.untilMinute,
+    this.minutes,
+    this.count,
+    this.scheduleId,
+    this.continuing,
+    this.sameList,
+    this.slot,
+    this.changeId,
+    this.vowId,
+  });
+
+  String code;
+  int? dayIndex;
+  int? minuteOfDay;
+  int? endMinute;
+  int? untilDayIndex;
+  int? untilMinute;
+  int? minutes;
+  int? count;
+  String? scheduleId;
+  List<String>? continuing;
+  bool? sameList;
+  int? slot;
+  String? changeId;
+  String? vowId;
+}
+
+class SimulationDto {
+  SimulationDto({
+    required this.startOfFirstDayMs,
+    required this.days,
+    required this.totalProtectedMinutes,
+    required this.totalMinutes,
+    required this.changes,
+    required this.notes,
+    required this.activitiesRequired,
+    required this.activityLimit,
+  });
+
+  /// Local midnight of the first simulated day.
+  int startOfFirstDayMs;
+  List<SimulatedDayDto> days;
+  int totalProtectedMinutes;
+  int totalMinutes;
+  List<SimulationMarkerDto> changes;
+  List<SimulationNoteDto> notes;
+  int activitiesRequired;
+  int activityLimit;
 }
 
 // ---------------------------------------------------------------------------
@@ -394,6 +751,7 @@ class ProtectionStatusDto {
     required this.webDomainCount,
     required this.pendingChangeCount,
     required this.evaluatedAtMs,
+    required this.integrity,
     this.releaseAtMs,
     this.nextStartAtMs,
     this.nextScheduleName,
@@ -401,6 +759,10 @@ class ProtectionStatusDto {
   });
 
   ProtectionStateDto state;
+
+  /// Protection health in full. `state` above is a coarser view of the same
+  /// judgement, kept for the places that only need one word.
+  IntegrityReportDto integrity;
   List<ScheduleKindDto> activeKinds;
   List<String> activeScheduleNames;
 
@@ -413,7 +775,8 @@ class ProtectionStatusDto {
   /// Shields are being held only because of clock or time-zone caution.
   bool conservativeHold;
 
-  /// The ManagedSettings stores were read back and match what we expect.
+  /// The app's own stores and registrations read back as the plan intends.
+  /// This is not evidence that iOS is shielding anything.
   bool shieldsVerified;
   int policyVersion;
   bool strictMode;
@@ -485,6 +848,45 @@ enum ProtectionEventTypeDto {
   clockSuspicious,
   configurationError,
   monitoringFailed,
+}
+
+/// A line the user approved for the shield. With [vowId], it is shown while
+/// that vow's schedules are shielding.
+class ShieldMessageDto {
+  ShieldMessageDto({required this.text, this.vowId});
+
+  String text;
+  String? vowId;
+}
+
+/// What happened to a change to the policy.
+enum ChangeEventDto { applied, scheduled, cancelled, appliedAfterWait, dropped, activated }
+
+/// One entry in the local change history.
+class ChangeRecordDto {
+  ChangeRecordDto({
+    required this.id,
+    required this.atMs,
+    required this.event,
+    required this.summary,
+    required this.reasons,
+    required this.delaySeconds,
+    this.kind,
+    this.targetKey,
+  });
+
+  String id;
+  int atMs;
+  ChangeEventDto event;
+
+  /// May name a schedule, a list or a vow. Never logged.
+  String summary;
+  List<ReductionReasonDto> reasons;
+  int delaySeconds;
+
+  /// `null` for activation.
+  PolicyOperationKindDto? kind;
+  String? targetKey;
 }
 
 class ProtectionEventDto {
@@ -624,13 +1026,14 @@ abstract class ProtectionHostApi {
   AuthorizationStatusDto getAuthorizationStatus();
 
   // Selection ----------------------------------------------------------------
-  /// Presents Apple's FamilyActivityPicker. Additions apply immediately;
-  /// removals follow the strict-mode policy.
+  /// Presents Apple's FamilyActivityPicker for the blocked list in `slot`
+  /// (0 is the main list). Additions apply immediately; removals follow the
+  /// strict-mode policy.
   @async
-  SelectionSummaryDto presentActivityPicker();
+  SelectionSummaryDto presentActivityPicker(int slot);
 
   @async
-  SelectionSummaryDto getSelectionSummary();
+  SelectionSummaryDto getSelectionSummary(int slot);
 
   // Policy -------------------------------------------------------------------
   @async
@@ -665,6 +1068,12 @@ abstract class ProtectionHostApi {
   @async
   PolicySnapshotDto cancelPendingChange(String changeId);
 
+  /// What the policy is expected to do over the coming days, computed by the
+  /// same rules that enforce it. A preview, not a report: nothing here says
+  /// what the device is actually doing.
+  @async
+  SimulationDto simulatePolicy(SimulationRequestDto request);
+
   // Accountability -----------------------------------------------------------
   @async
   AccountabilityStatusDto getAccountabilityStatus();
@@ -678,6 +1087,11 @@ abstract class ProtectionHostApi {
   // History ------------------------------------------------------------------
   @async
   List<ProtectionEventDto> getProtectionEvents();
+
+  /// The local change history, newest first. Read only: nothing on this side
+  /// can add to it or remove from it.
+  @async
+  List<ChangeRecordDto> getChangeHistory();
 
   @async
   void acknowledgeProtectionEvents(List<String> eventIds);
@@ -701,10 +1115,10 @@ abstract class ProtectionHostApi {
   @async
   GeneratedTextDto askAssistant(String question, List<InsightFactDto> facts);
 
-  /// Messages the user approved for display on the shield. No inference runs
-  /// when a blocked app is opened.
+  /// Messages the user approved for display on the shield, each for any time
+  /// or for one vow. No inference runs when a blocked app is opened.
   @async
-  void setApprovedShieldMessages(List<String> messages);
+  void setApprovedShieldMessages(List<ShieldMessageDto> messages);
 
   // Environment and diagnostics -----------------------------------------------
   @async
@@ -724,4 +1138,9 @@ abstract class ProtectionHostApi {
   /// 0 turns reminders off. Returns false when notifications are not allowed.
   @async
   bool setReminderMinutes(int minutes);
+
+  /// Opens ScrollVow's page in the Settings app. Returns false when iOS
+  /// refused to open it.
+  @async
+  bool openSystemSettings();
 }

@@ -1,0 +1,1633 @@
+{
+ "cases": [
+  {
+   "expect": {
+    "settled": null,
+    "states": {
+     "evenings": "draft"
+    }
+   },
+   "name": "a draft",
+   "pending": [],
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "evening",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "Evening",
+      "vowId": "evenings",
+      "windows": [
+       {
+        "endMinute": 1320,
+        "startMinute": 1140,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": null,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "evenings",
+      "lastDay": 20520,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Reclaim my evenings",
+      "startDay": 20514
+     }
+    ]
+   },
+   "today": 20514
+  },
+  {
+   "expect": {
+    "settled": null,
+    "states": {
+     "evenings": "scheduled"
+    }
+   },
+   "name": "made but not started",
+   "pending": [],
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "evening",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "Evening",
+      "vowId": "evenings",
+      "windows": [
+       {
+        "endMinute": 1320,
+        "startMinute": 1140,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "evenings",
+      "lastDay": 20520,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Reclaim my evenings",
+      "startDay": 20515
+     }
+    ]
+   },
+   "today": 20514
+  },
+  {
+   "expect": {
+    "settled": null,
+    "states": {
+     "evenings": "active"
+    }
+   },
+   "name": "active on its first day",
+   "pending": [],
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     },
+     {
+      "id": "evening",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "Evening",
+      "vowId": "evenings",
+      "windows": [
+       {
+        "endMinute": 1320,
+        "startMinute": 1140,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "evenings",
+      "lastDay": 20520,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Reclaim my evenings",
+      "startDay": 20514
+     }
+    ]
+   },
+   "today": 20514
+  },
+  {
+   "expect": {
+    "settled": null,
+    "states": {
+     "evenings": "active"
+    }
+   },
+   "name": "active on its last day",
+   "pending": [],
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     },
+     {
+      "id": "evening",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "Evening",
+      "vowId": "evenings",
+      "windows": [
+       {
+        "endMinute": 1320,
+        "startMinute": 1140,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "evenings",
+      "lastDay": 20520,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Reclaim my evenings",
+      "startDay": 20514
+     }
+    ]
+   },
+   "today": 20520
+  },
+  {
+   "expect": {
+    "settled": null,
+    "states": {
+     "evenings": "completed"
+    }
+   },
+   "name": "completed the day after",
+   "pending": [],
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     },
+     {
+      "id": "evening",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "Evening",
+      "vowId": "evenings",
+      "windows": [
+       {
+        "endMinute": 1320,
+        "startMinute": 1140,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "evenings",
+      "lastDay": 20520,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Reclaim my evenings",
+      "startDay": 20514
+     }
+    ]
+   },
+   "today": 20521
+  },
+  {
+   "expect": {
+    "settled": null,
+    "states": {
+     "evenings": "active"
+    }
+   },
+   "name": "an open-ended vow stays active",
+   "pending": [],
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "evening",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "Evening",
+      "vowId": "evenings",
+      "windows": [
+       {
+        "endMinute": 1320,
+        "startMinute": 1140,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "evenings",
+      "lastDay": null,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Reclaim my evenings",
+      "startDay": 20514
+     }
+    ]
+   },
+   "today": 20914
+  },
+  {
+   "expect": {
+    "settled": null,
+    "states": {
+     "evenings": "interrupted"
+    }
+   },
+   "name": "ended early",
+   "pending": [],
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "evening",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "Evening",
+      "vowId": "evenings",
+      "windows": [
+       {
+        "endMinute": 1320,
+        "startMinute": 1140,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": 20516,
+      "id": "evenings",
+      "lastDay": 20520,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Reclaim my evenings",
+      "startDay": 20514
+     }
+    ]
+   },
+   "today": 20516
+  },
+  {
+   "expect": {
+    "settled": null,
+    "states": {
+     "evenings": "recoveryPending"
+    }
+   },
+   "name": "an early end waiting",
+   "pending": [
+    {
+     "kind": "endVow",
+     "targetKey": "vow:evenings"
+    }
+   ],
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     },
+     {
+      "id": "evening",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "Evening",
+      "vowId": "evenings",
+      "windows": [
+       {
+        "endMinute": 1320,
+        "startMinute": 1140,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "evenings",
+      "lastDay": 20520,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Reclaim my evenings",
+      "startDay": 20514
+     }
+    ]
+   },
+   "today": 20515
+  },
+  {
+   "expect": {
+    "settled": null,
+    "states": {
+     "evenings": "changePending"
+    }
+   },
+   "name": "a change to the vow waiting",
+   "pending": [
+    {
+     "kind": "upsertVow",
+     "targetKey": "vow:evenings"
+    }
+   ],
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     },
+     {
+      "id": "evening",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "Evening",
+      "vowId": "evenings",
+      "windows": [
+       {
+        "endMinute": 1320,
+        "startMinute": 1140,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "evenings",
+      "lastDay": 20520,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Reclaim my evenings",
+      "startDay": 20514
+     }
+    ]
+   },
+   "today": 20515
+  },
+  {
+   "expect": {
+    "settled": null,
+    "states": {
+     "evenings": "changePending"
+    }
+   },
+   "name": "a change to one of its schedules waiting",
+   "pending": [
+    {
+     "kind": "upsertSchedule",
+     "targetKey": "schedule:evening"
+    }
+   ],
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     },
+     {
+      "id": "evening",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "Evening",
+      "vowId": "evenings",
+      "windows": [
+       {
+        "endMinute": 1320,
+        "startMinute": 1140,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "evenings",
+      "lastDay": 20520,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Reclaim my evenings",
+      "startDay": 20514
+     }
+    ]
+   },
+   "today": 20515
+  },
+  {
+   "expect": {
+    "settled": null,
+    "states": {
+     "evenings": "active"
+    }
+   },
+   "name": "a waiting change elsewhere does not count",
+   "pending": [
+    {
+     "kind": "deleteSchedule",
+     "targetKey": "schedule:office"
+    }
+   ],
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     },
+     {
+      "id": "evening",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "Evening",
+      "vowId": "evenings",
+      "windows": [
+       {
+        "endMinute": 1320,
+        "startMinute": 1140,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "evenings",
+      "lastDay": 20520,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Reclaim my evenings",
+      "startDay": 20514
+     }
+    ]
+   },
+   "today": 20515
+  },
+  {
+   "expect": {
+    "settled": null,
+    "states": {
+     "evenings": "changePending"
+    }
+   },
+   "name": "a scheduled vow with a change waiting",
+   "pending": [
+    {
+     "kind": "upsertVow",
+     "targetKey": "vow:evenings"
+    }
+   ],
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "evening",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "Evening",
+      "vowId": "evenings",
+      "windows": [
+       {
+        "endMinute": 1320,
+        "startMinute": 1140,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "evenings",
+      "lastDay": 20523,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Reclaim my evenings",
+      "startDay": 20517
+     }
+    ]
+   },
+   "today": 20514
+  },
+  {
+   "expect": {
+    "settled": null,
+    "states": {
+     "evenings": "active"
+    }
+   },
+   "name": "not settled on its last day",
+   "pending": [],
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     },
+     {
+      "id": "evening",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "Evening",
+      "vowId": "evenings",
+      "windows": [
+       {
+        "endMinute": 1320,
+        "startMinute": 1140,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "evenings",
+      "lastDay": 20520,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Reclaim my evenings",
+      "startDay": 20514
+     }
+    ]
+   },
+   "today": 20520
+  },
+  {
+   "expect": {
+    "settled": null,
+    "states": {
+     "evenings": "completed"
+    }
+   },
+   "name": "not settled the day after, when its last window may still run",
+   "pending": [],
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     },
+     {
+      "id": "evening",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "Evening",
+      "vowId": "evenings",
+      "windows": [
+       {
+        "endMinute": 1320,
+        "startMinute": 1140,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "evenings",
+      "lastDay": 20520,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Reclaim my evenings",
+      "startDay": 20514
+     }
+    ]
+   },
+   "today": 20521
+  },
+  {
+   "expect": {
+    "settled": {
+     "activated": true,
+     "cooldownMinutes": 1440,
+     "denyAppRemoval": false,
+     "schedules": [
+      {
+       "id": "office",
+       "isEnabled": true,
+       "kind": "office",
+       "name": "Office hours",
+       "windows": [
+        {
+         "endMinute": 1020,
+         "startMinute": 540,
+         "weekdayMask": 31
+        }
+       ]
+      },
+      {
+       "id": "sleep",
+       "isEnabled": true,
+       "kind": "sleep",
+       "name": "Sleep",
+       "windows": [
+        {
+         "endMinute": 420,
+         "startMinute": 1380,
+         "weekdayMask": 127
+        }
+       ]
+      }
+     ],
+     "selectionCounts": {
+      "applications": 3,
+      "categories": 1,
+      "webDomains": 0
+     },
+     "selectionLists": [],
+     "strictMode": true,
+     "vows": [
+      {
+       "archivedSchedules": [
+        {
+         "id": "evening",
+         "isEnabled": true,
+         "kind": "custom",
+         "name": "Evening",
+         "vowId": "evenings",
+         "windows": [
+          {
+           "endMinute": 1320,
+           "startMinute": 1140,
+           "weekdayMask": 127
+          }
+         ]
+        }
+       ],
+       "committedOn": 20514,
+       "cooldownMinutes": 1440,
+       "endedEarlyOn": null,
+       "id": "evenings",
+       "lastDay": 20520,
+       "mode": "vow",
+       "motivation": "",
+       "name": "Reclaim my evenings",
+       "startDay": 20514
+      }
+     ]
+    },
+    "states": {
+     "evenings": "completed"
+    }
+   },
+   "name": "settled two days after its last day",
+   "pending": [],
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     },
+     {
+      "id": "evening",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "Evening",
+      "vowId": "evenings",
+      "windows": [
+       {
+        "endMinute": 1320,
+        "startMinute": 1140,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "evenings",
+      "lastDay": 20520,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Reclaim my evenings",
+      "startDay": 20514
+     }
+    ]
+   },
+   "today": 20522
+  },
+  {
+   "expect": {
+    "settled": null,
+    "states": {
+     "evenings": "interrupted"
+    }
+   },
+   "name": "ended early today is not settled yet",
+   "pending": [],
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "evening",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "Evening",
+      "vowId": "evenings",
+      "windows": [
+       {
+        "endMinute": 1320,
+        "startMinute": 1140,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": 20514,
+      "id": "evenings",
+      "lastDay": 20520,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Reclaim my evenings",
+      "startDay": 20514
+     }
+    ]
+   },
+   "today": 20514
+  },
+  {
+   "expect": {
+    "settled": {
+     "activated": true,
+     "cooldownMinutes": 1440,
+     "denyAppRemoval": false,
+     "schedules": [
+      {
+       "id": "office",
+       "isEnabled": true,
+       "kind": "office",
+       "name": "Office hours",
+       "windows": [
+        {
+         "endMinute": 1020,
+         "startMinute": 540,
+         "weekdayMask": 31
+        }
+       ]
+      }
+     ],
+     "selectionCounts": {
+      "applications": 3,
+      "categories": 1,
+      "webDomains": 0
+     },
+     "selectionLists": [],
+     "strictMode": true,
+     "vows": [
+      {
+       "archivedSchedules": [
+        {
+         "id": "evening",
+         "isEnabled": true,
+         "kind": "custom",
+         "name": "Evening",
+         "vowId": "evenings",
+         "windows": [
+          {
+           "endMinute": 1320,
+           "startMinute": 1140,
+           "weekdayMask": 127
+          }
+         ]
+        }
+       ],
+       "committedOn": 20514,
+       "cooldownMinutes": 1440,
+       "endedEarlyOn": 20513,
+       "id": "evenings",
+       "lastDay": 20520,
+       "mode": "vow",
+       "motivation": "",
+       "name": "Reclaim my evenings",
+       "startDay": 20514
+      }
+     ]
+    },
+    "states": {
+     "evenings": "interrupted"
+    }
+   },
+   "name": "ended early yesterday is settled",
+   "pending": [],
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "evening",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "Evening",
+      "vowId": "evenings",
+      "windows": [
+       {
+        "endMinute": 1320,
+        "startMinute": 1140,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": 20513,
+      "id": "evenings",
+      "lastDay": 20520,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Reclaim my evenings",
+      "startDay": 20514
+     }
+    ]
+   },
+   "today": 20514
+  },
+  {
+   "expect": {
+    "settled": {
+     "activated": true,
+     "cooldownMinutes": 1440,
+     "denyAppRemoval": false,
+     "schedules": [
+      {
+       "id": "office",
+       "isEnabled": true,
+       "kind": "office",
+       "name": "Office hours",
+       "windows": [
+        {
+         "endMinute": 1020,
+         "startMinute": 540,
+         "weekdayMask": 31
+        }
+       ]
+      },
+      {
+       "id": "night",
+       "isEnabled": true,
+       "kind": "sleep",
+       "name": "Lights out",
+       "vowId": "nights",
+       "windows": [
+        {
+         "endMinute": 420,
+         "startMinute": 1380,
+         "weekdayMask": 127
+        }
+       ]
+      }
+     ],
+     "selectionCounts": {
+      "applications": 3,
+      "categories": 1,
+      "webDomains": 0
+     },
+     "selectionLists": [],
+     "strictMode": true,
+     "vows": [
+      {
+       "archivedSchedules": [
+        {
+         "id": "evening",
+         "isEnabled": true,
+         "kind": "custom",
+         "name": "Evening",
+         "vowId": "evenings",
+         "windows": [
+          {
+           "endMinute": 1320,
+           "startMinute": 1140,
+           "weekdayMask": 127
+          }
+         ]
+        }
+       ],
+       "committedOn": 20514,
+       "cooldownMinutes": 1440,
+       "endedEarlyOn": null,
+       "id": "evenings",
+       "lastDay": 20504,
+       "mode": "vow",
+       "motivation": "",
+       "name": "Reclaim my evenings",
+       "startDay": 20494
+      },
+      {
+       "archivedSchedules": [],
+       "committedOn": 20514,
+       "cooldownMinutes": 1440,
+       "endedEarlyOn": null,
+       "id": "nights",
+       "lastDay": 20518,
+       "mode": "vow",
+       "motivation": "",
+       "name": "Sleep on time",
+       "startDay": 20516
+      }
+     ]
+    },
+    "states": {
+     "evenings": "completed",
+     "nights": "scheduled"
+    }
+   },
+   "name": "several vows settle independently",
+   "pending": [],
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "evening",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "Evening",
+      "vowId": "evenings",
+      "windows": [
+       {
+        "endMinute": 1320,
+        "startMinute": 1140,
+        "weekdayMask": 127
+       }
+      ]
+     },
+     {
+      "id": "night",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Lights out",
+      "vowId": "nights",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "evenings",
+      "lastDay": 20504,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Reclaim my evenings",
+      "startDay": 20494
+     },
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "nights",
+      "lastDay": 20518,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Sleep on time",
+      "startDay": 20516
+     }
+    ]
+   },
+   "today": 20514
+  },
+  {
+   "expect": {
+    "settled": null,
+    "states": {
+     "evenings": "draft"
+    }
+   },
+   "name": "a draft never settles",
+   "pending": [],
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "evening",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "Evening",
+      "vowId": "evenings",
+      "windows": [
+       {
+        "endMinute": 1320,
+        "startMinute": 1140,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": null,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "evenings",
+      "lastDay": 20505,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Reclaim my evenings",
+      "startDay": 20504
+     }
+    ]
+   },
+   "today": 20514
+  },
+  {
+   "expect": {
+    "settled": null,
+    "states": {
+     "evenings": "completed"
+    }
+   },
+   "name": "settling keeps what was settled before",
+   "pending": [],
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [
+       {
+        "id": "evening",
+        "isEnabled": true,
+        "kind": "custom",
+        "name": "Evening",
+        "vowId": "evenings",
+        "windows": [
+         {
+          "endMinute": 1320,
+          "startMinute": 1140,
+          "weekdayMask": 127
+         }
+        ]
+       }
+      ],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "evenings",
+      "lastDay": 20504,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Reclaim my evenings",
+      "startDay": 20494
+     }
+    ]
+   },
+   "today": 20514
+  }
+ ]
+}

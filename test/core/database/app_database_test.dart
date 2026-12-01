@@ -19,7 +19,76 @@ void main() {
       final steps = await database.select(database.schemaMigrations).get();
       expect(steps, hasLength(1));
       expect(steps.single.version, database.schemaVersion);
-      expect(steps.single.note, 'Initial schema');
+      expect(steps.single.note, AppDatabase.schemaSteps.last.note);
+    });
+
+    test('a version 1 database is upgraded in place', () async {
+      // The two tables the upgrade touches, as version 1 created them.
+      final upgraded = AppDatabase(
+        NativeDatabase.memory(
+          setup: (raw) {
+            raw.execute(
+              'CREATE TABLE focus_schedules (id TEXT NOT NULL, name TEXT NOT NULL, '
+              'kind TEXT NOT NULL, is_enabled INTEGER NOT NULL, sort_order INTEGER NOT NULL, '
+              'PRIMARY KEY (id))',
+            );
+            raw.execute(
+              'CREATE TABLE schema_migrations (version INTEGER NOT NULL, '
+              'applied_at INTEGER NOT NULL, note TEXT NOT NULL, PRIMARY KEY (version))',
+            );
+            raw.execute(
+              "INSERT INTO focus_schedules VALUES ('office', 'Office hours', 'office', 1, 0)",
+            );
+            raw.execute('PRAGMA user_version = 1');
+          },
+        ),
+      );
+      addTearDown(upgraded.close);
+
+      // The schedule that was there is kept and shields the main list.
+      final schedule = await upgraded.select(upgraded.focusSchedules).getSingle();
+      expect(schedule.id, 'office');
+      expect(schedule.selectionSlot, isNull);
+      // The new tables exist and every step is on record.
+      expect(await upgraded.select(upgraded.selectionLists).get(), isEmpty);
+      expect(await upgraded.select(upgraded.vows).get(), isEmpty);
+      final steps = await upgraded.select(upgraded.schemaMigrations).get();
+      expect(steps.map((step) => step.version), [2, 3]);
+      expect(steps.map((step) => step.note), ['Blocked lists', 'Vows']);
+    });
+
+    test('a version 2 database is upgraded in place', () async {
+      // The table the upgrade touches, as version 2 left it.
+      final upgraded = AppDatabase(
+        NativeDatabase.memory(
+          setup: (raw) {
+            raw.execute(
+              'CREATE TABLE focus_schedules (id TEXT NOT NULL, name TEXT NOT NULL, '
+              'kind TEXT NOT NULL, is_enabled INTEGER NOT NULL, sort_order INTEGER NOT NULL, '
+              'selection_slot INTEGER NULL, PRIMARY KEY (id))',
+            );
+            raw.execute(
+              'CREATE TABLE schema_migrations (version INTEGER NOT NULL, '
+              'applied_at INTEGER NOT NULL, note TEXT NOT NULL, PRIMARY KEY (version))',
+            );
+            raw.execute(
+              "INSERT INTO focus_schedules VALUES ('office', 'Office hours', 'office', 1, 0, 2)",
+            );
+            raw.execute('PRAGMA user_version = 2');
+          },
+        ),
+      );
+      addTearDown(upgraded.close);
+
+      // The schedule keeps its list and follows the policy's own rules.
+      final schedule = await upgraded.select(upgraded.focusSchedules).getSingle();
+      expect(schedule.selectionSlot, 2);
+      expect(schedule.vowId, isNull);
+      expect(await upgraded.select(upgraded.vows).get(), isEmpty);
+      expect(await upgraded.select(upgraded.journalEntries).get(), isEmpty);
+      final steps = await upgraded.select(upgraded.schemaMigrations).get();
+      expect(steps.map((step) => step.version), [3]);
+      expect(steps.single.note, 'Vows');
     });
 
     test('the migration ledger is contiguous and ends at the current version', () {

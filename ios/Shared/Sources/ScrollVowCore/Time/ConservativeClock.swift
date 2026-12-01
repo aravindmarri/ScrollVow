@@ -241,4 +241,22 @@ enum ConservativeClock {
             inTimeZoneGrace: inGrace
         )
     }
+
+    /// The calendar day decisions about commitments are made on, as a
+    /// `LocalDay` number. The ledger is read, not changed.
+    ///
+    /// Whether a vow has finished, and so may be deleted or filed away for
+    /// good, is a question about the calendar. Answered from the device clock
+    /// alone, moving the date forward would end a vow at once. This is the
+    /// earliest day any believable reading gives: the device clock and the
+    /// time the monotonic clock implies, in the current time zone and, during
+    /// the grace after a zone change, the previous one. Every vow decision is
+    /// safe to make on an earlier day: a vow then has more days left, never
+    /// fewer. A clock moved forward is believed here when it is believed for
+    /// shields, after a day of monotonic time.
+    static func decisionDay(_ reading: ClockReading, ledger: TimeLedger) -> Int {
+        var copy = ledger
+        let assessment = observe(reading, ledger: &copy, pendingChangeIds: [])
+        return assessment.instants.map { LocalDay.of($0) }.min() ?? LocalDay.of(assessment.primary)
+    }
 }

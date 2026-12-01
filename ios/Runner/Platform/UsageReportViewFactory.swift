@@ -53,7 +53,7 @@ final class UsageReportPlatformView: NSObject, FlutterPlatformView {
     }
 
     private static func content(days: Int) -> AnyView {
-        let selection = StateDirectory.appGroup().flatMap { SelectionStore(directory: $0).load(.current) }
+        let selection = StateDirectory.appGroup().flatMap { SelectionStore(directory: $0).load(slot: SelectionList.mainSlot) }
         guard let selection, !SelectionStore.isEmpty(selection) else {
             return AnyView(
                 Text("Choose what to block to see how much time those apps take.")

@@ -1,0 +1,2033 @@
+{
+ "cases": [
+  {
+   "expect": {
+    "evidence": "notApplicable",
+    "findings": [],
+    "intended": false,
+    "observed": "match",
+    "state": "scheduled"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": true,
+    "authorization": "approved",
+    "clockSuspicious": false,
+    "intendedSlots": [],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "loaded",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": true,
+      "shieldApplied": false,
+      "slot": 0,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "healthy and waiting for the next window"
+  },
+  {
+   "expect": {
+    "evidence": "never",
+    "findings": [],
+    "intended": true,
+    "observed": "match",
+    "state": "active"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": true,
+    "authorization": "approved",
+    "clockSuspicious": false,
+    "intendedSlots": [
+     0
+    ],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "loaded",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": 600,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": true,
+      "shieldApplied": true,
+      "slot": 0,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "healthy and active, no shield seen yet"
+  },
+  {
+   "expect": {
+    "evidence": "seenThisWindow",
+    "findings": [],
+    "intended": true,
+    "observed": "match",
+    "state": "active"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": true,
+    "authorization": "approved",
+    "clockSuspicious": false,
+    "intendedSlots": [
+     0
+    ],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "loaded",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": 120,
+    "secondsSinceWindowStart": 600,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": true,
+      "shieldApplied": true,
+      "slot": 0,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "active with a shield seen in this window"
+  },
+  {
+   "expect": {
+    "evidence": "seenEarlier",
+    "findings": [],
+    "intended": true,
+    "observed": "match",
+    "state": "active"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": true,
+    "authorization": "approved",
+    "clockSuspicious": false,
+    "intendedSlots": [
+     0
+    ],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "loaded",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": 90000,
+    "secondsSinceWindowStart": 600,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": true,
+      "shieldApplied": true,
+      "slot": 0,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "active with a shield last seen before this window"
+  },
+  {
+   "expect": {
+    "evidence": "notApplicable",
+    "findings": [],
+    "intended": false,
+    "observed": "match",
+    "state": "idle"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": true,
+    "authorization": "approved",
+    "clockSuspicious": false,
+    "intendedSlots": [],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [],
+    "monitoringRegistered": [],
+    "monitoringUpToDate": true,
+    "nextStartKnown": false,
+    "pendingDue": 0,
+    "policy": "loaded",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": true,
+      "shieldApplied": false,
+      "slot": 0,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "activated but nothing scheduled"
+  },
+  {
+   "expect": {
+    "evidence": "notApplicable",
+    "findings": [],
+    "intended": false,
+    "observed": "unknown",
+    "state": "notConfigured"
+   },
+   "facts": {
+    "activated": false,
+    "appGroupAvailable": true,
+    "authorization": "approved",
+    "clockSuspicious": false,
+    "intendedSlots": [],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [],
+    "monitoringRegistered": [],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "loaded",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": false,
+      "shieldApplied": false,
+      "slot": 0,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "not activated yet"
+  },
+  {
+   "expect": {
+    "evidence": "notApplicable",
+    "findings": [
+     {
+      "action": "authorize",
+      "code": "authorization_required",
+      "severity": "critical",
+      "slot": null
+     }
+    ],
+    "intended": false,
+    "observed": "unknown",
+    "state": "awaitingAuthorization"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": true,
+    "authorization": "notDetermined",
+    "clockSuspicious": false,
+    "intendedSlots": [],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "loaded",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": true,
+      "shieldApplied": false,
+      "slot": 0,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "access never requested"
+  },
+  {
+   "expect": {
+    "evidence": "notApplicable",
+    "findings": [
+     {
+      "action": "authorize",
+      "code": "authorization_required",
+      "severity": "critical",
+      "slot": null
+     }
+    ],
+    "intended": false,
+    "observed": "unknown",
+    "state": "awaitingAuthorization"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": true,
+    "authorization": "denied",
+    "clockSuspicious": false,
+    "intendedSlots": [],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "loaded",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": true,
+      "shieldApplied": false,
+      "slot": 0,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "access denied"
+  },
+  {
+   "expect": {
+    "evidence": "notApplicable",
+    "findings": [
+     {
+      "action": "authorize",
+      "code": "authorization_revoked",
+      "severity": "critical",
+      "slot": null
+     },
+     {
+      "action": "chooseApps",
+      "code": "selection_voided",
+      "severity": "critical",
+      "slot": 0
+     }
+    ],
+    "intended": false,
+    "observed": "unknown",
+    "state": "awaitingAuthorization"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": true,
+    "authorization": "revoked",
+    "clockSuspicious": false,
+    "intendedSlots": [
+     0
+    ],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "loaded",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": true,
+      "shieldApplied": false,
+      "slot": 0,
+      "voided": true
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "access revoked while a window is open"
+  },
+  {
+   "expect": {
+    "evidence": "notApplicable",
+    "findings": [
+     {
+      "action": "openSettings",
+      "code": "authorization_restricted",
+      "severity": "critical",
+      "slot": null
+     }
+    ],
+    "intended": false,
+    "observed": "unknown",
+    "state": "awaitingAuthorization"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": true,
+    "authorization": "restricted",
+    "clockSuspicious": false,
+    "intendedSlots": [],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "loaded",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": true,
+      "shieldApplied": false,
+      "slot": 0,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "screen time restricted on the device"
+  },
+  {
+   "expect": {
+    "evidence": "notApplicable",
+    "findings": [
+     {
+      "action": "none",
+      "code": "authorization_unavailable",
+      "severity": "critical",
+      "slot": null
+     }
+    ],
+    "intended": false,
+    "observed": "unknown",
+    "state": "awaitingAuthorization"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": true,
+    "authorization": "unavailable",
+    "clockSuspicious": false,
+    "intendedSlots": [],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "loaded",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": true,
+      "shieldApplied": false,
+      "slot": 0,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "family controls unavailable"
+  },
+  {
+   "expect": {
+    "evidence": "notApplicable",
+    "findings": [
+     {
+      "action": "none",
+      "code": "entitlement_missing",
+      "severity": "critical",
+      "slot": null
+     }
+    ],
+    "intended": false,
+    "observed": "unknown",
+    "state": "unavailable"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": true,
+    "authorization": "missingEntitlement",
+    "clockSuspicious": false,
+    "intendedSlots": [],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "loaded",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": true,
+      "shieldApplied": false,
+      "slot": 0,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "build without the entitlement"
+  },
+  {
+   "expect": {
+    "evidence": "notApplicable",
+    "findings": [
+     {
+      "action": "none",
+      "code": "environment_unsupported",
+      "severity": "critical",
+      "slot": null
+     }
+    ],
+    "intended": false,
+    "observed": "unknown",
+    "state": "unavailable"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": true,
+    "authorization": "unsupportedEnvironment",
+    "clockSuspicious": false,
+    "intendedSlots": [],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "loaded",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": true,
+      "shieldApplied": false,
+      "slot": 0,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "environment that cannot enforce"
+  },
+  {
+   "expect": {
+    "evidence": "notApplicable",
+    "findings": [
+     {
+      "action": "none",
+      "code": "environment_simulator",
+      "severity": "critical",
+      "slot": null
+     }
+    ],
+    "intended": false,
+    "observed": "unknown",
+    "state": "unavailable"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": true,
+    "authorization": "approved",
+    "clockSuspicious": false,
+    "intendedSlots": [],
+    "isSimulator": true,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "loaded",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": true,
+      "shieldApplied": false,
+      "slot": 0,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "the simulator"
+  },
+  {
+   "expect": {
+    "evidence": "notApplicable",
+    "findings": [
+     {
+      "action": "none",
+      "code": "app_group_unavailable",
+      "severity": "critical",
+      "slot": null
+     }
+    ],
+    "intended": false,
+    "observed": "unknown",
+    "state": "unavailable"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": false,
+    "authorization": "approved",
+    "clockSuspicious": false,
+    "intendedSlots": [],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "missing",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": true,
+      "shieldApplied": false,
+      "slot": 0,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "no shared storage"
+  },
+  {
+   "expect": {
+    "evidence": "notApplicable",
+    "findings": [
+     {
+      "action": "restore",
+      "code": "policy_corrupt",
+      "severity": "critical",
+      "slot": null
+     }
+    ],
+    "intended": false,
+    "observed": "unknown",
+    "state": "recoveryRequired"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": true,
+    "authorization": "approved",
+    "clockSuspicious": false,
+    "intendedSlots": [],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "corrupt",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": true,
+      "shieldApplied": true,
+      "slot": 0,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "policy file corrupt"
+  },
+  {
+   "expect": {
+    "evidence": "notApplicable",
+    "findings": [
+     {
+      "action": "restore",
+      "code": "policy_missing",
+      "severity": "critical",
+      "slot": null
+     }
+    ],
+    "intended": false,
+    "observed": "unknown",
+    "state": "recoveryRequired"
+   },
+   "facts": {
+    "activated": false,
+    "appGroupAvailable": true,
+    "authorization": "approved",
+    "clockSuspicious": false,
+    "intendedSlots": [],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "missing",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": true,
+      "shieldApplied": true,
+      "slot": 0,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "policy missing while a shield is up"
+  },
+  {
+   "expect": {
+    "evidence": "notApplicable",
+    "findings": [],
+    "intended": false,
+    "observed": "unknown",
+    "state": "notConfigured"
+   },
+   "facts": {
+    "activated": false,
+    "appGroupAvailable": true,
+    "authorization": "approved",
+    "clockSuspicious": false,
+    "intendedSlots": [],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [],
+    "monitoringRegistered": [],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "missing",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 0,
+      "referenced": false,
+      "shieldApplied": false,
+      "slot": 0,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "policy missing on a fresh install"
+  },
+  {
+   "expect": {
+    "evidence": "notApplicable",
+    "findings": [
+     {
+      "action": "restore",
+      "code": "policy_missing",
+      "severity": "critical",
+      "slot": null
+     }
+    ],
+    "intended": false,
+    "observed": "unknown",
+    "state": "recoveryRequired"
+   },
+   "facts": {
+    "activated": false,
+    "appGroupAvailable": true,
+    "authorization": "approved",
+    "clockSuspicious": false,
+    "intendedSlots": [],
+    "isSimulator": false,
+    "legacyShieldApplied": true,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "missing",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 0,
+      "referenced": false,
+      "shieldApplied": false,
+      "slot": 0,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "policy missing with a shield left by an older version"
+  },
+  {
+   "expect": {
+    "evidence": "notApplicable",
+    "findings": [
+     {
+      "action": "none",
+      "code": "policy_recovered_from_backup",
+      "severity": "info",
+      "slot": null
+     }
+    ],
+    "intended": false,
+    "observed": "match",
+    "state": "scheduled"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": true,
+    "authorization": "approved",
+    "clockSuspicious": false,
+    "intendedSlots": [],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "recoveredFromBackup",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": true,
+      "shieldApplied": false,
+      "slot": 0,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "policy read from the backup copy"
+  },
+  {
+   "expect": {
+    "evidence": "notApplicable",
+    "findings": [
+     {
+      "action": "chooseApps",
+      "code": "selection_empty",
+      "severity": "critical",
+      "slot": 0
+     }
+    ],
+    "intended": false,
+    "observed": "match",
+    "state": "degraded"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": true,
+    "authorization": "approved",
+    "clockSuspicious": false,
+    "intendedSlots": [],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "loaded",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 0,
+      "referenced": true,
+      "shieldApplied": false,
+      "slot": 0,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "the main list is empty"
+  },
+  {
+   "expect": {
+    "evidence": "notApplicable",
+    "findings": [
+     {
+      "action": "chooseApps",
+      "code": "selection_empty",
+      "severity": "critical",
+      "slot": 1
+     }
+    ],
+    "intended": false,
+    "observed": "match",
+    "state": "degraded"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": true,
+    "authorization": "approved",
+    "clockSuspicious": false,
+    "intendedSlots": [],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "loaded",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": true,
+      "shieldApplied": false,
+      "slot": 0,
+      "voided": false
+     },
+     {
+      "items": 0,
+      "referenced": true,
+      "shieldApplied": false,
+      "slot": 1,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "a custom list is empty"
+  },
+  {
+   "expect": {
+    "evidence": "notApplicable",
+    "findings": [],
+    "intended": false,
+    "observed": "match",
+    "state": "scheduled"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": true,
+    "authorization": "approved",
+    "clockSuspicious": false,
+    "intendedSlots": [],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "loaded",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": true,
+      "shieldApplied": false,
+      "slot": 0,
+      "voided": false
+     },
+     {
+      "items": 0,
+      "referenced": false,
+      "shieldApplied": false,
+      "slot": 1,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "an unused list being empty is not a problem"
+  },
+  {
+   "expect": {
+    "evidence": "notApplicable",
+    "findings": [
+     {
+      "action": "chooseApps",
+      "code": "selection_voided",
+      "severity": "critical",
+      "slot": 0
+     }
+    ],
+    "intended": false,
+    "observed": "match",
+    "state": "degraded"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": true,
+    "authorization": "approved",
+    "clockSuspicious": false,
+    "intendedSlots": [],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "loaded",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": true,
+      "shieldApplied": false,
+      "slot": 0,
+      "voided": true
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "tokens voided by a revocation that has since been undone"
+  },
+  {
+   "expect": {
+    "evidence": "never",
+    "findings": [
+     {
+      "action": "reconcile",
+      "code": "shield_not_applied",
+      "severity": "critical",
+      "slot": 0
+     }
+    ],
+    "intended": true,
+    "observed": "mismatch",
+    "state": "degraded"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": true,
+    "authorization": "approved",
+    "clockSuspicious": false,
+    "intendedSlots": [
+     0
+    ],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "loaded",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": true,
+      "shieldApplied": false,
+      "slot": 0,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "a shield that should be up is not"
+  },
+  {
+   "expect": {
+    "evidence": "never",
+    "findings": [
+     {
+      "action": "reconcile",
+      "code": "shield_not_applied",
+      "severity": "critical",
+      "slot": 1
+     }
+    ],
+    "intended": true,
+    "observed": "mismatch",
+    "state": "degraded"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": true,
+    "authorization": "approved",
+    "clockSuspicious": false,
+    "intendedSlots": [
+     0,
+     1
+    ],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "loaded",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": true,
+      "shieldApplied": true,
+      "slot": 0,
+      "voided": false
+     },
+     {
+      "items": 2,
+      "referenced": true,
+      "shieldApplied": false,
+      "slot": 1,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "one of two lists is not shielded"
+  },
+  {
+   "expect": {
+    "evidence": "notApplicable",
+    "findings": [
+     {
+      "action": "reconcile",
+      "code": "shield_unexpected",
+      "severity": "warning",
+      "slot": 0
+     }
+    ],
+    "intended": false,
+    "observed": "mismatch",
+    "state": "scheduled"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": true,
+    "authorization": "approved",
+    "clockSuspicious": false,
+    "intendedSlots": [],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "loaded",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": true,
+      "shieldApplied": true,
+      "slot": 0,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "a shield is up outside every window"
+  },
+  {
+   "expect": {
+    "evidence": "notApplicable",
+    "findings": [
+     {
+      "action": "reconcile",
+      "code": "legacy_shield",
+      "severity": "warning",
+      "slot": null
+     }
+    ],
+    "intended": false,
+    "observed": "mismatch",
+    "state": "scheduled"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": true,
+    "authorization": "approved",
+    "clockSuspicious": false,
+    "intendedSlots": [],
+    "isSimulator": false,
+    "legacyShieldApplied": true,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "loaded",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": true,
+      "shieldApplied": false,
+      "slot": 0,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "a shield left by an older version"
+  },
+  {
+   "expect": {
+    "evidence": "notApplicable",
+    "findings": [
+     {
+      "action": "reregister",
+      "code": "monitoring_missing",
+      "severity": "critical",
+      "slot": null
+     }
+    ],
+    "intended": false,
+    "observed": "mismatch",
+    "state": "degraded"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": true,
+    "authorization": "approved",
+    "clockSuspicious": false,
+    "intendedSlots": [],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "loaded",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": true,
+      "shieldApplied": false,
+      "slot": 0,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "a planned activity is not registered"
+  },
+  {
+   "expect": {
+    "evidence": "notApplicable",
+    "findings": [
+     {
+      "action": "reregister",
+      "code": "monitoring_stale",
+      "severity": "warning",
+      "slot": null
+     }
+    ],
+    "intended": false,
+    "observed": "match",
+    "state": "scheduled"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": true,
+    "authorization": "approved",
+    "clockSuspicious": false,
+    "intendedSlots": [],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [
+     "sv.w.0540.1020",
+     "sv.w.0600.0660"
+    ],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "loaded",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": true,
+      "shieldApplied": false,
+      "slot": 0,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "an activity is registered that the plan no longer has"
+  },
+  {
+   "expect": {
+    "evidence": "notApplicable",
+    "findings": [
+     {
+      "action": "reregister",
+      "code": "monitoring_failed",
+      "severity": "critical",
+      "slot": null
+     }
+    ],
+    "intended": false,
+    "observed": "mismatch",
+    "state": "degraded"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": true,
+    "authorization": "approved",
+    "clockSuspicious": false,
+    "intendedSlots": [],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 0,
+    "monitoringFailures": 1,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "loaded",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": true,
+      "shieldApplied": false,
+      "slot": 0,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "registration reported a failure"
+  },
+  {
+   "expect": {
+    "evidence": "notApplicable",
+    "findings": [
+     {
+      "action": "reregister",
+      "code": "monitoring_outdated",
+      "severity": "warning",
+      "slot": null
+     }
+    ],
+    "intended": false,
+    "observed": "match",
+    "state": "scheduled"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": true,
+    "authorization": "approved",
+    "clockSuspicious": false,
+    "intendedSlots": [],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringUpToDate": false,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "loaded",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": true,
+      "shieldApplied": false,
+      "slot": 0,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "registrations predate the current policy"
+  },
+  {
+   "expect": {
+    "evidence": "never",
+    "findings": [
+     {
+      "action": "none",
+      "code": "clock_suspicious",
+      "severity": "info",
+      "slot": null
+     }
+    ],
+    "intended": true,
+    "observed": "match",
+    "state": "active"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": true,
+    "authorization": "approved",
+    "clockSuspicious": true,
+    "intendedSlots": [
+     0
+    ],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "loaded",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": true,
+      "shieldApplied": true,
+      "slot": 0,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "the device clock looks wrong"
+  },
+  {
+   "expect": {
+    "evidence": "notApplicable",
+    "findings": [
+     {
+      "action": "none",
+      "code": "time_zone_grace",
+      "severity": "info",
+      "slot": null
+     }
+    ],
+    "intended": false,
+    "observed": "match",
+    "state": "scheduled"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": true,
+    "authorization": "approved",
+    "clockSuspicious": false,
+    "intendedSlots": [],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "loaded",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": true,
+      "shieldApplied": false,
+      "slot": 0,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": true
+   },
+   "name": "the time zone changed today"
+  },
+  {
+   "expect": {
+    "evidence": "notApplicable",
+    "findings": [
+     {
+      "action": "none",
+      "code": "monitor_late",
+      "severity": "info",
+      "slot": null
+     }
+    ],
+    "intended": false,
+    "observed": "match",
+    "state": "scheduled"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": true,
+    "authorization": "approved",
+    "clockSuspicious": false,
+    "intendedSlots": [],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 1,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "loaded",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": true,
+      "shieldApplied": false,
+      "slot": 0,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "the monitor was late once"
+  },
+  {
+   "expect": {
+    "evidence": "notApplicable",
+    "findings": [
+     {
+      "action": "reregister",
+      "code": "monitor_not_running",
+      "severity": "warning",
+      "slot": null
+     }
+    ],
+    "intended": false,
+    "observed": "match",
+    "state": "scheduled"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": true,
+    "authorization": "approved",
+    "clockSuspicious": false,
+    "intendedSlots": [],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 3,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "loaded",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": true,
+      "shieldApplied": false,
+      "slot": 0,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "the monitor has not run for three boundaries"
+  },
+  {
+   "expect": {
+    "evidence": "notApplicable",
+    "findings": [
+     {
+      "action": "exportDiagnostics",
+      "code": "extension_errors",
+      "severity": "warning",
+      "slot": null
+     }
+    ],
+    "intended": false,
+    "observed": "match",
+    "state": "scheduled"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": true,
+    "authorization": "approved",
+    "clockSuspicious": false,
+    "intendedSlots": [],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "loaded",
+    "recentExtensionErrors": 2,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": true,
+      "shieldApplied": false,
+      "slot": 0,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "an extension recorded errors"
+  },
+  {
+   "expect": {
+    "evidence": "notApplicable",
+    "findings": [
+     {
+      "action": "reconcile",
+      "code": "pending_not_applied",
+      "severity": "warning",
+      "slot": null
+     }
+    ],
+    "intended": false,
+    "observed": "match",
+    "state": "scheduled"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": true,
+    "authorization": "approved",
+    "clockSuspicious": false,
+    "intendedSlots": [],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 1,
+    "policy": "loaded",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": true,
+      "shieldApplied": false,
+      "slot": 0,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "a change is due but has not been applied"
+  },
+  {
+   "expect": {
+    "evidence": "notApplicable",
+    "findings": [
+     {
+      "action": "chooseApps",
+      "code": "selection_empty",
+      "severity": "critical",
+      "slot": 0
+     },
+     {
+      "action": "reregister",
+      "code": "monitoring_missing",
+      "severity": "critical",
+      "slot": null
+     },
+     {
+      "action": "reregister",
+      "code": "monitor_not_running",
+      "severity": "warning",
+      "slot": null
+     },
+     {
+      "action": "none",
+      "code": "clock_suspicious",
+      "severity": "info",
+      "slot": null
+     }
+    ],
+    "intended": false,
+    "observed": "mismatch",
+    "state": "degraded"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": true,
+    "authorization": "approved",
+    "clockSuspicious": true,
+    "intendedSlots": [],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 4,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 0,
+    "policy": "loaded",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 0,
+      "referenced": true,
+      "shieldApplied": false,
+      "slot": 0,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "several problems at once"
+  },
+  {
+   "expect": {
+    "evidence": "notApplicable",
+    "findings": [
+     {
+      "action": "authorize",
+      "code": "authorization_required",
+      "severity": "critical",
+      "slot": null
+     }
+    ],
+    "intended": false,
+    "observed": "unknown",
+    "state": "awaitingAuthorization"
+   },
+   "facts": {
+    "activated": true,
+    "appGroupAvailable": true,
+    "authorization": "denied",
+    "clockSuspicious": false,
+    "intendedSlots": [
+     0
+    ],
+    "isSimulator": false,
+    "legacyShieldApplied": false,
+    "missedBoundaries": 0,
+    "monitoringFailures": 0,
+    "monitoringPlanned": [
+     "sv.w.0540.1020"
+    ],
+    "monitoringRegistered": [],
+    "monitoringUpToDate": true,
+    "nextStartKnown": true,
+    "pendingDue": 2,
+    "policy": "loaded",
+    "recentExtensionErrors": 0,
+    "secondsSinceShieldSeen": null,
+    "secondsSinceWindowStart": null,
+    "slots": [
+     {
+      "items": 4,
+      "referenced": true,
+      "shieldApplied": false,
+      "slot": 0,
+      "voided": false
+     }
+    ],
+    "timeZoneGrace": false
+   },
+   "name": "problems are not judged while access is missing"
+  }
+ ]
+}

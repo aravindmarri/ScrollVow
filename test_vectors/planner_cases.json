@@ -38,6 +38,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -78,6 +84,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -105,6 +117,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -132,6 +150,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -165,6 +189,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -205,6 +235,12 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -216,6 +252,12 @@
     "cooldownMinutes": 1440,
     "denyAppRemoval": false,
     "schedules": [],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
    }
   },
@@ -285,7 +327,136 @@
       ]
      }
     ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
     "strictMode": true
+   }
+  },
+  {
+   "activityNames": [
+    "sv.w.0540.1020"
+   ],
+   "name": "schedules of a draft vow are not registered",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "evening",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "Evening",
+      "vowId": "evenings",
+      "windows": [
+       {
+        "endMinute": 1320,
+        "startMinute": 1140,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": null,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "evenings",
+      "lastDay": 20520,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Reclaim my evenings",
+      "startDay": 20514
+     }
+    ]
+   }
+  },
+  {
+   "activityNames": [
+    "sv.w.0540.1020",
+    "sv.w.1140.1320"
+   ],
+   "name": "schedules of a made vow are registered before it starts",
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "evening",
+      "isEnabled": true,
+      "kind": "custom",
+      "name": "Evening",
+      "vowId": "evenings",
+      "windows": [
+       {
+        "endMinute": 1320,
+        "startMinute": 1140,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true,
+    "vows": [
+     {
+      "archivedSchedules": [],
+      "committedOn": 20514,
+      "cooldownMinutes": 1440,
+      "endedEarlyOn": null,
+      "id": "evenings",
+      "lastDay": 20534,
+      "mode": "vow",
+      "motivation": "",
+      "name": "Reclaim my evenings",
+      "startDay": 20524
+     }
+    ]
    }
   }
  ]

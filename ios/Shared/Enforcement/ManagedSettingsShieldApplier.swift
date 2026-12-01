@@ -4,11 +4,16 @@ import ManagedSettings
 
 /// The real `ShieldApplying`: system-level shields through ManagedSettings.
 ///
-/// Each protection source has its own *named* `ManagedSettingsStore`. iOS
-/// computes the effective restrictions from all stores together, so a source
-/// can only ever add shields; clearing the store of a source that has ended
-/// cannot remove the shields another source still holds. Stores with the same
+/// Each blocked list has its own *named* `ManagedSettingsStore`. iOS computes
+/// the effective restrictions from all stores together, so a list can only
+/// ever add shields; clearing the store of a list that is no longer needed
+/// cannot remove the shields another list still holds. Stores with the same
 /// name are shared between the app and its extensions.
+///
+/// Store names come from a fixed set of slots. Before iOS 26.5 there is no
+/// way to ask iOS which stores an app has configured, so a store with a name
+/// nobody remembers could shield for ever. With a fixed set the reconciler
+/// visits every one of them, every time.
 ///
 /// These are genuine Screen Time shields rendered by iOS. Nothing here draws an
 /// overlay, and the shields persist when the app and its extensions are not
@@ -20,24 +25,45 @@ final class ManagedSettingsShieldApplier: ShieldApplying {
         self.selectionStore = selectionStore
     }
 
-    static func storeName(for kind: ScheduleKind) -> ManagedSettingsStore.Name {
-        ManagedSettingsStore.Name("scrollvow." + kind.rawValue)
+    static func storeName(forSlot slot: Int) -> ManagedSettingsStore.Name {
+        ManagedSettingsStore.Name("scrollvow.list.\(slot)")
+    }
+
+    /// Names used when there was one store per kind of schedule. They are
+    /// never written any more, only cleared.
+    static var legacyStoreNames: [ManagedSettingsStore.Name] {
+        ScheduleKind.allCases.map { ManagedSettingsStore.Name("scrollvow." + $0.rawValue) }
     }
 
     static let guardStoreName = ManagedSettingsStore.Name("scrollvow.guard")
 
-    private func managedStore(for kind: ScheduleKind) -> ManagedSettingsStore {
-        ManagedSettingsStore(named: ManagedSettingsShieldApplier.storeName(for: kind))
+    private func managedStore(forSlot slot: Int) -> ManagedSettingsStore {
+        ManagedSettingsStore(named: ManagedSettingsShieldApplier.storeName(forSlot: slot))
     }
 
-    func applyShield(for kind: ScheduleKind) -> Bool {
-        guard let selection = selectionStore.load(.current), !SelectionStore.isEmpty(selection) else {
+    private static func isShielding(_ store: ManagedSettingsStore) -> Bool {
+        let shield = store.shield
+        return shield.applications != nil
+            || shield.applicationCategories != nil
+            || shield.webDomains != nil
+            || shield.webDomainCategories != nil
+    }
+
+    private static func clear(_ store: ManagedSettingsStore) {
+        store.shield.applications = nil
+        store.shield.applicationCategories = nil
+        store.shield.webDomains = nil
+        store.shield.webDomainCategories = nil
+    }
+
+    func applyShield(forSlot slot: Int) -> Bool {
+        guard let selection = selectionStore.load(slot: slot), !SelectionStore.isEmpty(selection) else {
             // Nothing to shield. Make sure a stale shield is not left behind.
-            clearShield(for: kind)
+            clearShield(forSlot: slot)
             return false
         }
 
-        let store = managedStore(for: kind)
+        let store = managedStore(forSlot: slot)
         let applications = selection.applicationTokens
         let categories = selection.categoryTokens
         let webDomains = selection.webDomainTokens
@@ -56,20 +82,24 @@ final class ManagedSettingsShieldApplier: ShieldApplying {
         return true
     }
 
-    func clearShield(for kind: ScheduleKind) {
-        let store = managedStore(for: kind)
-        store.shield.applications = nil
-        store.shield.applicationCategories = nil
-        store.shield.webDomains = nil
-        store.shield.webDomainCategories = nil
+    func clearShield(forSlot slot: Int) {
+        ManagedSettingsShieldApplier.clear(managedStore(forSlot: slot))
     }
 
-    func isShieldApplied(for kind: ScheduleKind) -> Bool {
-        let shield = managedStore(for: kind).shield
-        return shield.applications != nil
-            || shield.applicationCategories != nil
-            || shield.webDomains != nil
-            || shield.webDomainCategories != nil
+    func isShieldApplied(forSlot slot: Int) -> Bool {
+        ManagedSettingsShieldApplier.isShielding(managedStore(forSlot: slot))
+    }
+
+    func clearLegacyShields() {
+        for name in ManagedSettingsShieldApplier.legacyStoreNames {
+            ManagedSettingsShieldApplier.clear(ManagedSettingsStore(named: name))
+        }
+    }
+
+    func isLegacyShieldApplied() -> Bool {
+        ManagedSettingsShieldApplier.legacyStoreNames.contains { name in
+            ManagedSettingsShieldApplier.isShielding(ManagedSettingsStore(named: name))
+        }
     }
 
     func setRemovalGuard(_ enabled: Bool) {

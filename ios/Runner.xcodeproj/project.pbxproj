@@ -12,12 +12,14 @@
 		07660053DC1D4CB9922A45A3 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 97F07EE3BFA935DD6102E281 /* PrivacyInfo.xcprivacy */; };
 		07A27D1E398CD0DA649C5D88 /* ProtectionApi.g.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39DFC896DFECB6E5BDDBCFEC /* ProtectionApi.g.swift */; };
 		088FB1ABA45DF90A061FD20D /* WeekCoverage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D4830440B1221AF0CC21228 /* WeekCoverage.swift */; };
+		089A7BBBA5C411AE9ABCFA6F /* PolicySimulator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A33A99B362ED3909B3704DE /* PolicySimulator.swift */; };
 		0C465B829EE7E5DDF46DAF69 /* ShieldCopywriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5C34DF73D4EBF3DAA268173 /* ShieldCopywriter.swift */; };
 		0D3F95315AAFC38DB910BE7D /* StateDirectory.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1DD2DDE8063374F6AF8B055 /* StateDirectory.swift */; };
 		0E8537F7493A94A673AA4D0E /* SVShieldConfigurationExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 375281CAE3785CFD50F033D8 /* SVShieldConfigurationExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		173996B09BCB6805ACA0C41F /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 97F07EE3BFA935DD6102E281 /* PrivacyInfo.xcprivacy */; };
 		17C3EAC67FFAF8FFE8B3BC73 /* DiagnosticsLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9844C6C47716CF4C95A15A70 /* DiagnosticsLog.swift */; };
+		17DA65B9612DF7DFA7D66634 /* IntegrityMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BF9BAC2E2B9D93453EE9B40 /* IntegrityMonitor.swift */; };
 		1983262338DFB8262F337601 /* StateDirectory.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1DD2DDE8063374F6AF8B055 /* StateDirectory.swift */; };
 		1E2632788E8C2488D152E18C /* RoutineValidator.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3EC9CE7814059B78CAE7699 /* RoutineValidator.swift */; };
 		2417B65D640159AFC991025C /* UsageReportViewFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A32EAB833B559975ECF5408 /* UsageReportViewFactory.swift */; };
@@ -35,11 +37,13 @@
 		36EBACB3DF4B17DFA036DA6C /* ScheduleEvaluator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 526D034C416EFAAC04CD3E2F /* ScheduleEvaluator.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
 		3CEC640DE21EBAEA4BB9455E /* PolicyModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F3856B0BD032689A8F98A2F /* PolicyModels.swift */; };
+		420B9E5EA4BEF4088DBF381A /* PolicySimulator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A33A99B362ED3909B3704DE /* PolicySimulator.swift */; };
 		43734CAB436D2AEF89927769 /* PolicyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E8C146CDEED1F65E63573C9 /* PolicyStore.swift */; };
 		43AC359ED4B88830677352DD /* ShieldCopywriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5C34DF73D4EBF3DAA268173 /* ShieldCopywriter.swift */; };
 		524F503B769F99747017DF4A /* ReportExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = D47026F84D8FF0B698143B22 /* ReportExtension.swift */; };
 		538CA1F0B954D8BD48F438AC /* PinVault.swift in Sources */ = {isa = PBXBuildFile; fileRef = 622D5EE36218C76C997CA4D2 /* PinVault.swift */; };
 		55F2F306CA3A75E8FF1939A1 /* WeekCoverage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D4830440B1221AF0CC21228 /* WeekCoverage.swift */; };
+		5860B4DC01C2089EBC9BAF99 /* VowEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E6C9ECD8931660A4F3F010E /* VowEngine.swift */; };
 		5A573AC2BB6131713CFE85AB /* DiagnosticsLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9844C6C47716CF4C95A15A70 /* DiagnosticsLog.swift */; };
 		5D7A03E152E83B7133DEF786 /* StrictModeEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9637E10F0812F04F7F7E064F /* StrictModeEngine.swift */; };
 		5D8EE9E5F6047325F66E7980 /* ProtectionReconciler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10D3C72F43E51827FD6AC6C8 /* ProtectionReconciler.swift */; };
@@ -48,30 +52,38 @@
 		62602993C860AEDA82AD8901 /* ProtectionReconciler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10D3C72F43E51827FD6AC6C8 /* ProtectionReconciler.swift */; };
 		64CBFF559DBAAFBAC7A2E8C0 /* StateDirectory.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1DD2DDE8063374F6AF8B055 /* StateDirectory.swift */; };
 		6643B226165FB603FE170866 /* ConservativeClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C789F27E1312F73B1F2A4EB /* ConservativeClock.swift */; };
+		6B4E97A7F6A4DA4BD89FAF75 /* PolicySimulator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A33A99B362ED3909B3704DE /* PolicySimulator.swift */; };
 		6C130C0871AA6E97870175C1 /* SecureStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B864C644CC1136C8D048ABF /* SecureStore.swift */; };
 		6CB96256BC64E8AA1A1E8F16 /* RuntimeState.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFD7FDB9FF82BC567D572A0A /* RuntimeState.swift */; };
+		6E20BCE9D2665536E935EA30 /* ChangeHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24EB38248C23A8EE1A1CC0DE /* ChangeHistory.swift */; };
 		746A9325219F6969F340F490 /* SelectionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F077ED83CA77E62B78F81353 /* SelectionStore.swift */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		74BB88BB40EE6E341A1D47A2 /* ShieldCopywriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5C34DF73D4EBF3DAA268173 /* ShieldCopywriter.swift */; };
+		775E1128527FF3DC1411BA00 /* ChangeHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24EB38248C23A8EE1A1CC0DE /* ChangeHistory.swift */; };
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 		7D560B576BC98430E04AB40E /* PolicyValidator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C3AD414634DF6D8A39CD62C /* PolicyValidator.swift */; };
 		7EBEDB1DC7BF1FEE044D3064 /* AIBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C90A8F789E785DD77A5AA81 /* AIBackend.swift */; };
+		83361CEFF5412ECD09F0BF6B /* ChangeHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24EB38248C23A8EE1A1CC0DE /* ChangeHistory.swift */; };
 		85170D4CB56CA30A12BDE0E6 /* RoutineValidator.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3EC9CE7814059B78CAE7699 /* RoutineValidator.swift */; };
 		8629410E9067B7ECFF4CDC21 /* ScheduleEvaluator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 526D034C416EFAAC04CD3E2F /* ScheduleEvaluator.swift */; };
+		86330568B16668F5427F0924 /* IntegrityMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BF9BAC2E2B9D93453EE9B40 /* IntegrityMonitor.swift */; };
 		87BCD84B6A4D7C88915156B9 /* StrictModeEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9637E10F0812F04F7F7E064F /* StrictModeEngine.swift */; };
+		8830FB71ACD285000F6B1AFB /* PolicySimulator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A33A99B362ED3909B3704DE /* PolicySimulator.swift */; };
 		8B817D2CD2ED63C66B4F36C6 /* PolicyModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F3856B0BD032689A8F98A2F /* PolicyModels.swift */; };
 		8E1819188B663BD2C627C33C /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 97F07EE3BFA935DD6102E281 /* PrivacyInfo.xcprivacy */; };
 		8F8630F22E656ADA658F7FD5 /* SecureStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B864C644CC1136C8D048ABF /* SecureStore.swift */; };
 		90A75942EC50EC9F2142144C /* PinVault.swift in Sources */ = {isa = PBXBuildFile; fileRef = 622D5EE36218C76C997CA4D2 /* PinVault.swift */; };
 		90E2273DC507C1EE6D71CD43 /* RoutineValidator.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3EC9CE7814059B78CAE7699 /* RoutineValidator.swift */; };
 		9333E63ADCAD8DA3CF1D4258 /* RuntimeState.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFD7FDB9FF82BC567D572A0A /* RuntimeState.swift */; };
+		936749FBD26D9E5009BAD396 /* IntegrityMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BF9BAC2E2B9D93453EE9B40 /* IntegrityMonitor.swift */; };
 		9432E5F0C95BB1BCE0923092 /* MonitoringScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = A349CBB0202D573592B8296A /* MonitoringScheduler.swift */; };
 		9684C9F68733BD5CE8750451 /* StrictModeEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9637E10F0812F04F7F7E064F /* StrictModeEngine.swift */; };
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		9A5396D6117D9BD5D3A355F6 /* StrictModeEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9637E10F0812F04F7F7E064F /* StrictModeEngine.swift */; };
+		9C4B93B0F434D6C6AAAAD325 /* ChangeHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24EB38248C23A8EE1A1CC0DE /* ChangeHistory.swift */; };
 		9D856EAA3A5F273D2D0C4E68 /* PolicyValidator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C3AD414634DF6D8A39CD62C /* PolicyValidator.swift */; };
 		A27D2D76830C1577F1AC9650 /* ScheduleEvaluator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 526D034C416EFAAC04CD3E2F /* ScheduleEvaluator.swift */; };
 		A2C4B77D3804064B4CC8E0DE /* BridgeMappers.swift in Sources */ = {isa = PBXBuildFile; fileRef = E211C80B78594D9B4F0CC125 /* BridgeMappers.swift */; };
@@ -80,11 +92,13 @@
 		ABEE23EDE2B62954B8B59E9D /* ShieldConfigurationExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9CA7466758764C48102522B /* ShieldConfigurationExtension.swift */; };
 		AC622DC5EA3EF5B8F35C6E27 /* PolicyModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F3856B0BD032689A8F98A2F /* PolicyModels.swift */; };
 		AC8E1DCB753BB053FBFEFEDE /* SecureStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B864C644CC1136C8D048ABF /* SecureStore.swift */; };
+		AD2608EF93C70652B016C721 /* VowEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E6C9ECD8931660A4F3F010E /* VowEngine.swift */; };
 		B351FC5AACE8D4F50CDE8FA3 /* PinVault.swift in Sources */ = {isa = PBXBuildFile; fileRef = 622D5EE36218C76C997CA4D2 /* PinVault.swift */; };
 		B544E3341F3E2180ECEED9F5 /* RuntimeState.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFD7FDB9FF82BC567D572A0A /* RuntimeState.swift */; };
 		C18266D2A7415E47066AD152 /* ManagedSettingsShieldApplier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78FEDFA27449FFC73CFAFDC3 /* ManagedSettingsShieldApplier.swift */; };
 		C273DFD5B8687C2786A829D6 /* ProtectionReconciler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10D3C72F43E51827FD6AC6C8 /* ProtectionReconciler.swift */; };
 		C53806F6905A53720D5DA1C5 /* ActivityPickerPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 649955C0001315B5E3FA7A60 /* ActivityPickerPresenter.swift */; };
+		D055414BCBCAFC2D39BD3838 /* VowEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E6C9ECD8931660A4F3F010E /* VowEngine.swift */; };
 		D1CB010A52C2DDCC750CDB4A /* ShieldActionExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E8B4FD599836F9539AF563D /* ShieldActionExtension.swift */; };
 		D35B9EF7E9679CCC26F62C69 /* AppEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A473AD070343A07921C406A /* AppEngine.swift */; };
 		D58FC6F4152E041D81E13B05 /* ProtectionBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AC79C80A10A27A7B0B35C41 /* ProtectionBridge.swift */; };
@@ -98,7 +112,9 @@
 		EA35516BF2A0542CDBD7464F /* AppEngine+Changes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E0B64E7CDD68417DAAA2672 /* AppEngine+Changes.swift */; };
 		ECD3F64AB7082CD03FDD4162 /* RuntimeState.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFD7FDB9FF82BC567D572A0A /* RuntimeState.swift */; };
 		F000C395F2D95EF5C424E406 /* ShieldCopywriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5C34DF73D4EBF3DAA268173 /* ShieldCopywriter.swift */; };
+		F132EFA33CD801310B91CF3B /* VowEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E6C9ECD8931660A4F3F010E /* VowEngine.swift */; };
 		F4C45AB40A83686630DA9FCE /* PolicyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E8C146CDEED1F65E63573C9 /* PolicyStore.swift */; };
+		F51BB43EF72712CA6EBC2AFF /* IntegrityMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BF9BAC2E2B9D93453EE9B40 /* IntegrityMonitor.swift */; };
 		F5F2A866C7D6E0FCA71F71D4 /* WeekCoverage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D4830440B1221AF0CC21228 /* WeekCoverage.swift */; };
 		F770C4B9A8B1855E00741278 /* ManagedSettingsShieldApplier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78FEDFA27449FFC73CFAFDC3 /* ManagedSettingsShieldApplier.swift */; };
 		F80B653A70D10D017B5EA6CC /* StateDirectory.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1DD2DDE8063374F6AF8B055 /* StateDirectory.swift */; };
@@ -183,6 +199,7 @@
 		1C5C35D62AD66D2BFB76A42D /* SVShieldActionExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SVShieldActionExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		1CD64C37A45B48526B19631C /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
 		247B0799C923EB84259F8AE9 /* SVMonitorExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SVMonitorExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		24EB38248C23A8EE1A1CC0DE /* ChangeHistory.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChangeHistory.swift; sourceTree = "<group>"; };
 		2A473AD070343A07921C406A /* AppEngine.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppEngine.swift; sourceTree = "<group>"; };
 		2C90A8F789E785DD77A5AA81 /* AIBackend.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AIBackend.swift; sourceTree = "<group>"; };
 		2D4830440B1221AF0CC21228 /* WeekCoverage.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WeekCoverage.swift; sourceTree = "<group>"; };
@@ -207,9 +224,12 @@
 		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
 		78FEDFA27449FFC73CFAFDC3 /* ManagedSettingsShieldApplier.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ManagedSettingsShieldApplier.swift; sourceTree = "<group>"; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Release.xcconfig; path = Flutter/Release.xcconfig; sourceTree = "<group>"; };
+		7BF9BAC2E2B9D93453EE9B40 /* IntegrityMonitor.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = IntegrityMonitor.swift; sourceTree = "<group>"; };
 		7E0B64E7CDD68417DAAA2672 /* AppEngine+Changes.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "AppEngine+Changes.swift"; sourceTree = "<group>"; };
+		8A33A99B362ED3909B3704DE /* PolicySimulator.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PolicySimulator.swift; sourceTree = "<group>"; };
 		8B85626744DF405A68CC4F5A /* NotificationService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
 		8D1F5C643599EBC4A9823EA5 /* AuthorizationService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AuthorizationService.swift; sourceTree = "<group>"; };
+		8E6C9ECD8931660A4F3F010E /* VowEngine.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VowEngine.swift; sourceTree = "<group>"; };
 		8E8B4FD599836F9539AF563D /* ShieldActionExtension.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ShieldActionExtension.swift; sourceTree = "<group>"; };
 		8EFBCBDA76F541D0F1B4A0C3 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		9637E10F0812F04F7F7E064F /* StrictModeEngine.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = StrictModeEngine.swift; sourceTree = "<group>"; };
@@ -282,6 +302,14 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		0758225806B69F4312A6562C /* Vows */ = {
+			isa = PBXGroup;
+			children = (
+				8E6C9ECD8931660A4F3F010E /* VowEngine.swift */,
+			);
+			path = Vows;
+			sourceTree = "<group>";
+		};
 		19F89044896589B50CCAEF97 /* ShieldConfiguration */ = {
 			isa = PBXGroup;
 			children = (
@@ -317,6 +345,14 @@
 			path = Reconcile;
 			sourceTree = "<group>";
 		};
+		2E81F2B95E44058483CC6466 /* Simulation */ = {
+			isa = PBXGroup;
+			children = (
+				8A33A99B362ED3909B3704DE /* PolicySimulator.swift */,
+			);
+			path = Simulation;
+			sourceTree = "<group>";
+		};
 		32661855BED753E7A0ADB10D /* Models */ = {
 			isa = PBXGroup;
 			children = (
@@ -328,6 +364,7 @@
 		36FFD573CE6030EFA206E89E /* Policy */ = {
 			isa = PBXGroup;
 			children = (
+				24EB38248C23A8EE1A1CC0DE /* ChangeHistory.swift */,
 				9E8C146CDEED1F65E63573C9 /* PolicyStore.swift */,
 				3C3AD414634DF6D8A39CD62C /* PolicyValidator.swift */,
 				9637E10F0812F04F7F7E064F /* StrictModeEngine.swift */,
@@ -389,6 +426,14 @@
 				97F07EE3BFA935DD6102E281 /* PrivacyInfo.xcprivacy */,
 			);
 			path = Resources;
+			sourceTree = "<group>";
+		};
+		7CB4FFBF217580D5F502CE75 /* Integrity */ = {
+			isa = PBXGroup;
+			children = (
+				7BF9BAC2E2B9D93453EE9B40 /* IntegrityMonitor.swift */,
+			);
+			path = Integrity;
 			sourceTree = "<group>";
 		};
 		7CEB2F70E727F7E692E938A3 /* Support */ = {
@@ -508,12 +553,15 @@
 			isa = PBXGroup;
 			children = (
 				817AFB995736127B27B81EC8 /* AI */,
+				7CB4FFBF217580D5F502CE75 /* Integrity */,
 				32661855BED753E7A0ADB10D /* Models */,
 				36FFD573CE6030EFA206E89E /* Policy */,
 				26548001DD03B1B4CCD268AB /* Reconcile */,
 				F426A1F2E7874AEF7D98257F /* Security */,
+				2E81F2B95E44058483CC6466 /* Simulation */,
 				7CEB2F70E727F7E692E938A3 /* Support */,
 				D97966AFFF78419B661252FB /* Time */,
+				0758225806B69F4312A6562C /* Vows */,
 			);
 			path = ScrollVowCore;
 			sourceTree = "<group>";
@@ -777,7 +825,9 @@
 			files = (
 				029CF168AAA46E91081EAC58 /* DeviceActivityMonitorExtension.swift in Sources */,
 				85170D4CB56CA30A12BDE0E6 /* RoutineValidator.swift in Sources */,
+				86330568B16668F5427F0924 /* IntegrityMonitor.swift in Sources */,
 				AC622DC5EA3EF5B8F35C6E27 /* PolicyModels.swift in Sources */,
+				775E1128527FF3DC1411BA00 /* ChangeHistory.swift in Sources */,
 				2E43F32BFBB793655735355B /* PolicyStore.swift in Sources */,
 				DA75D70B26CBCE93BD5FFE12 /* PolicyValidator.swift in Sources */,
 				5D7A03E152E83B7133DEF786 /* StrictModeEngine.swift in Sources */,
@@ -786,11 +836,13 @@
 				0C465B829EE7E5DDF46DAF69 /* ShieldCopywriter.swift in Sources */,
 				2AF4B234F5D0FC7BC9468086 /* PinVault.swift in Sources */,
 				2E8B6D8CDA87D01725D21D3E /* SecureStore.swift in Sources */,
+				420B9E5EA4BEF4088DBF381A /* PolicySimulator.swift in Sources */,
 				35BC4620ED1774D1715CA6C5 /* DiagnosticsLog.swift in Sources */,
 				1983262338DFB8262F337601 /* StateDirectory.swift in Sources */,
 				2AAB77E63CBEF7915CBB8B16 /* ConservativeClock.swift in Sources */,
 				36EBACB3DF4B17DFA036DA6C /* ScheduleEvaluator.swift in Sources */,
 				F5F2A866C7D6E0FCA71F71D4 /* WeekCoverage.swift in Sources */,
+				AD2608EF93C70652B016C721 /* VowEngine.swift in Sources */,
 				F770C4B9A8B1855E00741278 /* ManagedSettingsShieldApplier.swift in Sources */,
 				D68FB7FCED41763C5918383B /* SelectionStore.swift in Sources */,
 			);
@@ -825,7 +877,9 @@
 				7EBEDB1DC7BF1FEE044D3064 /* AIBackend.swift in Sources */,
 				5F7EB47A747041C01F27732D /* AIService.swift in Sources */,
 				90E2273DC507C1EE6D71CD43 /* RoutineValidator.swift in Sources */,
+				936749FBD26D9E5009BAD396 /* IntegrityMonitor.swift in Sources */,
 				3CEC640DE21EBAEA4BB9455E /* PolicyModels.swift in Sources */,
+				83361CEFF5412ECD09F0BF6B /* ChangeHistory.swift in Sources */,
 				43734CAB436D2AEF89927769 /* PolicyStore.swift in Sources */,
 				9D856EAA3A5F273D2D0C4E68 /* PolicyValidator.swift in Sources */,
 				9684C9F68733BD5CE8750451 /* StrictModeEngine.swift in Sources */,
@@ -834,11 +888,13 @@
 				F000C395F2D95EF5C424E406 /* ShieldCopywriter.swift in Sources */,
 				B351FC5AACE8D4F50CDE8FA3 /* PinVault.swift in Sources */,
 				8F8630F22E656ADA658F7FD5 /* SecureStore.swift in Sources */,
+				089A7BBBA5C411AE9ABCFA6F /* PolicySimulator.swift in Sources */,
 				5A573AC2BB6131713CFE85AB /* DiagnosticsLog.swift in Sources */,
 				0D3F95315AAFC38DB910BE7D /* StateDirectory.swift in Sources */,
 				29D13F01E140473620994509 /* ConservativeClock.swift in Sources */,
 				312F9F9A3DFDA56F82010149 /* ScheduleEvaluator.swift in Sources */,
 				088FB1ABA45DF90A061FD20D /* WeekCoverage.swift in Sources */,
+				5860B4DC01C2089EBC9BAF99 /* VowEngine.swift in Sources */,
 				C18266D2A7415E47066AD152 /* ManagedSettingsShieldApplier.swift in Sources */,
 				746A9325219F6969F340F490 /* SelectionStore.swift in Sources */,
 			);
@@ -850,7 +906,9 @@
 			files = (
 				ABEE23EDE2B62954B8B59E9D /* ShieldConfigurationExtension.swift in Sources */,
 				60F8197BCA4B286F38FB9C1D /* RoutineValidator.swift in Sources */,
+				F51BB43EF72712CA6EBC2AFF /* IntegrityMonitor.swift in Sources */,
 				03B2AF14002DD6F9C4B22C20 /* PolicyModels.swift in Sources */,
+				9C4B93B0F434D6C6AAAAD325 /* ChangeHistory.swift in Sources */,
 				E20FD622CD699682415F393C /* PolicyStore.swift in Sources */,
 				319BA3DB886C91378F993BBF /* PolicyValidator.swift in Sources */,
 				9A5396D6117D9BD5D3A355F6 /* StrictModeEngine.swift in Sources */,
@@ -859,11 +917,13 @@
 				43AC359ED4B88830677352DD /* ShieldCopywriter.swift in Sources */,
 				538CA1F0B954D8BD48F438AC /* PinVault.swift in Sources */,
 				AC8E1DCB753BB053FBFEFEDE /* SecureStore.swift in Sources */,
+				8830FB71ACD285000F6B1AFB /* PolicySimulator.swift in Sources */,
 				2B487605C73EF1DAD5F1F69C /* DiagnosticsLog.swift in Sources */,
 				F80B653A70D10D017B5EA6CC /* StateDirectory.swift in Sources */,
 				6643B226165FB603FE170866 /* ConservativeClock.swift in Sources */,
 				8629410E9067B7ECFF4CDC21 /* ScheduleEvaluator.swift in Sources */,
 				D667AAC91E48A402BCF46DEC /* WeekCoverage.swift in Sources */,
+				D055414BCBCAFC2D39BD3838 /* VowEngine.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -873,7 +933,9 @@
 			files = (
 				D1CB010A52C2DDCC750CDB4A /* ShieldActionExtension.swift in Sources */,
 				1E2632788E8C2488D152E18C /* RoutineValidator.swift in Sources */,
+				17DA65B9612DF7DFA7D66634 /* IntegrityMonitor.swift in Sources */,
 				8B817D2CD2ED63C66B4F36C6 /* PolicyModels.swift in Sources */,
+				6E20BCE9D2665536E935EA30 /* ChangeHistory.swift in Sources */,
 				F4C45AB40A83686630DA9FCE /* PolicyStore.swift in Sources */,
 				7D560B576BC98430E04AB40E /* PolicyValidator.swift in Sources */,
 				87BCD84B6A4D7C88915156B9 /* StrictModeEngine.swift in Sources */,
@@ -882,11 +944,13 @@
 				74BB88BB40EE6E341A1D47A2 /* ShieldCopywriter.swift in Sources */,
 				90A75942EC50EC9F2142144C /* PinVault.swift in Sources */,
 				6C130C0871AA6E97870175C1 /* SecureStore.swift in Sources */,
+				6B4E97A7F6A4DA4BD89FAF75 /* PolicySimulator.swift in Sources */,
 				17C3EAC67FFAF8FFE8B3BC73 /* DiagnosticsLog.swift in Sources */,
 				64CBFF559DBAAFBAC7A2E8C0 /* StateDirectory.swift in Sources */,
 				A5196F11AA4297FDFF30FB87 /* ConservativeClock.swift in Sources */,
 				A27D2D76830C1577F1AC9650 /* ScheduleEvaluator.swift in Sources */,
 				55F2F306CA3A75E8FF1939A1 /* WeekCoverage.swift in Sources */,
+				F132EFA33CD801310B91CF3B /* VowEngine.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

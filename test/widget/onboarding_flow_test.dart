@@ -185,7 +185,7 @@ void main() {
     ]);
     // Onboarding is left for the tabbed app, on the Home tab.
     expect(find.byType(NavigationBar), findsOneWidget);
-    expect(find.text('Protected'), findsOneWidget);
+    expect(find.text('Active'), findsOneWidget);
   });
 
   testWidgets('back returns to the previous step without losing answers', (tester) async {

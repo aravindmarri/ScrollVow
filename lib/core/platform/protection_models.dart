@@ -1,9 +1,31 @@
 import 'package:meta/meta.dart';
 
+import '../../features/protection/domain/integrity.dart';
 import '../../features/protection/domain/strict_policy.dart';
 import '../../features/schedules/domain/schedule_models.dart';
+import '../../features/vows/domain/vow_models.dart';
 
+export '../../features/protection/domain/integrity.dart'
+    show
+        EvidenceLevel,
+        FindingAction,
+        FindingSeverity,
+        IntegrityCode,
+        IntegrityFinding,
+        IntegrityReport,
+        IntegrityState,
+        ObservedState;
+export '../../features/protection/domain/policy_simulator.dart'
+    show
+        PolicySimulation,
+        SimulatedDay,
+        SimulationMarker,
+        SimulationNote,
+        SimulationNoteCode,
+        SimulationSegment;
 export '../../features/protection/domain/strict_policy.dart' show ReductionReason;
+export '../../features/schedules/domain/schedule_models.dart' show SelectionList;
+export '../../features/vows/domain/vow_models.dart' show LocalDay, Vow, VowMode, VowState;
 
 // Domain models for everything that crosses the native bridge. The generated
 // Pigeon DTOs are converted to and from these in exactly one file
@@ -68,6 +90,7 @@ class SelectionSummary {
     this.outcome = SelectionOutcome.unchanged,
     this.pendingEffectiveAt,
     this.message,
+    this.slot = SelectionList.mainSlot,
   });
 
   static const SelectionSummary empty = SelectionSummary(
@@ -76,6 +99,8 @@ class SelectionSummary {
     webDomainCount: 0,
   );
 
+  /// The blocked list this is about. 0 is the main list.
+  final int slot;
   final int applicationCount;
   final int categoryCount;
   final int webDomainCount;
@@ -114,6 +139,12 @@ enum PolicyOperationKind {
   commitSelectionDraft,
   removeAccountabilityPin,
   resetAccountabilityPin,
+  upsertSelectionList,
+  deleteSelectionList,
+  upsertVow,
+  commitVow,
+  endVow,
+  deleteVow,
 }
 
 @immutable
@@ -124,6 +155,9 @@ class PolicyChangeRequest {
     this.scheduleId,
     this.boolValue,
     this.intValue,
+    this.stringValue,
+    this.vow,
+    this.vowId,
     this.accountabilityPin,
   });
 
@@ -142,8 +176,12 @@ class PolicyChangeRequest {
   const PolicyChangeRequest.setDenyAppRemoval({required bool enabled})
     : this._(kind: PolicyOperationKind.setDenyAppRemoval, boolValue: enabled);
 
-  const PolicyChangeRequest.commitSelectionDraft()
-    : this._(kind: PolicyOperationKind.commitSelectionDraft);
+  /// Schedules the selection draft parked for the list in [slot].
+  const PolicyChangeRequest.commitSelectionDraft({int slot = SelectionList.mainSlot})
+    : this._(
+        kind: PolicyOperationKind.commitSelectionDraft,
+        intValue: slot == SelectionList.mainSlot ? null : slot,
+      );
 
   const PolicyChangeRequest.removeAccountabilityPin()
     : this._(kind: PolicyOperationKind.removeAccountabilityPin);
@@ -151,11 +189,42 @@ class PolicyChangeRequest {
   const PolicyChangeRequest.resetAccountabilityPin()
     : this._(kind: PolicyOperationKind.resetAccountabilityPin);
 
+  /// Creates a blocked list. The engine picks its slot.
+  const PolicyChangeRequest.createSelectionList(String name)
+    : this._(kind: PolicyOperationKind.upsertSelectionList, stringValue: name);
+
+  const PolicyChangeRequest.renameSelectionList(int slot, String name)
+    : this._(kind: PolicyOperationKind.upsertSelectionList, intValue: slot, stringValue: name);
+
+  /// Refused by the engine while any schedule uses the list.
+  const PolicyChangeRequest.deleteSelectionList(int slot)
+    : this._(kind: PolicyOperationKind.deleteSelectionList, intValue: slot);
+
+  /// Creates a draft vow, or edits one. Only the name, motivation, mode,
+  /// days and change delay are read.
+  const PolicyChangeRequest.upsertVow(Vow vow)
+    : this._(kind: PolicyOperationKind.upsertVow, vow: vow);
+
+  /// Makes the draft vow [vowId]. From then on weakening it waits.
+  const PolicyChangeRequest.commitVow(String vowId)
+    : this._(kind: PolicyOperationKind.commitVow, vowId: vowId);
+
+  /// Ends the vow [vowId] early. Waits for the vow's change delay.
+  const PolicyChangeRequest.endVow(String vowId)
+    : this._(kind: PolicyOperationKind.endVow, vowId: vowId);
+
+  /// Deletes a draft, or a vow that has finished, with its schedules.
+  const PolicyChangeRequest.deleteVow(String vowId)
+    : this._(kind: PolicyOperationKind.deleteVow, vowId: vowId);
+
   final PolicyOperationKind kind;
   final FocusSchedule? schedule;
   final String? scheduleId;
   final bool? boolValue;
   final int? intValue;
+  final String? stringValue;
+  final Vow? vow;
+  final String? vowId;
 
   /// Held only for the duration of one bridge call. Never logged or stored.
   final String? accountabilityPin;
@@ -166,6 +235,9 @@ class PolicyChangeRequest {
     scheduleId: scheduleId,
     boolValue: boolValue,
     intValue: intValue,
+    stringValue: stringValue,
+    vow: vow,
+    vowId: vowId,
     accountabilityPin: pin,
   );
 
@@ -192,8 +264,9 @@ class PolicyChangeRequest {
       kind: StrictOperationKind.setDenyAppRemoval,
       boolValue: boolValue,
     ),
-    PolicyOperationKind.commitSelectionDraft => const StrictOperation(
+    PolicyOperationKind.commitSelectionDraft => StrictOperation(
       kind: StrictOperationKind.replaceSelection,
+      intValue: intValue,
     ),
     PolicyOperationKind.removeAccountabilityPin => const StrictOperation(
       kind: StrictOperationKind.removeAccountabilityPin,
@@ -202,6 +275,25 @@ class PolicyChangeRequest {
     PolicyOperationKind.resetAccountabilityPin => const StrictOperation(
       kind: StrictOperationKind.removeAccountabilityPin,
       boolValue: true,
+    ),
+    PolicyOperationKind.upsertSelectionList => StrictOperation(
+      kind: StrictOperationKind.upsertSelectionList,
+      intValue: intValue,
+      stringValue: stringValue,
+    ),
+    PolicyOperationKind.deleteSelectionList => StrictOperation(
+      kind: StrictOperationKind.deleteSelectionList,
+      intValue: intValue,
+    ),
+    PolicyOperationKind.upsertVow => StrictOperation(kind: StrictOperationKind.upsertVow, vow: vow),
+    PolicyOperationKind.commitVow => StrictOperation(
+      kind: StrictOperationKind.commitVow,
+      vowId: vowId,
+    ),
+    PolicyOperationKind.endVow => StrictOperation(kind: StrictOperationKind.endVow, vowId: vowId),
+    PolicyOperationKind.deleteVow => StrictOperation(
+      kind: StrictOperationKind.deleteVow,
+      vowId: vowId,
     ),
   };
 }
@@ -283,6 +375,10 @@ class PolicySnapshot {
     required this.categoryCount,
     required this.webDomainCount,
     required this.isReadable,
+    this.selectionLists = const [],
+    this.vows = const [],
+    this.vowStates = const {},
+    this.today = 0,
     this.activatedAt,
     this.loadIssue,
   });
@@ -309,6 +405,22 @@ class PolicySnapshot {
   final bool denyAppRemoval;
   final List<FocusSchedule> schedules;
   final List<PendingChange> pendingChanges;
+
+  /// The blocked lists besides the main one, in slot order.
+  final List<SelectionList> selectionLists;
+
+  /// Vows, drafts included.
+  final List<Vow> vows;
+
+  /// The state of each vow by id, worked out by the engine for [today].
+  final Map<String, VowState> vowStates;
+
+  /// The day the engine took to be today, as a [LocalDay] number. A vow's
+  /// days are counted from it. Earlier than the device's day while the
+  /// clock looks tampered with.
+  final int today;
+
+  /// Counts of the main list.
   final int applicationCount;
   final int categoryCount;
   final int webDomainCount;
@@ -324,13 +436,34 @@ class PolicySnapshot {
     cooldownMinutes: cooldownMinutes,
     denyAppRemoval: denyAppRemoval,
     schedules: schedules,
+    selectionLists: selectionLists,
+    mainItemCount: applicationCount + categoryCount + webDomainCount,
+    vows: vows,
   );
+
+  Vow? vowWithId(String identifier) => rules.vowWithId(identifier);
+
+  /// The engine's state for [vow]. A vow the engine did not report on is
+  /// treated as a draft, which shields nothing.
+  VowState stateOf(Vow vow) => vowStates[vow.id] ?? VowState.draft;
+
+  /// The schedules that belong to the vow [vowId], switched on or not.
+  List<FocusSchedule> schedulesOf(String vowId) => [
+    for (final schedule in schedules)
+      if (schedule.vowId == vowId) schedule,
+  ];
 
   SelectionSummary get selection => SelectionSummary(
     applicationCount: applicationCount,
     categoryCount: categoryCount,
     webDomainCount: webDomainCount,
   );
+
+  /// The name of the list in [slot]: "Main list", or the name it was given.
+  String listName(int slot) => rules.listName(slot);
+
+  /// How many schedules, switched on or not, shield the list in [slot].
+  int schedulesUsing(int slot) => schedules.where((schedule) => schedule.listSlot == slot).length;
 
   PendingChange? pendingFor(String targetKey) {
     for (final change in pendingChanges) {
@@ -410,12 +543,22 @@ class ActivationRequest {
     required this.strictMode,
     required this.cooldownMinutes,
     required this.denyAppRemoval,
+    this.selectionLists,
+    this.vows,
   });
 
   final List<FocusSchedule> schedules;
   final bool strictMode;
   final int cooldownMinutes;
   final bool denyAppRemoval;
+
+  /// Only when a configuration is being restored: its blocked lists. Their
+  /// tokens are still held natively; only the names travel.
+  final List<SelectionList>? selectionLists;
+
+  /// Only when a configuration is being restored: its vows as they were,
+  /// made or not, so that a restore never loosens a commitment.
+  final List<Vow>? vows;
 }
 
 // ---------------------------------------------------------------------------
@@ -451,9 +594,14 @@ class ProtectionStatus {
     this.nextStartAt,
     this.nextScheduleName,
     this.nextKind,
+    this.integrity = IntegrityReport.unknown,
   });
 
   final ProtectionState state;
+
+  /// Protection health in full. [state] is a coarser view of the same
+  /// judgement.
+  final IntegrityReport integrity;
   final DateTime evaluatedAt;
   final List<ScheduleKind> activeKinds;
   final List<String> activeScheduleNames;
@@ -465,7 +613,8 @@ class ProtectionStatus {
   /// Shields are held only because of clock or time-zone caution.
   final bool conservativeHold;
 
-  /// The native stores were read back and match what was intended.
+  /// The engine read back its own stores and registrations and they match
+  /// the plan. This is not evidence that iOS is shielding anything.
   final bool shieldsVerified;
   final int policyVersion;
   final bool strictMode;
@@ -560,6 +709,58 @@ class ProtectionEvent {
   final String? detail;
 }
 
+/// What happened to a change to the policy. The same names, in the same
+/// order, as the native `ChangeEvent`.
+enum ChangeEvent {
+  applied,
+  scheduled,
+  cancelled,
+  appliedAfterWait,
+  dropped,
+  activated;
+
+  /// A few words for the history list.
+  String get label => switch (this) {
+    ChangeEvent.applied => 'Applied',
+    ChangeEvent.scheduled => 'Requested, waiting',
+    ChangeEvent.cancelled => 'Cancelled',
+    ChangeEvent.appliedAfterWait => 'Applied after the wait',
+    ChangeEvent.dropped => 'Dropped',
+    ChangeEvent.activated => 'Activated',
+  };
+}
+
+/// One entry in the native engine's local change history. Read only on this
+/// side.
+@immutable
+class ChangeRecord {
+  const ChangeRecord({
+    required this.id,
+    required this.at,
+    required this.event,
+    required this.summary,
+    this.reasons = const [],
+    this.delaySeconds = 0,
+    this.kind,
+    this.targetKey,
+  });
+
+  final String id;
+  final DateTime at;
+  final ChangeEvent event;
+
+  /// May name a schedule, a list or a vow. Never logged.
+  final String summary;
+  final List<ReductionReason> reasons;
+
+  /// How long the change had to wait. Zero when it applied at once.
+  final int delaySeconds;
+
+  /// `null` for activation.
+  final PolicyOperationKind? kind;
+  final String? targetKey;
+}
+
 // ---------------------------------------------------------------------------
 // On-device AI
 // ---------------------------------------------------------------------------
@@ -612,6 +813,27 @@ class InsightFact {
 
   @override
   String toString() => '$label: $value';
+}
+
+/// A line the user approved for the shield. With [vowId] it belongs to that
+/// vow and is shown while the vow's schedules are shielding; without, at any
+/// time.
+@immutable
+class ShieldMessage {
+  const ShieldMessage(this.text, {this.vowId});
+
+  final String text;
+  final String? vowId;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ShieldMessage && other.text == text && other.vowId == vowId;
+
+  @override
+  int get hashCode => Object.hash(text, vowId);
+
+  @override
+  String toString() => 'ShieldMessage(${vowId ?? 'any time'})';
 }
 
 @immutable

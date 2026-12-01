@@ -20,7 +20,7 @@ Publishing — pushing a tag, uploading to TestFlight, submitting to the App Sto
 ## 2. It blocks
 
 - [ ] A signed build carries the Family Controls entitlement on all five bundles and the App Group on four (the signing workflow checks this; so does `codesign -d --entitlements`).
-- [ ] All twenty scenarios in [acceptance-tests.md](acceptance-tests.md) have been run on a physical iPhone with this build, and the run record is filled in.
+- [ ] All thirty-five scenarios in [acceptance-tests.md](acceptance-tests.md) have been run on a physical iPhone with this build, and the run record is filled in.
 - [ ] Scenarios 1, 2, 3 and 5 — shields appear, and persist with the app closed and across a restart — pass without qualification. If any of them does not, there is no release.
 - [ ] Every other scenario either passes or its actual behaviour is written into [known-limitations.md](known-limitations.md) and, where users are affected, into the in-app "What ScrollVow cannot do" screen.
 - [ ] Tested on the oldest supported iOS (17) and the newest, and on at least one device without Apple Intelligence.
@@ -32,7 +32,9 @@ Publishing — pushing a tag, uploading to TestFlight, submitting to the App Sto
 - [ ] Every reduction listed in [threat-model.md](threat-model.md) was attempted on a device and was delayed.
 - [ ] The partner PIN: wrong entries lock out; the lockout survives a restart; a correct PIN does not shorten a delay; forgotten-PIN recovery waits at least 72 hours.
 - [ ] Clock and time-zone changes hold shields as documented; the known restart gap behaves as documented and no worse.
-- [ ] With Screen Time access revoked, the app shows "Access needed" and never "Protected".
+- [ ] With Screen Time access revoked, the app shows "Access needed" and never "Active".
+- [ ] At the start of a window, before any blocked app has been opened, Home says "Active" and is not green; it turns green only after iOS has drawn a shield (scenario 24).
+- [ ] The seven-day preview is headed "Expected, not observed" wherever it appears.
 - [ ] With the policy files deliberately corrupted while a shield is up, the shield stays and recovery works.
 - [ ] `bridge_surface_test.dart` passes and the Pigeon contract has been read once more for anything that could clear a shield or overwrite the policy.
 

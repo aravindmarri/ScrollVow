@@ -47,7 +47,9 @@ extension FocusSchedule {
                     startMinute: Int64(window.startMinute),
                     endMinute: Int64(window.endMinute)
                 )
-            }
+            },
+            selectionSlot: selectionSlot.map(Int64.init),
+            vowId: vowId
         )
     }
 
@@ -63,8 +65,104 @@ extension FocusSchedule {
                     startMinute: Int(clamping: window.startMinute),
                     endMinute: Int(clamping: window.endMinute)
                 )
-            }
+            },
+            selectionSlot: dto.selectionSlot.map { Int(clamping: $0) },
+            vowId: dto.vowId
         )
+    }
+}
+
+// MARK: - Vows
+
+extension VowMode {
+    var dto: VowModeDto {
+        switch self {
+        case .mindful: return .mindful
+        case .focus: return .focus
+        case .vow: return .vow
+        }
+    }
+
+    init(dto: VowModeDto) {
+        switch dto {
+        case .mindful: self = .mindful
+        case .focus: self = .focus
+        case .vow: self = .vow
+        }
+    }
+}
+
+extension VowState {
+    var dto: VowStateDto {
+        switch self {
+        case .draft: return .draft
+        case .scheduled: return .scheduled
+        case .active: return .active
+        case .changePending: return .changePending
+        case .completed: return .completed
+        case .recoveryPending: return .recoveryPending
+        case .interrupted: return .interrupted
+        }
+    }
+}
+
+extension Vow {
+    func dto(state: VowState) -> VowDto {
+        VowDto(
+            id: id,
+            name: name,
+            motivation: motivation,
+            mode: mode.dto,
+            startDay: Int64(startDay),
+            cooldownMinutes: Int64(cooldownMinutes),
+            state: state.dto,
+            archivedSchedules: archivedSchedules.map(\.dto),
+            lastDay: lastDay.map(Int64.init),
+            committedOn: committedOn.map(Int64.init),
+            endedEarlyOn: endedEarlyOn.map(Int64.init)
+        )
+    }
+
+    /// A vow as it was recorded, for restoring a configuration whose policy
+    /// file could not be read. Activation only happens while nothing is
+    /// enforced, so a restored vow cannot loosen anything that is.
+    init(restoring dto: VowDto) {
+        self.init(dto: dto)
+        committedOn = dto.committedOn.map { Int(clamping: $0) }
+        endedEarlyOn = dto.endedEarlyOn.map { Int(clamping: $0) }
+        archivedSchedules = dto.archivedSchedules.map(FocusSchedule.init(dto:))
+    }
+
+    /// Only what the user chooses is read from the bridge. Being made, ending
+    /// early and settling are the engine's to record.
+    init(dto: VowDto) {
+        self.init(
+            id: dto.id,
+            name: dto.name,
+            motivation: dto.motivation,
+            mode: VowMode(dto: dto.mode),
+            startDay: Int(clamping: dto.startDay),
+            lastDay: dto.lastDay.map { Int(clamping: $0) },
+            cooldownMinutes: Int(clamping: dto.cooldownMinutes)
+        )
+    }
+}
+
+extension SelectionList {
+    var dto: SelectionListDto {
+        SelectionListDto(
+            slot: Int64(slot),
+            name: name,
+            applicationCount: Int64(counts.applications),
+            categoryCount: Int64(counts.categories),
+            webDomainCount: Int64(counts.webDomains)
+        )
+    }
+
+    /// Only the slot and the name are taken from the bridge. The counts are
+    /// read from the token store by the engine.
+    init(dto: SelectionListDto) {
+        self.init(slot: Int(clamping: dto.slot), name: dto.name, counts: .empty)
     }
 }
 
@@ -79,21 +177,65 @@ extension ReductionReason {
         case .removalGuardDisabled: return .removalGuardDisabled
         case .selectionReduced: return .selectionReduced
         case .accountabilityPinRemoved: return .accountabilityPinRemoved
+        case .commitmentShortened: return .commitmentShortened
+        case .modeWeakened: return .modeWeakened
         }
     }
 }
 
-extension PolicyOperation {
-    var kindDto: PolicyOperationKindDto {
-        switch kind {
+extension PolicyOperation.Kind {
+    /// The bridge has two kinds for one: removing the PIN with it, and
+    /// forgotten-PIN recovery.
+    func dto(pinRecovery: Bool) -> PolicyOperationKindDto {
+        switch self {
         case .upsertSchedule: return .upsertSchedule
         case .deleteSchedule: return .deleteSchedule
         case .setStrictMode: return .setStrictMode
         case .setCooldownMinutes: return .setCooldownMinutes
         case .setDenyAppRemoval: return .setDenyAppRemoval
         case .replaceSelection: return .commitSelectionDraft
-        case .removeAccountabilityPin: return isPinRecovery ? .resetAccountabilityPin : .removeAccountabilityPin
+        case .removeAccountabilityPin: return pinRecovery ? .resetAccountabilityPin : .removeAccountabilityPin
+        case .upsertSelectionList: return .upsertSelectionList
+        case .deleteSelectionList: return .deleteSelectionList
+        case .upsertVow: return .upsertVow
+        case .commitVow: return .commitVow
+        case .endVow: return .endVow
+        case .deleteVow: return .deleteVow
         }
+    }
+}
+
+extension ChangeEvent {
+    var dto: ChangeEventDto {
+        switch self {
+        case .applied: return .applied
+        case .scheduled: return .scheduled
+        case .cancelled: return .cancelled
+        case .appliedAfterWait: return .appliedAfterWait
+        case .dropped: return .dropped
+        case .activated: return .activated
+        }
+    }
+}
+
+extension ChangeRecord {
+    var dto: ChangeRecordDto {
+        ChangeRecordDto(
+            id: id,
+            atMs: epochMilliseconds(at),
+            event: event.dto,
+            summary: summary,
+            reasons: reasons.map(\.dto),
+            delaySeconds: Int64(delaySeconds),
+            kind: kind?.dto(pinRecovery: isPinRecovery),
+            targetKey: targetKey
+        )
+    }
+}
+
+extension PolicyOperation {
+    var kindDto: PolicyOperationKindDto {
+        kind.dto(pinRecovery: isPinRecovery)
     }
 
     /// `nil` for `commitSelectionDraft`, which is handled by the selection flow
@@ -121,6 +263,24 @@ extension PolicyOperation {
             self = .removeAccountabilityPin(recovery: false)
         case .resetAccountabilityPin:
             self = .removeAccountabilityPin(recovery: true)
+        case .upsertSelectionList:
+            guard let name = request.stringValue else { return nil }
+            self = .upsertSelectionList(slot: request.intValue.map { Int(clamping: $0) }, name: name)
+        case .deleteSelectionList:
+            guard let slot = request.intValue else { return nil }
+            self = .deleteSelectionList(slot: Int(clamping: slot))
+        case .upsertVow:
+            guard let vow = request.vow else { return nil }
+            self = .upsertVow(Vow(dto: vow))
+        case .commitVow:
+            guard let identifier = request.vowId else { return nil }
+            self = .commitVow(id: identifier)
+        case .endVow:
+            guard let identifier = request.vowId else { return nil }
+            self = .endVow(id: identifier)
+        case .deleteVow:
+            guard let identifier = request.vowId else { return nil }
+            self = .deleteVow(id: identifier)
         }
     }
 }
@@ -157,6 +317,9 @@ extension PolicyView {
             denyAppRemoval: policy.denyAppRemoval,
             schedules: policy.schedules.map(\.dto),
             pendingChanges: pendingDtos,
+            selectionLists: policy.selectionLists.sorted { $0.slot < $1.slot }.map(\.dto),
+            vows: policy.vows.map { $0.dto(state: VowEngine.state(of: $0, in: policy, today: today)) },
+            today: Int64(today),
             applicationCount: Int64(policy.selectionCounts.applications),
             categoryCount: Int64(policy.selectionCounts.categories),
             webDomainCount: Int64(policy.selectionCounts.webDomains),
@@ -262,6 +425,7 @@ extension EngineStatus {
         }
         return ProtectionStatusDto(
             state: stateDto,
+            integrity: integrityDto,
             activeKinds: activeKinds.map(\.dto),
             activeScheduleNames: activeScheduleNames,
             isContinuous: isContinuous,
@@ -283,6 +447,135 @@ extension EngineStatus {
     }
 }
 
+extension EngineStatus {
+    var integrityDto: IntegrityReportDto {
+        let stateDto: IntegrityStateDto
+        switch integrity.state {
+        case .active: stateDto = .active
+        case .scheduled: stateDto = .scheduled
+        case .idle: stateDto = .idle
+        case .notConfigured: stateDto = .notConfigured
+        case .awaitingAuthorization: stateDto = .awaitingAuthorization
+        case .degraded: stateDto = .degraded
+        case .recoveryRequired: stateDto = .recoveryRequired
+        case .unavailable: stateDto = .unavailable
+        }
+        let observedDto: ObservedStateDto
+        switch integrity.observed {
+        case .match: observedDto = .match
+        case .mismatch: observedDto = .mismatch
+        case .unknown: observedDto = .unknown
+        }
+        let evidenceDto: EvidenceLevelDto
+        switch integrity.evidence {
+        case .seenThisWindow: evidenceDto = .seenThisWindow
+        case .seenEarlier: evidenceDto = .seenEarlier
+        case .never: evidenceDto = .never
+        case .notApplicable: evidenceDto = .notApplicable
+        }
+        return IntegrityReportDto(
+            state: stateDto,
+            intended: integrity.intended,
+            observed: observedDto,
+            evidence: evidenceDto,
+            findings: integrity.findings.map(\.dto),
+            shieldsSeenCount: Int64(evidence.shieldsSeenCount),
+            missedBoundaries: Int64(evidence.missedBoundaries),
+            lastShieldSeenAtMs: evidence.lastShieldSeenAt.map(epochMilliseconds),
+            protectedSinceMs: evidence.protectedSince.map(epochMilliseconds),
+            lastExtensionRunAtMs: evidence.lastExtensionReconcileAt.map(epochMilliseconds)
+        )
+    }
+}
+
+extension IntegrityFinding {
+    var dto: IntegrityFindingDto {
+        let severityDto: FindingSeverityDto
+        switch severity {
+        case .info: severityDto = .info
+        case .warning: severityDto = .warning
+        case .critical: severityDto = .critical
+        }
+        let actionDto: FindingActionDto
+        switch action {
+        case .noAction: actionDto = .noAction
+        case .authorize: actionDto = .authorize
+        case .chooseApps: actionDto = .chooseApps
+        case .reregister: actionDto = .reregister
+        case .restore: actionDto = .restore
+        case .reconcile: actionDto = .reconcile
+        case .openSettings: actionDto = .openSettings
+        case .exportDiagnostics: actionDto = .exportDiagnostics
+        }
+        return IntegrityFindingDto(code: code.rawValue, severity: severityDto, action: actionDto, slot: slot.map(Int64.init))
+    }
+}
+
+// MARK: - Simulation
+
+extension Simulation {
+    /// - Parameters:
+    ///   - start: local midnight of the first simulated day.
+    ///   - summaries: what each pending change does, by change identifier.
+    func dto(start: Date, days input: [SimulationDay], summaries: [String: String]) -> SimulationDto {
+        SimulationDto(
+            startOfFirstDayMs: epochMilliseconds(start),
+            days: days.enumerated().map { index, day in
+                let facts = index < input.count ? input[index] : nil
+                return SimulatedDayDto(
+                    weekday: Int64(day.weekday),
+                    lengthMinutes: Int64(day.lengthMinutes),
+                    protectedMinutes: Int64(day.protectedMinutes),
+                    segments: day.segments.map { segment in
+                        SimulationSegmentDto(
+                            startMinute: Int64(segment.startMinute),
+                            endMinute: Int64(segment.endMinute),
+                            scheduleIds: segment.scheduleIds,
+                            kinds: segment.kinds.map(\.dto),
+                            slots: segment.slots.map(Int64.init)
+                        )
+                    },
+                    skippedFrom: facts?.skipped?.first.map(Int64.init),
+                    skippedTo: facts?.skipped?.last.map(Int64.init),
+                    repeatedFrom: facts?.repeated?.first.map(Int64.init),
+                    repeatedTo: facts?.repeated?.last.map(Int64.init)
+                )
+            },
+            totalProtectedMinutes: Int64(totalProtectedMinutes),
+            totalMinutes: Int64(totalMinutes),
+            changes: changes.map { marker in
+                SimulationMarkerDto(
+                    changeId: marker.changeId,
+                    dayIndex: Int64(marker.dayIndex),
+                    minuteOfDay: Int64(marker.minuteOfDay),
+                    altersTimeline: marker.altersTimeline,
+                    summary: summaries[marker.changeId] ?? ""
+                )
+            },
+            notes: notes.map { note in
+                SimulationNoteDto(
+                    code: note.code.rawValue,
+                    dayIndex: note.dayIndex.map(Int64.init),
+                    minuteOfDay: note.minuteOfDay.map(Int64.init),
+                    endMinute: note.endMinute.map(Int64.init),
+                    untilDayIndex: note.untilDayIndex.map(Int64.init),
+                    untilMinute: note.untilMinute.map(Int64.init),
+                    minutes: note.minutes.map(Int64.init),
+                    count: note.count.map(Int64.init),
+                    scheduleId: note.scheduleId,
+                    continuing: note.continuing,
+                    sameList: note.sameList,
+                    slot: note.slot.map(Int64.init),
+                    changeId: note.changeId,
+                    vowId: note.vowId
+                )
+            },
+            activitiesRequired: Int64(activitiesRequired),
+            activityLimit: Int64(activityLimit)
+        )
+    }
+}
+
 extension SelectionSummary {
     var dto: SelectionSummaryDto {
         let outcomeDto: SelectionOutcomeDto
@@ -297,6 +590,7 @@ extension SelectionSummary {
         case .failed: outcomeDto = .failed
         }
         return SelectionSummaryDto(
+            slot: Int64(slot),
             applicationCount: Int64(counts.applications),
             categoryCount: Int64(counts.categories),
             webDomainCount: Int64(counts.webDomains),

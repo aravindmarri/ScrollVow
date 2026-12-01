@@ -3,16 +3,34 @@ import Foundation
 /// The seam between deterministic policy logic and ManagedSettings.
 ///
 /// The real implementation (`ManagedSettingsShieldApplier`) writes to named
-/// ManagedSettings stores. Tests use a recording fake, which is what allows
-/// the whole reconciliation algorithm to be verified without a device.
+/// ManagedSettings stores, one per blocked list. Tests use a recording fake,
+/// which is what allows the whole reconciliation algorithm to be verified
+/// without a device.
+///
+/// Stores are addressed by slot, and the set of slots is fixed
+/// (`SelectionList.allSlots`). iOS offers no way to list an app's stores
+/// before iOS 26.5, so a store that could not be named in advance could be
+/// left shielding for ever. With a fixed set, every store is visited on every
+/// reconciliation and none can be forgotten.
 protocol ShieldApplying: AnyObject {
-    /// Shields the current selection in the store owned by `kind`.
-    /// Returns `false` when there is no selection to shield.
-    func applyShield(for kind: ScheduleKind) -> Bool
-    func clearShield(for kind: ScheduleKind)
-    func isShieldApplied(for kind: ScheduleKind) -> Bool
+    /// Shields the selection filed under `slot`, in that slot's own store.
+    /// Returns `false` when the slot has nothing to shield.
+    func applyShield(forSlot slot: Int) -> Bool
+    func clearShield(forSlot slot: Int)
+    func isShieldApplied(forSlot slot: Int) -> Bool
+    /// Clears the stores written by versions of the app that kept one store
+    /// per kind of schedule.
+    func clearLegacyShields()
+    func isLegacyShieldApplied() -> Bool
     /// Opt-in hardening: ask iOS to refuse app removal.
     func setRemovalGuard(_ enabled: Bool)
+}
+
+extension ShieldApplying {
+    /// True when any store this app owns is shielding something.
+    func isAnyShieldApplied() -> Bool {
+        isLegacyShieldApplied() || SelectionList.allSlots.contains { isShieldApplied(forSlot: $0) }
+    }
 }
 
 /// What caused a reconciliation.
@@ -35,16 +53,21 @@ enum ReconcileTrigger: Equatable, Sendable {
         }
     }
 
+    /// True for the callbacks iOS delivers to the monitor extension.
+    var isBoundaryCallback: Bool {
+        switch self {
+        case .intervalStart, .intervalEnd: return true
+        default: return false
+        }
+    }
+
     /// DeviceActivity callbacks can arrive a moment before the wall clock
     /// actually reaches the boundary they announce. Evaluating slightly ahead
     /// makes sure a start callback finds its window open and an end callback
     /// finds it closed. Windows are at least fifteen minutes long, so ninety
     /// seconds can never skip one.
     var lookaheadSeconds: TimeInterval {
-        switch self {
-        case .intervalStart, .intervalEnd: return 90
-        default: return 0
-        }
+        isBoundaryCallback ? 90 : 0
     }
 
     /// An end callback must not look at the present instant: if it arrived a
@@ -61,6 +84,7 @@ enum ProtectionIssue: String, Codable, Sendable {
     case policyCorrupt = "policy_corrupt"
     case policyRecoveredFromBackup = "policy_recovered_from_backup"
     case selectionEmpty = "selection_empty"
+    case selectionVoided = "selection_voided"
     case clockSuspicious = "clock_suspicious"
     case timeZoneGrace = "time_zone_grace"
 }
@@ -72,6 +96,10 @@ struct ReconcileOutcome: Equatable {
     var intendedKinds: Set<ScheduleKind>
     /// Kinds whose shield was actually applied.
     var appliedKinds: Set<ScheduleKind>
+    /// Blocked lists that should be shielded.
+    var intendedSlots: Set<Int>
+    /// Blocked lists whose store was asked to shield, and accepted.
+    var appliedSlots: Set<Int>
     /// The device clock's own view, used for user-facing times.
     var primaryEvaluation: ProtectionEvaluation
     /// Shields are up for a reason other than the device clock's view.
@@ -88,8 +116,9 @@ struct ReconcileOutcome: Equatable {
 /// This is the single enforcement algorithm. The main app runs it on launch,
 /// on returning to the foreground and after every change; the DeviceActivity
 /// monitor extension runs it on every schedule boundary. Because it always
-/// re-evaluates the *whole* policy, one schedule ending can never clear the
-/// shields another schedule still needs.
+/// re-evaluates the *whole* policy and visits *every* store, one schedule
+/// ending can never clear the shields another schedule still needs, and no
+/// store can be left behind.
 ///
 /// Failure policy: when the configuration cannot be read, nothing is cleared.
 final class ProtectionReconciler {
@@ -145,8 +174,10 @@ final class ProtectionReconciler {
             if recoveredFromBackup {
                 issues.append(.policyRecoveredFromBackup)
             }
-        case .missing where runtime.activeKinds.isEmpty:
-            // A fresh install: nothing has been configured yet.
+        case .missing where runtime.activeKinds.isEmpty && runtime.activeSlots.isEmpty && !shields.isAnyShieldApplied():
+            // A fresh install: nothing has been configured and nothing is
+            // shielded. The stores themselves are consulted, not only our own
+            // record of them, so losing the record cannot lower a shield.
             policy = PolicyDocument.initial(now: reading.wall)
         case .missing:
             return failClosed(.policyMissing, reading: reading, ledger: &ledger, runtime: &runtime, trigger: trigger)
@@ -166,18 +197,33 @@ final class ProtectionReconciler {
             issues.append(.timeZoneGrace)
         }
 
+        // Did the monitor extension keep up? Judged before this run overwrites
+        // the record of the previous one.
+        if trigger.isBoundaryCallback {
+            runtime.missedBoundaries = 0
+            runtime.lastExtensionReconcileAt = reading.wall
+        } else if BoundaryAudit.boundaryWasMissed(
+            policy: policy,
+            lastReconcileAt: runtime.lastReconcileAt,
+            now: assessment.primary
+        ) {
+            runtime.missedBoundaries += 1
+        }
+
         // Evaluate against every instant the clock assessment asks for.
         let lookahead = trigger.lookaheadSeconds
-        var intended = Set<ScheduleKind>()
+        var intendedSources = Set<ActiveSource>()
         for instant in assessment.instants {
             if trigger.evaluatesPresentInstant {
-                intended.formUnion(ScheduleEvaluator.activeKinds(policy, at: instant))
+                intendedSources.formUnion(ScheduleEvaluator.activeSources(policy, at: instant))
             }
             if lookahead > 0 {
                 let ahead = EvaluationInstant(date: instant.date.addingTimeInterval(lookahead), timeZone: instant.timeZone)
-                intended.formUnion(ScheduleEvaluator.activeKinds(policy, at: ahead))
+                intendedSources.formUnion(ScheduleEvaluator.activeSources(policy, at: ahead))
             }
         }
+        let intendedKinds = Set(intendedSources.map(\.kind))
+        let intendedSlots = Set(intendedSources.map(\.slot))
 
         let primaryInstant: EvaluationInstant
         if trigger.evaluatesPresentInstant {
@@ -189,36 +235,51 @@ final class ProtectionReconciler {
             )
         }
         let primaryEvaluation = ScheduleEvaluator.evaluate(policy, at: primaryInstant)
-        let conservativeHold = !intended.isSubset(of: primaryEvaluation.activeKinds)
+        let conservativeHold = !intendedSources.isSubset(of: ScheduleEvaluator.activeSources(policy, at: primaryInstant))
 
-        // Apply. Each kind owns its own store, so this loop is the only place
-        // a shield is ever raised or lowered.
-        var applied = Set<ScheduleKind>()
+        // Apply. Each blocked list owns its own store, and this loop, which
+        // visits every one of them, is the only place a shield is ever raised
+        // or lowered.
+        var appliedSlots = Set<Int>()
         if enforcementAvailable {
+            let voided = Set(runtime.voidedSlots)
             var selectionMissing = false
-            for kind in ScheduleKind.allCases {
-                if intended.contains(kind) {
-                    if shields.applyShield(for: kind) {
-                        applied.insert(kind)
-                    } else {
-                        selectionMissing = true
-                    }
+            var selectionVoided = false
+            for slot in SelectionList.allSlots {
+                guard intendedSlots.contains(slot) else {
+                    shields.clearShield(forSlot: slot)
+                    continue
+                }
+                if voided.contains(slot) {
+                    // iOS voided these tokens when access was revoked.
+                    // Applying them would shield nothing and claim otherwise.
+                    selectionVoided = true
+                    shields.clearShield(forSlot: slot)
+                } else if shields.applyShield(forSlot: slot) {
+                    appliedSlots.insert(slot)
                 } else {
-                    shields.clearShield(for: kind)
+                    selectionMissing = true
                 }
             }
+            // Only once the stores above are in place, so that someone
+            // upgrading from one-store-per-kind is never left without a shield.
+            shields.clearLegacyShields()
             if selectionMissing {
                 issues.append(.selectionEmpty)
             }
-            shields.setRemovalGuard(policy.denyAppRemoval && !applied.isEmpty)
+            if selectionVoided {
+                issues.append(.selectionVoided)
+            }
+            shields.setRemovalGuard(policy.denyAppRemoval && !appliedSlots.isEmpty)
         }
+        let appliedKinds = Set(intendedSources.filter { appliedSlots.contains($0.slot) }.map(\.kind))
 
         // Record what was observed.
         let previous = Set(runtime.activeKinds)
         for kind in ScheduleKind.allCases {
-            if applied.contains(kind) && !previous.contains(kind) {
+            if appliedKinds.contains(kind) && !previous.contains(kind) {
                 journal.append(ProtectionEvent(type: .sessionStarted, at: reading.wall, kind: kind, detail: trigger.label))
-            } else if !applied.contains(kind) && previous.contains(kind) {
+            } else if !appliedKinds.contains(kind) && previous.contains(kind) {
                 journal.append(ProtectionEvent(type: .sessionEnded, at: reading.wall, kind: kind, detail: trigger.label))
             }
         }
@@ -229,11 +290,17 @@ final class ProtectionReconciler {
         if assessment.rebootDetected {
             log.log(.info, "clock", "restart detected since last observation")
         }
-        if applied != previous {
-            log.log(.notice, "reconcile", "\(trigger.label): \(previous.count) -> \(applied.count) active sources")
+        if appliedKinds != previous {
+            log.log(.notice, "reconcile", "\(trigger.label): \(previous.count) -> \(appliedKinds.count) active sources")
         }
 
-        runtime.activeKinds = ScheduleKind.allCases.filter { applied.contains($0) }
+        if appliedSlots.isEmpty {
+            runtime.protectedSince = nil
+        } else if runtime.protectedSince == nil {
+            runtime.protectedSince = reading.wall
+        }
+        runtime.activeKinds = ScheduleKind.allCases.filter { appliedKinds.contains($0) }
+        runtime.activeSlots = appliedSlots.sorted()
         runtime.lastReconcileAt = reading.wall
         runtime.lastTrigger = trigger.label
         runtime.conservativeHold = conservativeHold
@@ -243,8 +310,10 @@ final class ProtectionReconciler {
 
         return ReconcileOutcome(
             policy: policy,
-            intendedKinds: intended,
-            appliedKinds: applied,
+            intendedKinds: intendedKinds,
+            appliedKinds: appliedKinds,
+            intendedSlots: intendedSlots,
+            appliedSlots: appliedSlots,
             primaryEvaluation: primaryEvaluation,
             conservativeHold: conservativeHold,
             issues: issues,
@@ -274,17 +343,24 @@ final class ProtectionReconciler {
             journal.append(ProtectionEvent(type: .configurationError, at: reading.wall, detail: issue.rawValue))
             log.log(.error, "reconcile", "configuration unreadable (\(issue.rawValue)); shields left unchanged")
         }
+        if trigger.isBoundaryCallback {
+            runtime.lastExtensionReconcileAt = reading.wall
+            runtime.lastExtensionErrorAt = reading.wall
+        }
         runtime.lastReconcileAt = reading.wall
         runtime.lastTrigger = trigger.label
         runtime.lastIssueCodes = [issue.rawValue]
         StateFiles.save(runtime, to: directory.runtimeURL)
         StateFiles.save(ledger, to: directory.ledgerURL)
 
-        let held = Set(runtime.activeKinds)
+        let heldKinds = Set(runtime.activeKinds)
+        let heldSlots = Set(runtime.activeSlots)
         return ReconcileOutcome(
             policy: nil,
-            intendedKinds: held,
-            appliedKinds: held,
+            intendedKinds: heldKinds,
+            appliedKinds: heldKinds,
+            intendedSlots: heldSlots,
+            appliedSlots: heldSlots,
             primaryEvaluation: .inactive,
             conservativeHold: false,
             issues: [issue],
@@ -292,5 +368,57 @@ final class ProtectionReconciler {
             failedClosed: true,
             evaluatedAt: reading.wall
         )
+    }
+}
+
+/// Whether the monitor extension kept up with the schedule.
+///
+/// DeviceActivity wakes the extension at the start and at the end of every
+/// registered window, every day. Each time, the extension reconciles and
+/// records when. If the app finds that such a moment has passed and nothing
+/// was recorded, the extension did not run - or had not run *yet*, because
+/// iOS delivers the callback when the phone is next used, and opening
+/// ScrollVow may be that use. One miss therefore means little. Several in a
+/// row are worth telling the user about.
+enum BoundaryAudit {
+    /// A boundary this recent may simply not have been delivered yet.
+    static let graceMinutes = 2
+    /// The previous reconciliation may have happened slightly before the
+    /// boundary and still have handled it (the reconciler looks ahead).
+    static let toleranceSeconds: TimeInterval = 120
+
+    /// Minutes of the local day at which a registered activity starts or ends.
+    static func boundaryMinutes(for policy: PolicyDocument) -> Set<Int> {
+        guard policy.isActivated else { return [] }
+        var minutes = Set<Int>()
+        for window in ActivityPlanner.plan(for: policy) {
+            minutes.insert(window.startMinute)
+            minutes.insert(window.endMinute)
+        }
+        return minutes
+    }
+
+    /// Minutes since the most recent boundary, or `nil` when nothing is
+    /// monitored. Wall-clock arithmetic: exact except on the two days a year
+    /// the clocks change, where it is out by at most the size of the change.
+    static func minutesSinceLastBoundary(_ policy: PolicyDocument, at instant: EvaluationInstant) -> Int? {
+        let minuteOfDay = WeekClock.minuteOfWeek(instant) % WeekCoverage.minutesPerDay
+        return boundaryMinutes(for: policy)
+            .map { (minuteOfDay - $0 + WeekCoverage.minutesPerDay) % WeekCoverage.minutesPerDay }
+            .min()
+    }
+
+    static func boundaryWasMissed(
+        policy: PolicyDocument,
+        lastReconcileAt: Date?,
+        now: EvaluationInstant
+    ) -> Bool {
+        guard let lastReconcileAt,
+              let minutes = minutesSinceLastBoundary(policy, at: now),
+              minutes >= graceMinutes else {
+            return false
+        }
+        let boundary = now.date.addingTimeInterval(-TimeInterval(minutes * 60))
+        return lastReconcileAt < boundary.addingTimeInterval(-toleranceSeconds)
     }
 }

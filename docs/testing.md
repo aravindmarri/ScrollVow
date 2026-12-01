@@ -9,7 +9,7 @@ ScrollVow is tested in layers, because the thing that matters most — whether i
 | Layer | What it can show | What it cannot show | Runs on |
 | --- | --- | --- | --- |
 | Python checks (`tool/check`, `tool/xcodeproj`, `tool/vectors`) | Structure, project file consistency, offline guarantee, reference answers, and that the hand-written Swift and Dart sides of the bridge agree with the Pigeon contract (methods, DTO fields and their order, enum cases) | Anything about types or behaviour | Anywhere |
-| Swift core tests (`ios/Shared/Tests`) | The rules: evaluation, strict mode, clock, PIN, persistence, reconciliation | Anything involving Apple's Screen Time frameworks | macOS (`swift test`) |
+| Swift core tests (`ios/Shared/Tests`) | The rules: evaluation, blocked lists, strict mode, clock, PIN, persistence, reconciliation, the integrity monitor, the policy simulator | Anything involving Apple's Screen Time frameworks | macOS (`swift test`) |
 | Dart unit tests (`test/`) | Domain logic, repository, controllers, database, the simulated engine | Native behaviour | Windows, macOS, Linux |
 | Dart widget and accessibility tests (`test/widget`) | Screens, navigation, states, semantics, text scaling, contrast | Pixel-level appearance on a device | Windows, macOS, Linux |
 | Integration test (`integration_test/`) | The Flutter app end to end on an iOS runtime, against the simulated engine | Blocking | iOS Simulator or device |
@@ -72,35 +72,48 @@ flowchart LR
 | File | Cases | Rule |
 | --- | --- | --- |
 | `coverage_cases.json` | 10 | Which minutes of the week a set of schedules covers |
-| `evaluation_cases.json` | 25 | What is active at a given minute, when it ends, what comes next |
-| `strict_cases.json` | 33 | Whether a change is a reduction, how many minutes it removes, how long it waits |
-| `validation_cases.json` | 28 | Which policies and schedules are rejected, and with which code |
-| `planner_cases.json` | 8 | Which DeviceActivity activities a policy needs |
+| `evaluation_cases.json` | 41 | What is active at a given minute, which blocked lists should be shielded, when it ends, what comes next. The cases with vows are on calendar days; every weekly case is also replayed on two calendar weeks, which must give the same answer |
+| `strict_cases.json` | 117 | Whether a change is a reduction, how many minutes it removes, how long it waits. Includes every list operation, what is known about which lists contain which, and every vow operation: making, editing, extending, shortening, ending early, deleting, moving schedules between owners, and the bounds on vow days |
+| `validation_cases.json` | 69 | Which policies, schedules, lists and vows are rejected, and with which code |
+| `planner_cases.json` | 10 | Which DeviceActivity activities a policy needs; a draft's schedules need none |
+| `simulation_cases.json` | 28 | What a policy does over consecutive days: segments, pending changes, clock changes, vows starting and ending, and every note the simulator makes |
+| `integrity_cases.json` | 40 | The state, the three levels of knowledge and the findings for a set of observed facts |
+| `vow_cases.json` | 20 | The state of each vow on a given day with given waiting changes, and what settling files away |
 
-To add a case, edit the generator, run it, and commit the regenerated JSON. CI fails if the committed files differ from what the generator produces. Three implementations agreeing is good evidence; it is not proof, since all three were written by the same author from the same understanding.
+That is 335 cases. To add a case, edit the generator, run it, and commit the regenerated JSON. CI fails if the committed files differ from what the generator produces. Three implementations agreeing is good evidence; it is not proof, since all three were written by the same author from the same understanding.
 
 ## What the suites cover
 
-### Swift (`ios/Shared/Tests/ScrollVowCoreTests`, 133 test functions)
+### Swift (`ios/Shared/Tests/ScrollVowCoreTests`, 219 test functions)
 
 | File | Subject |
 | --- | --- |
-| `SharedVectorTests` | Replays all five vector files |
+| `SharedVectorTests` | Replays all eight vector files |
 | `ScheduleEvaluatorTests` | Overnight windows, weekends, daylight-saving transitions, time zones |
 | `StrictModeEngineTests` | Reductions, delays, replacement, cancellation, activation, due changes |
-| `ConservativeClockTests` | Monotonic credit, restarts, clock jumps, time-zone grace |
+| `ConservativeClockTests` | Monotonic credit, restarts, clock jumps, time-zone grace, and the day vow decisions are made on |
 | `PinVaultTests` | Format rules, PBKDF2 known answers, verification, lockouts, removal |
 | `PersistenceTests` | Policy store checksums and backup, event journal, diagnostics log rotation |
-| `ProtectionReconcilerTests` | Overlaps, boundary lookahead, fail-closed, events, with recording fakes |
+| `ProtectionReconcilerTests` | Overlaps, boundary lookahead, one store per list, clearing stores nobody needs, fail-closed (including when the run-time state is lost too), missed boundaries, events, with recording fakes |
+| `BlockedListTests` | Lists in the policy, the list operations, coverage per list, what counts as a reduction when lists differ |
+| `PolicySimulatorTests` | Days from a time zone (including the days the clocks change), where a moment falls, pending changes |
+| `IntegrityMonitorTests` | Gathering facts from a reconciliation, evidence levels, findings |
 | `RoutineValidatorTests` | Validation of AI-proposed schedules; numeric grounding |
-| `ShieldCopywriterTests` | Shield wording |
+| `ShieldCopywriterTests` | Shield wording; a vow's day and its own lines (FutureMe); the Mindful question; messages saved before vows |
+| `VowEngineTests` | Calendar days, vows shielding only within their period, early ends waiting for the delay, settling, progress, persistence, restoring vows through activation |
+| `ChangeHistoryTests` | The bounded history and what each record holds |
 
-### Dart (`test/`, 346 tests)
+### Dart (`test/`, 774 tests)
 
 | Area | Files |
 | --- | --- |
 | Shared vectors | `shared_vectors_test.dart` |
+| Vows | `features/vows/vow_engine_test.dart`, `features/vows/vow_presentation_test.dart`, `widget/vows_screen_test.dart` |
+| Change history | `features/history/change_history_test.dart` |
 | Schedules | `features/schedules/schedule_domain_test.dart` |
+| Blocked lists | `features/schedules/blocked_lists_domain_test.dart`, `widget/blocked_lists_screen_test.dart` |
+| The seven-day preview | `features/schedules/simulation_presentation_test.dart`, `widget/simulation_screen_test.dart` |
+| Protection health | `features/health/health_presentation_test.dart`, `widget/health_screen_test.dart` |
 | Strict mode | `features/protection/strict_policy_test.dart` |
 | Repository and migrations | `features/protection/protection_repository_test.dart`, `core/database/app_database_test.dart` |
 | State management and bridge errors | `features/protection/controllers_test.dart` |
@@ -116,8 +129,8 @@ To add a case, edit the generator, run it, and commit the regenerated JSON. CI f
 
 Be aware of what is missing:
 
-- **Everything in `ios/Runner` and `ios/Shared/Enforcement`**: the bridge, `AppEngine`, authorization, the picker, monitoring registration, the ManagedSettings applier, notifications, and the FoundationModels calls. They depend on Apple frameworks that need entitlements and a device. There is no XCTest target in the Xcode project.
-- **The extensions themselves.** They are thin wrappers around tested code, but the wrappers are untested.
+- **Everything in `ios/Runner` and `ios/Shared/Enforcement`**: the bridge, `AppEngine`, authorization, the picker, monitoring registration, the ManagedSettings applier with its store per list, the token store and its comparison of lists, notifications, and the FoundationModels calls. They depend on Apple frameworks that need entitlements and a device. There is no XCTest target in the Xcode project. What these files *decide* has been moved into the core where it is tested (the status, the integrity report, the simulation); what they *do* with Apple's frameworks is not.
+- **The extensions themselves.** They are thin wrappers around tested code, but the wrappers are untested. That includes the shield extension recording that a shield was drawn, which is the evidence Protection health relies on.
 - **The real bridge.** Dart tests use `FakeProtectionGateway`. Agreement between it and the Swift engine rests on the shared vectors and on both having been written to the same rules.
 - **Appearance.** There are no golden-image tests.
 
@@ -126,7 +139,7 @@ These gaps are what the acceptance tests exist to close.
 ## Writing tests
 
 - A new rule in the Swift core gets a Swift test. If Dart mirrors the rule, it also gets a shared vector.
-- A new screen state gets a widget test that asserts what the user is told, especially when the state is a failure. "Protected" must never be shown on the strength of a call that failed.
+- A new screen state gets a widget test that asserts what the user is told, especially when the state is a failure. "Active" must never be shown on the strength of a call that failed, and nothing may say that something is blocked without evidence from iOS.
 - Use the fakes. `FakeClock` (Swift) lets a test move the wall clock, the monotonic clock and the time zone independently; `FakeProtectionGateway` (Dart) lets a test fail any call, revoke authorization, or advance time.
 - Do not assert on anything that would require a PIN, a token or a schedule name to be logged.
 - A test that needs a device belongs in [acceptance-tests.md](acceptance-tests.md), written as a procedure with an expected result.

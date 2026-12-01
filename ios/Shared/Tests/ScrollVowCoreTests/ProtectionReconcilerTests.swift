@@ -9,6 +9,9 @@ final class ProtectionReconcilerTests: XCTestCase {
     private var journal: EventJournal!
     private var reconciler: ProtectionReconciler!
 
+    private let main = SelectionList.mainSlot
+    private let otherSlots = Set(1...PolicyLimits.maxCustomLists)
+
     private var nightShift: FocusSchedule {
         FocusSchedule(
             id: "shift",
@@ -48,17 +51,24 @@ final class ProtectionReconcilerTests: XCTestCase {
 
     private var eventTypes: [ProtectionEventType] { journal.readAll().map(\.type) }
 
+    private var runtime: RuntimeState {
+        StateFiles.load(RuntimeState.self, from: directory.runtimeURL) ?? RuntimeState()
+    }
+
     // MARK: Basic behaviour
 
-    func testShieldsTheActiveSourceAndNothingElse() throws {
+    func testShieldsTheActiveSourceAndVisitsEveryStore() throws {
         try store.save(Fixtures.policy([Fixtures.office, Fixtures.sleep]))
 
         let outcome = reconciler.reconcile(trigger: .appForeground)
 
         XCTAssertEqual(outcome.appliedKinds, [.office])
-        XCTAssertEqual(shields.applyCalls, [.office])
-        XCTAssertEqual(Set(shields.clearCalls), [.sleep, .study, .gym, .custom])
-        XCTAssertTrue(shields.isShieldApplied(for: .office))
+        XCTAssertEqual(outcome.appliedSlots, [main])
+        XCTAssertEqual(shields.applyCalls, [main])
+        // Every other store is cleared on every run, so none can be forgotten.
+        XCTAssertEqual(Set(shields.clearCalls), otherSlots)
+        XCTAssertEqual(shields.legacyClearCount, 1)
+        XCTAssertTrue(shields.isShieldApplied(forSlot: main))
         XCTAssertFalse(outcome.failedClosed)
         XCTAssertFalse(outcome.conservativeHold)
         XCTAssertEqual(outcome.primaryEvaluation.releaseAt, Fixtures.date(2026, 3, 2, 17, 0, in: Fixtures.utc))
@@ -88,14 +98,91 @@ final class ProtectionReconcilerTests: XCTestCase {
         XCTAssertEqual(eventTypes, [.sessionStarted])
 
         setTime(2, 18)
-        reconciler.reconcile(trigger: .appForeground)
+        let evening = reconciler.reconcile(trigger: .appForeground)
         XCTAssertEqual(eventTypes, [.sessionStarted, .sessionEnded])
-        XCTAssertFalse(shields.isShieldApplied(for: .office))
+        XCTAssertTrue(evening.appliedKinds.isEmpty)
+        XCTAssertFalse(shields.isShieldApplied(forSlot: main))
 
         setTime(2, 23, 30)
-        reconciler.reconcile(trigger: .appForeground)
+        let night = reconciler.reconcile(trigger: .appForeground)
         XCTAssertEqual(eventTypes, [.sessionStarted, .sessionEnded, .sessionStarted])
-        XCTAssertTrue(shields.isShieldApplied(for: .sleep))
+        XCTAssertEqual(night.appliedKinds, [.sleep])
+        XCTAssertTrue(shields.isShieldApplied(forSlot: main))
+    }
+
+    // MARK: Blocked lists
+
+    func testEachListIsShieldedInItsOwnStore() throws {
+        // Office hours shield the main list; deep work, 10:00 to 12:00,
+        // shields the list in slot 1.
+        try store.save(Fixtures.policy([Fixtures.office, Fixtures.deepWork], lists: [Fixtures.social]))
+
+        let outcome = reconciler.reconcile(trigger: .appForeground) // 10:00
+
+        XCTAssertEqual(outcome.intendedSlots, [main, 1])
+        XCTAssertEqual(outcome.appliedSlots, [main, 1])
+        XCTAssertEqual(outcome.appliedKinds, [.office, .study])
+        XCTAssertEqual(runtime.activeSlots, [main, 1])
+    }
+
+    func testOneListEndingDoesNotClearAnother() throws {
+        try store.save(Fixtures.policy([Fixtures.office, Fixtures.deepWork], lists: [Fixtures.social]))
+        reconciler.reconcile(trigger: .appForeground)
+
+        setTime(2, 12) // deep work ends; office hours run until 17:00
+        let outcome = reconciler.reconcile(trigger: .intervalEnd("sv.w.0600.0720"))
+
+        XCTAssertEqual(outcome.appliedSlots, [main])
+        XCTAssertTrue(shields.isShieldApplied(forSlot: main))
+        XCTAssertFalse(shields.isShieldApplied(forSlot: 1))
+        XCTAssertEqual(eventTypes, [.sessionStarted, .sessionStarted, .sessionEnded])
+    }
+
+    func testAnEmptyCustomListIsReportedAndTheOthersStillShield() throws {
+        try store.save(Fixtures.policy([Fixtures.office, Fixtures.deepWork], lists: [Fixtures.social]))
+        shields.emptySlots = [1]
+
+        let outcome = reconciler.reconcile(trigger: .appForeground)
+
+        XCTAssertEqual(outcome.intendedSlots, [main, 1])
+        XCTAssertEqual(outcome.appliedSlots, [main])
+        XCTAssertEqual(outcome.appliedKinds, [.office])
+        XCTAssertEqual(outcome.issues, [.selectionEmpty])
+    }
+
+    func testAVoidedListIsNotAppliedAndIsReported() throws {
+        try store.save(Fixtures.policy([Fixtures.office]))
+        var state = RuntimeState()
+        state.voidedSlots = [main]
+        StateFiles.save(state, to: directory.runtimeURL)
+
+        let outcome = reconciler.reconcile(trigger: .appForeground)
+
+        XCTAssertTrue(outcome.appliedSlots.isEmpty)
+        XCTAssertTrue(shields.applyCalls.isEmpty)
+        XCTAssertEqual(outcome.issues, [.selectionVoided])
+        XCTAssertTrue(eventTypes.isEmpty)
+    }
+
+    func testAStoreNobodyIntendsIsCleared() throws {
+        // A store that is shielding although no schedule points at it, for
+        // instance one that belonged to a list since deleted.
+        try store.save(Fixtures.policy([Fixtures.office]))
+        shields.plantShield(inSlot: 5)
+
+        reconciler.reconcile(trigger: .appForeground)
+
+        XCTAssertFalse(shields.isShieldApplied(forSlot: 5))
+    }
+
+    func testLegacyStoresAreClearedOnlyAfterTheNewOnesAreInPlace() throws {
+        try store.save(Fixtures.policy([Fixtures.office]))
+        shields.legacyShield = true
+
+        reconciler.reconcile(trigger: .appForeground)
+
+        XCTAssertTrue(shields.isShieldApplied(forSlot: main))
+        XCTAssertFalse(shields.isLegacyShieldApplied())
     }
 
     // MARK: DeviceActivity callbacks
@@ -112,13 +199,13 @@ final class ProtectionReconcilerTests: XCTestCase {
     func testAnEndCallbackThatArrivesEarlyStillLowersTheShield() throws {
         try store.save(Fixtures.policy([Fixtures.office]))
         reconciler.reconcile(trigger: .appForeground)
-        XCTAssertTrue(shields.isShieldApplied(for: .office))
+        XCTAssertTrue(shields.isShieldApplied(forSlot: main))
 
         setTime(2, 16, 59, second: 30) // thirty seconds before 17:00
         let outcome = reconciler.reconcile(trigger: .intervalEnd("sv.w.0540.1020"))
 
         XCTAssertTrue(outcome.appliedKinds.isEmpty)
-        XCTAssertFalse(shields.isShieldApplied(for: .office))
+        XCTAssertFalse(shields.isShieldApplied(forSlot: main))
     }
 
     func testAStartCallbackOnADayWithoutThatWindowDoesNothing() throws {
@@ -132,19 +219,18 @@ final class ProtectionReconcilerTests: XCTestCase {
     }
 
     func testOneSourceEndingDoesNotClearAnother() throws {
-        // Night shift (office kind) and sleep overlap from 23:00 to 06:00.
+        // Night shift (office kind) and sleep overlap from 23:00 to 06:00, and
+        // both shield the main list.
         try store.save(Fixtures.policy([nightShift, Fixtures.sleep]))
         setTime(3, 2) // Tuesday 02:00
-        reconciler.reconcile(trigger: .appForeground)
-        XCTAssertTrue(shields.isShieldApplied(for: .office))
-        XCTAssertTrue(shields.isShieldApplied(for: .sleep))
+        let both = reconciler.reconcile(trigger: .appForeground)
+        XCTAssertEqual(both.appliedKinds, [.office, .sleep])
 
         setTime(3, 6) // the night shift ends; sleep runs until 07:00
         let outcome = reconciler.reconcile(trigger: .intervalEnd("sv.w.1320.0360"))
 
         XCTAssertEqual(outcome.appliedKinds, [.sleep])
-        XCTAssertFalse(shields.isShieldApplied(for: .office))
-        XCTAssertTrue(shields.isShieldApplied(for: .sleep))
+        XCTAssertTrue(shields.isShieldApplied(forSlot: main))
     }
 
     func testStoppingMonitoringMidWindowDoesNotLowerTheShield() throws {
@@ -173,9 +259,11 @@ final class ProtectionReconcilerTests: XCTestCase {
         XCTAssertTrue(outcome.failedClosed)
         XCTAssertEqual(outcome.issues, [.policyCorrupt])
         XCTAssertNil(outcome.policy)
-        XCTAssertTrue(shields.isShieldApplied(for: .office))
+        XCTAssertEqual(outcome.appliedSlots, [main])
+        XCTAssertTrue(shields.isShieldApplied(forSlot: main))
         XCTAssertTrue(shields.clearCalls.isEmpty)
         XCTAssertEqual(eventTypes, [.sessionStarted, .configurationError])
+        XCTAssertNotNil(runtime.lastExtensionErrorAt)
 
         // The error is journaled once, not on every callback.
         reconciler.reconcile(trigger: .appForeground)
@@ -191,7 +279,34 @@ final class ProtectionReconcilerTests: XCTestCase {
 
         XCTAssertTrue(outcome.failedClosed)
         XCTAssertEqual(outcome.issues, [.policyMissing])
-        XCTAssertTrue(shields.isShieldApplied(for: .office))
+        XCTAssertTrue(shields.isShieldApplied(forSlot: main))
+    }
+
+    func testLosingTheRuntimeRecordAsWellStillFailsClosed() throws {
+        // The policy, its backup and the record of what is shielded are all
+        // gone, but a store is shielding. That is not a fresh install.
+        try store.save(Fixtures.policy([Fixtures.office]))
+        reconciler.reconcile(trigger: .appForeground)
+        try FileManager.default.removeItem(at: directory.policyURL)
+        try? FileManager.default.removeItem(at: directory.policyBackupURL)
+        try FileManager.default.removeItem(at: directory.runtimeURL)
+        shields.resetCallLog()
+
+        let outcome = reconciler.reconcile(trigger: .appLaunch)
+
+        XCTAssertTrue(outcome.failedClosed)
+        XCTAssertEqual(outcome.issues, [.policyMissing])
+        XCTAssertTrue(shields.isShieldApplied(forSlot: main))
+        XCTAssertTrue(shields.clearCalls.isEmpty)
+    }
+
+    func testAShieldFromAnOlderVersionWithNoPolicyFailsClosed() {
+        shields.legacyShield = true
+
+        let outcome = reconciler.reconcile(trigger: .appLaunch)
+
+        XCTAssertTrue(outcome.failedClosed)
+        XCTAssertTrue(shields.isLegacyShieldApplied())
     }
 
     func testRecoveryFromTheBackupIsReportedAndEnforced() throws {
@@ -212,7 +327,7 @@ final class ProtectionReconcilerTests: XCTestCase {
 
     func testAnEmptySelectionIsReportedAndNoSessionIsClaimed() throws {
         try store.save(Fixtures.policy([Fixtures.office]))
-        shields.hasSelection = false
+        shields.emptySlots = [main]
 
         let outcome = reconciler.reconcile(trigger: .appForeground)
 
@@ -248,14 +363,14 @@ final class ProtectionReconcilerTests: XCTestCase {
         XCTAssertEqual(held.appliedKinds, [.office])
         XCTAssertTrue(held.conservativeHold)
         XCTAssertTrue(held.issues.contains(.clockSuspicious))
-        XCTAssertTrue(shields.isShieldApplied(for: .office))
+        XCTAssertTrue(shields.isShieldApplied(forSlot: main))
         XCTAssertTrue(eventTypes.contains(.clockSuspicious))
 
         // Seven real hours later it is genuinely past 17:00.
         clock.advance(7 * 3600 + 120)
         let released = reconciler.reconcile(trigger: .appForeground)
         XCTAssertTrue(released.appliedKinds.isEmpty)
-        XCTAssertFalse(shields.isShieldApplied(for: .office))
+        XCTAssertFalse(shields.isShieldApplied(forSlot: main))
     }
 
     func testChangingTheTimeZoneDoesNotLowerTheShield() throws {
@@ -314,10 +429,78 @@ final class ProtectionReconcilerTests: XCTestCase {
         try store.save(Fixtures.policy([Fixtures.office]))
         reconciler.reconcile(trigger: .appLaunch)
 
-        let runtime = try XCTUnwrap(StateFiles.load(RuntimeState.self, from: directory.runtimeURL))
-        XCTAssertEqual(runtime.activeKinds, [.office])
-        XCTAssertEqual(runtime.lastTrigger, "app_launch")
-        XCTAssertEqual(runtime.lastReconcileAt, clock.wall)
-        XCTAssertFalse(runtime.conservativeHold)
+        let state = runtime
+        XCTAssertEqual(state.activeKinds, [.office])
+        XCTAssertEqual(state.activeSlots, [main])
+        XCTAssertEqual(state.lastTrigger, "app_launch")
+        XCTAssertEqual(state.lastReconcileAt, clock.wall)
+        XCTAssertEqual(state.protectedSince, clock.wall)
+        XCTAssertFalse(state.conservativeHold)
+    }
+
+    func testTheStartOfAProtectedStretchIsKeptUntilItEnds() throws {
+        try store.save(Fixtures.policy([Fixtures.office]))
+        reconciler.reconcile(trigger: .appForeground)
+        let began = clock.wall
+
+        setTime(2, 13)
+        reconciler.reconcile(trigger: .appForeground)
+        XCTAssertEqual(runtime.protectedSince, began)
+
+        setTime(2, 18)
+        reconciler.reconcile(trigger: .appForeground)
+        XCTAssertNil(runtime.protectedSince)
+    }
+
+    // MARK: Did the monitor extension keep up?
+
+    func testABoundaryTheExtensionHandledIsNotCountedAsMissed() throws {
+        try store.save(Fixtures.policy([Fixtures.office]))
+        reconciler.reconcile(trigger: .appForeground) // 10:00
+
+        setTime(2, 17)
+        reconciler.reconcile(trigger: .intervalEnd("sv.w.0540.1020"))
+        setTime(2, 19)
+        reconciler.reconcile(trigger: .appForeground)
+
+        XCTAssertEqual(runtime.missedBoundaries, 0)
+        XCTAssertEqual(runtime.lastExtensionReconcileAt, Fixtures.date(2026, 3, 2, 17, 0, in: Fixtures.utc))
+    }
+
+    func testABoundaryNobodyHandledIsCountedOnce() throws {
+        try store.save(Fixtures.policy([Fixtures.office]))
+        reconciler.reconcile(trigger: .appForeground) // 10:00
+
+        setTime(2, 19) // 17:00 passed and the extension never ran
+        reconciler.reconcile(trigger: .appForeground)
+        XCTAssertEqual(runtime.missedBoundaries, 1)
+
+        // Looking again a minute later does not count the same boundary twice.
+        setTime(2, 19, 1)
+        reconciler.reconcile(trigger: .appForeground)
+        XCTAssertEqual(runtime.missedBoundaries, 1)
+    }
+
+    func testABoundaryCallbackResetsTheCount() throws {
+        try store.save(Fixtures.policy([Fixtures.office]))
+        reconciler.reconcile(trigger: .appForeground)
+        setTime(2, 19)
+        reconciler.reconcile(trigger: .appForeground)
+        XCTAssertEqual(runtime.missedBoundaries, 1)
+
+        setTime(3, 9)
+        reconciler.reconcile(trigger: .intervalStart("sv.w.0540.1020"))
+
+        XCTAssertEqual(runtime.missedBoundaries, 0)
+    }
+
+    func testABoundaryThatHasOnlyJustPassedIsGivenTime() throws {
+        try store.save(Fixtures.policy([Fixtures.office]))
+        reconciler.reconcile(trigger: .appForeground) // 10:00
+
+        setTime(2, 17, 1) // one minute after the end of office hours
+        reconciler.reconcile(trigger: .appForeground)
+
+        XCTAssertEqual(runtime.missedBoundaries, 0)
     }
 }

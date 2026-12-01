@@ -1,3 +1,4 @@
+import '../../features/schedules/domain/schedule_models.dart';
 import 'protection_models.dart';
 
 /// The bridge call itself failed: the native side is missing, threw, or
@@ -29,9 +30,10 @@ abstract interface class ProtectionGateway {
   Future<AuthorizationStatus> requestAuthorization();
   Future<AuthorizationStatus> getAuthorizationStatus();
 
-  // Selection (counts only; tokens never leave native code)
-  Future<SelectionSummary> presentActivityPicker();
-  Future<SelectionSummary> getSelectionSummary();
+  // Selection (counts only; tokens never leave native code). [slot] names the
+  // blocked list; 0 is the main list.
+  Future<SelectionSummary> presentActivityPicker({int slot = SelectionList.mainSlot});
+  Future<SelectionSummary> getSelectionSummary({int slot = SelectionList.mainSlot});
 
   // Policy
   Future<PolicySnapshot> getPolicy();
@@ -44,6 +46,13 @@ abstract interface class ProtectionGateway {
   Future<PolicyChangeResult> requestPolicyChange(PolicyChangeRequest request);
   Future<PolicySnapshot> cancelPendingChange(String changeId);
 
+  /// What the policy is expected to do over the coming days, by the rules
+  /// that enforce it. With [draftSchedules], those schedules are simulated in
+  /// place of the ones in force and pending changes are left out.
+  ///
+  /// A preview. Nothing in the answer says what the device is doing.
+  Future<PolicySimulation> simulatePolicy({List<FocusSchedule>? draftSchedules, int dayCount = 7});
+
   // Accountability
   Future<AccountabilityStatus> getAccountabilityStatus();
   Future<PinOperationResult> setAccountabilityPin(String newPin, {String? currentPin});
@@ -52,6 +61,10 @@ abstract interface class ProtectionGateway {
   // History
   Future<List<ProtectionEvent>> getProtectionEvents();
   Future<void> acknowledgeProtectionEvents(List<String> eventIds);
+
+  /// The native engine's local record of changes, newest first. There is no
+  /// call to add to it or remove from it.
+  Future<List<ChangeRecord>> getChangeHistory();
 
   // On-device AI (optional, advisory, read-only)
   Future<AIAvailability> getAIAvailability();
@@ -64,7 +77,7 @@ abstract interface class ProtectionGateway {
   });
   Future<List<String>> generateEncouragements(String goal);
   Future<GeneratedText> askAssistant(String question, List<InsightFact> facts);
-  Future<void> setApprovedShieldMessages(List<String> messages);
+  Future<void> setApprovedShieldMessages(List<ShieldMessage> messages);
 
   // Environment and diagnostics
   Future<EnvironmentInfo> getEnvironmentInfo();
@@ -72,4 +85,7 @@ abstract interface class ProtectionGateway {
   Future<void> logDiagnostic(DiagnosticLevel level, String category, String message);
   Future<bool> exportDiagnostics();
   Future<bool> setReminderMinutes(int minutes);
+
+  /// Opens the page for this app in the system Settings app.
+  Future<bool> openSystemSettings();
 }

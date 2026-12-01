@@ -1,3 +1,4 @@
+import '../../vows/domain/vow_models.dart';
 import 'schedule_models.dart';
 
 /// Hard limits. Several mirror limits imposed by iOS itself; the native
@@ -19,8 +20,29 @@ abstract final class PolicyLimits {
   /// Forgotten-PIN recovery never completes faster than this.
   static const int pinRecoveryMinimumMinutes = 72 * 60;
 
+  /// Blocked lists besides the main one. Each has its own native shield store.
+  static const int maxCustomLists = 8;
+  static const int maxListNameLength = 30;
+
   /// The change delays offered in Settings, in minutes.
   static const List<int> cooldownChoices = [60, 240, 720, 1440, 2880, 4320, 10080];
+
+  /// Commitments, draft or made, that the policy can hold at once.
+  static const int maxVows = 12;
+  static const int maxMotivationLength = 280;
+
+  /// The longest period a vow can name. An open-ended vow has no end.
+  static const int maxVowDays = 365;
+
+  /// A vow can be made to start at most this many days ahead.
+  static const int maxVowLeadDays = 365;
+
+  /// Every day number in a vow lies in 0...[lastDayNumber] (1 January 2243).
+  static const int lastDayNumber = 100000;
+
+  /// No search over the calendar looks further ahead than this many days.
+  /// A vow made through the operations always ends within it.
+  static const int horizonDays = maxVowLeadDays + maxVowDays + 7;
 }
 
 /// A rule the proposed schedule or policy breaks. [code] is the same stable
@@ -105,8 +127,136 @@ abstract final class ScheduleValidator {
     }
   }
 
-  /// Validates a whole set of schedules together with the change delay.
-  static void validatePolicy(List<FocusSchedule> schedules, {required int cooldownMinutes}) {
+  static void validateListName(String name) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      throw const ScheduleValidationException('empty_list_name', 'Give the list a name.');
+    }
+    if (trimmed.length > PolicyLimits.maxListNameLength) {
+      throw const ScheduleValidationException(
+        'list_name_too_long',
+        'List names can be at most ${PolicyLimits.maxListNameLength} characters.',
+      );
+    }
+  }
+
+  /// The rules for the set of custom blocked lists as a whole.
+  static void validateLists(List<SelectionList> lists) {
+    if (lists.length > PolicyLimits.maxCustomLists) {
+      throw const ScheduleValidationException(
+        'too_many_lists',
+        'You can have at most ${PolicyLimits.maxCustomLists} blocked lists besides the main one.',
+      );
+    }
+    for (final list in lists) {
+      if (list.slot < 1 || list.slot > PolicyLimits.maxCustomLists) {
+        throw const ScheduleValidationException(
+          'invalid_list_slot',
+          'A blocked list has no valid place to be stored.',
+        );
+      }
+      validateListName(list.name);
+    }
+    if (lists.map((list) => list.slot).toSet().length != lists.length) {
+      throw const ScheduleValidationException(
+        'duplicate_list_slot',
+        'Two blocked lists share the same place.',
+      );
+    }
+    // Names are compared without regard to case or surrounding space.
+    if (lists.map((list) => list.name.trim().toLowerCase()).toSet().length != lists.length) {
+      throw const ScheduleValidationException(
+        'duplicate_list_name',
+        'Another list already has that name.',
+      );
+    }
+  }
+
+  /// The rules for the vows as a whole. Dates relative to today are checked
+  /// by the operations that need them, which know what today is.
+  static void validateVows(List<Vow> vows) {
+    if (vows.length > PolicyLimits.maxVows) {
+      throw const ScheduleValidationException(
+        'too_many_vows',
+        'You can have at most ${PolicyLimits.maxVows} vows. Delete a finished one first.',
+      );
+    }
+    for (final vow in vows) {
+      if (vow.id.isEmpty || vow.id.length > 64) {
+        throw const ScheduleValidationException(
+          'invalid_vow_identifier',
+          'The vow has no valid identifier.',
+        );
+      }
+      final name = vow.name.trim();
+      if (name.isEmpty) {
+        throw const ScheduleValidationException('empty_vow_name', 'Give the vow a name.');
+      }
+      if (name.length > PolicyLimits.maxNameLength) {
+        throw const ScheduleValidationException(
+          'vow_name_too_long',
+          'Vow names can be at most ${PolicyLimits.maxNameLength} characters.',
+        );
+      }
+      if (vow.motivation.trim().length > PolicyLimits.maxMotivationLength) {
+        throw const ScheduleValidationException(
+          'motivation_too_long',
+          'Keep your reason to ${PolicyLimits.maxMotivationLength} characters.',
+        );
+      }
+      final minutes = vow.cooldownMinutes;
+      final inRange =
+          minutes >= PolicyLimits.minCooldownMinutes && minutes <= PolicyLimits.maxCooldownMinutes;
+      // Mindful asks for no delay; Vow insists on one; Focus may have one.
+      final allowed = switch (vow.mode) {
+        VowMode.mindful => minutes == 0,
+        VowMode.focus => minutes == 0 || inRange,
+        VowMode.vow => inRange,
+      };
+      if (!allowed) {
+        throw const ScheduleValidationException(
+          'invalid_vow_cooldown',
+          'Mindful vows have no delay, Focus vows may have one of 1 hour to 7 days, and Vow '
+              'mode needs one of 1 hour to 7 days.',
+        );
+      }
+      final days = [vow.startDay, vow.lastDay, vow.committedOn, vow.endedEarlyOn];
+      if (days.any((day) => day != null && (day < 0 || day > PolicyLimits.lastDayNumber))) {
+        throw _invalidPeriod;
+      }
+      final last = vow.lastDay;
+      if (last != null) {
+        if (last < vow.startDay) throw _invalidPeriod;
+        if (last - vow.startDay + 1 > PolicyLimits.maxVowDays) {
+          throw const ScheduleValidationException(
+            'vow_too_long',
+            'A vow can last at most ${PolicyLimits.maxVowDays} days. For longer, make it '
+                'open-ended.',
+          );
+        }
+      }
+    }
+    if (vows.map((vow) => vow.id).toSet().length != vows.length) {
+      throw const ScheduleValidationException(
+        'duplicate_vow_id',
+        'Two vows share the same identifier.',
+      );
+    }
+  }
+
+  static const ScheduleValidationException _invalidPeriod = ScheduleValidationException(
+    'invalid_vow_period',
+    'A vow cannot end before it starts.',
+  );
+
+  /// Validates a whole set of schedules together with the blocked lists they
+  /// point at, the vows they belong to and the change delay.
+  static void validatePolicy(
+    List<FocusSchedule> schedules, {
+    required int cooldownMinutes,
+    List<SelectionList> lists = const [],
+    List<Vow> vows = const [],
+  }) {
     if (schedules.length > PolicyLimits.maxSchedules) {
       throw const ScheduleValidationException(
         'too_many_schedules',
@@ -119,10 +269,30 @@ abstract final class ScheduleValidator {
         'Two schedules share the same identifier.',
       );
     }
-    schedules.forEach(validateSchedule);
+    validateLists(lists);
+    validateVows(vows);
+    final known = {SelectionList.mainSlot, for (final list in lists) list.slot};
+    final vowIds = {for (final vow in vows) vow.id};
+    for (final schedule in schedules) {
+      validateSchedule(schedule);
+      if (!known.contains(schedule.listSlot)) {
+        throw const ScheduleValidationException(
+          'unknown_selection_list',
+          'That blocked list no longer exists.',
+        );
+      }
+      final vowId = schedule.vowId;
+      if (vowId != null && !vowIds.contains(vowId)) {
+        throw const ScheduleValidationException(
+          'unknown_vow',
+          'A schedule belongs to a vow that does not exist.',
+        );
+      }
+    }
     validateCooldown(cooldownMinutes);
 
-    final required = ActivityPlanner.plan(schedules).length;
+    // Schedules of a draft are planned for nothing.
+    final required = ActivityPlanner.plan(Vow.liveSchedules(schedules, vows)).length;
     if (required > PolicyLimits.maxMonitoredActivities) {
       throw ScheduleValidationException(
         'too_many_activities',

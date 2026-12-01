@@ -4,15 +4,23 @@ import 'package:material_ui/material_ui.dart';
 
 import '../features/ai_assistant/presentation/assistant_screen.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
+import '../features/health/presentation/health_screen.dart';
+import '../features/history/presentation/change_history_screen.dart';
 import '../features/insights/presentation/insights_screen.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/protection/presentation/protection_controllers.dart';
 import '../features/protection/presentation/recovery.dart';
 import '../features/schedules/domain/schedule_models.dart';
+import '../features/schedules/presentation/blocked_lists_screen.dart';
 import '../features/schedules/presentation/schedule_editor_screen.dart';
 import '../features/schedules/presentation/schedule_screen.dart';
+import '../features/schedules/presentation/simulation_screen.dart';
 import '../features/settings/presentation/about_screens.dart';
 import '../features/settings/presentation/settings_screen.dart';
+import '../features/vows/presentation/focus_session_screen.dart';
+import '../features/vows/presentation/vow_detail_screen.dart';
+import '../features/vows/presentation/vow_editor_screen.dart';
+import '../features/vows/presentation/vows_screen.dart';
 import '../shared/widgets/sv_logo.dart';
 import '../shared/widgets/sv_widgets.dart';
 import 'routes.dart';
@@ -61,7 +69,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: [
           StatefulShellBranch(
             routes: [
-              GoRoute(path: Routes.home, builder: (context, state) => const DashboardScreen()),
+              GoRoute(
+                path: Routes.home,
+                builder: (context, state) => const DashboardScreen(),
+                routes: [
+                  GoRoute(path: 'health', builder: (context, state) => const HealthScreen()),
+                ],
+              ),
             ],
           ),
           StatefulShellBranch(
@@ -74,6 +88,41 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: 'edit',
                     builder: (context, state) =>
                         ScheduleEditorScreen(existing: state.extra as FocusSchedule?),
+                  ),
+                  GoRoute(path: 'preview', builder: (context, state) => const SimulationScreen()),
+                  GoRoute(path: 'lists', builder: (context, state) => const BlockedListsScreen()),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.vows,
+                builder: (context, state) => const VowsScreen(),
+                routes: [
+                  // Before ':vowId', so that these two names are never read
+                  // as a vow.
+                  GoRoute(path: 'new', builder: (context, state) => const VowEditorScreen()),
+                  GoRoute(path: 'focus', builder: (context, state) => const FocusSessionScreen()),
+                  GoRoute(
+                    path: ':vowId',
+                    builder: (context, state) =>
+                        VowDetailScreen(vowId: state.pathParameters['vowId']!),
+                    routes: [
+                      GoRoute(
+                        path: 'edit',
+                        builder: (context, state) =>
+                            VowEditorScreen(vowId: state.pathParameters['vowId']),
+                      ),
+                      GoRoute(
+                        path: 'schedule',
+                        builder: (context, state) => ScheduleEditorScreen(
+                          existing: state.extra as FocusSchedule?,
+                          vowId: state.pathParameters['vowId'],
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -102,6 +151,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(path: 'privacy', builder: (context, state) => const PrivacyScreen()),
                   GoRoute(path: 'recovery', builder: (context, state) => const RecoveryScreen()),
+                  GoRoute(
+                    path: 'history',
+                    builder: (context, state) => const ChangeHistoryScreen(),
+                  ),
                 ],
               ),
             ],
@@ -119,7 +172,7 @@ class _LoadingScreen extends StatelessWidget {
   Widget build(BuildContext context) => const Scaffold(body: Center(child: SvLogo(size: 96)));
 }
 
-/// The four-tab shell: Home, Schedule, Insights, Settings.
+/// The five-tab shell: Home, Schedule, Vows, Insights, Settings.
 class _HomeShell extends StatelessWidget {
   const _HomeShell({required this.navigationShell});
 
@@ -139,6 +192,7 @@ class _HomeShell extends StatelessWidget {
         destinations: const [
           NavigationDestination(icon: Icon(SvIcons.home), label: 'Home'),
           NavigationDestination(icon: Icon(SvIcons.schedule), label: 'Schedule'),
+          NavigationDestination(icon: Icon(SvIcons.vow), label: 'Vows'),
           NavigationDestination(icon: Icon(SvIcons.insights), label: 'Insights'),
           NavigationDestination(icon: Icon(SvIcons.settings), label: 'Settings'),
         ],

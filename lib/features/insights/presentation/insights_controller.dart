@@ -26,7 +26,8 @@ final insightsProvider = FutureProvider<InsightsData>((ref) async {
     strictMode: policy.strictMode,
     cooldownMinutes: policy.cooldownMinutes,
     blockedItems: policy.selection,
-    configuredMinutesPerWeekday: Statistics.configuredMinutesPerWeekday(policy.schedules),
+    // A draft's schedules are planned for nothing.
+    configuredMinutesPerWeekday: Statistics.configuredMinutesPerWeekday(policy.rules.liveSchedules),
     recentDays: days,
   );
 });

@@ -17,9 +17,10 @@ Everything stays on the device. There is no account, no server, no analytics, no
 
 1. You allow Screen Time access for yourself, pick apps, categories and websites in Apple's own picker, and set the hours you want protected.
 2. ScrollVow stores that as a policy and registers the start and end of every window with iOS (`DeviceActivity`).
-3. At each boundary iOS wakes a small extension, which re-evaluates the whole policy and raises or lowers system shields (`ManagedSettings`). Each kind of schedule owns its own shield store, so overlapping schedules cannot cancel each other.
+3. At each boundary iOS wakes a small extension, which re-evaluates the whole policy and raises or lowers system shields (`ManagedSettings`). Each blocked list owns its own shield store, so one schedule ending cannot release what another still blocks.
 4. A shielded app shows ScrollVow's shield with one button: **Go Back**.
 5. With strict mode on, any change that would reduce protection — deleting a schedule, shortening a window, unblocking an app, turning strict mode off — waits for a delay (24 hours by default) before it takes effect. Changes that add protection apply immediately.
+6. A **vow** is a commitment for a number of days with schedules of its own. Its mode decides how weakening it is treated: Mindful applies changes at once, Focus can make them wait, Vow always does, for the vow's own delay, whether or not strict mode is on.
 
 ```mermaid
 flowchart LR
@@ -71,7 +72,13 @@ If you need a barrier you cannot remove yourself, have someone you trust set a S
 | --- | --- |
 | Onboarding | Eight steps: welcome, privacy, Screen Time access, office hours, sleeping hours, what to block, strict mode, review and activate |
 | Schedules | Office, sleep, study, gym and custom schedules; several windows each; overnight windows; weekly timeline; overlap handling |
-| Enforcement | Native shields per schedule kind, daily DeviceActivity wake-ups, whole-policy reconciliation, fail-closed when configuration is unreadable |
+| Blocked lists | The main list and up to eight named ones, so different hours can block different things. Only names and counts are kept outside Apple's picker |
+| Vows | Commitments of 1 to 365 days or open-ended, each with its own schedules, mode (Mindful, Focus or Vow) and change delay. Weakening a vow waits for its delay; strengthening applies at once. Milestones, a private journal, and lines to your future self (FutureMe) shown on the shield while that vow is blocking |
+| Focus now | A session from this minute for 25 minutes to 3 hours, held to by default |
+| Change history | A record on the phone of every change requested, what waited, what was cancelled and what applied |
+| Preview | The next seven days, hour by hour, with waiting changes, overlaps, short gaps and clock changes, worked out by the rules that enforce. Also for an edit that has not been saved yet |
+| Enforcement | A native shield store per blocked list, daily DeviceActivity wake-ups, whole-policy reconciliation, fail-closed when configuration is unreadable |
+| Protection health | One report that keeps apart what the plan intends, what the app's own settings read back, and whether iOS has been seen to draw a shield, with a remedy wherever the app can offer one |
 | Strict mode | Delayed reductions measured with a monotonic clock, one pending change per target, cancel at any time, conservative handling of clock and time-zone changes |
 | Partner PIN | Optional accountability PIN held by someone else: PBKDF2 in the Keychain, rate limiting, delayed recovery. It gates requests; it never unlocks anything |
 | Shield | Custom shield with a single "Go Back" button and messages you approved |
@@ -134,9 +141,14 @@ docs/                    Architecture, setup, signing, privacy, limits, testing
 | Document | Contents |
 | --- | --- |
 | [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) | What is written, checked, compiled, tested and still unverified |
+| [ROADMAP.md](ROADMAP.md) | Where the project is going, phase by phase, and the audit behind the plan |
+| [docs/feature-matrix.md](docs/feature-matrix.md) | Every planned feature: what exists, what is missing, what Apple's APIs allow |
+| [COMPETITOR_ANALYSIS.md](COMPETITOR_ANALYSIS.md) | Eight similar products and what ScrollVow does differently |
+| [CHANGELOG.md](CHANGELOG.md) | What changed |
 | [docs/architecture.md](docs/architecture.md) | Components, data flow, enforcement and strict-mode design |
 | [docs/testing.md](docs/testing.md) | Test layers and how to run them |
-| [docs/acceptance-tests.md](docs/acceptance-tests.md) | Twenty scenarios to run on a physical iPhone |
+| [docs/acceptance-tests.md](docs/acceptance-tests.md) | Twenty-eight scenarios to run on a physical iPhone |
+| [docs/protection-integrity.md](docs/protection-integrity.md) | Protection health: what the app can and cannot know about its own blocking |
 | [docs/known-limitations.md](docs/known-limitations.md) | What iOS does not allow, and what is unverified |
 | [docs/threat-model.md](docs/threat-model.md) | What ScrollVow defends against, and what it does not |
 | [docs/offline.md](docs/offline.md) | The offline guarantee and how it is enforced |

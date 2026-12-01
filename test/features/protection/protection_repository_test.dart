@@ -92,6 +92,62 @@ void main() {
       expect(request!.schedules, [Fixtures.office, Fixtures.sleep]);
       expect(request.strictMode, isTrue);
       expect(request.cooldownMinutes, 1440);
+      expect(request.selectionLists, isEmpty);
+    });
+
+    test('blocked lists are mirrored with the schedules that use them', () async {
+      gateway.seedActivePolicy(
+        schedules: const [Fixtures.office, Fixtures.evening],
+        lists: const [Fixtures.social],
+      );
+
+      await repository.syncPolicy();
+
+      expect(await repository.mirroredLists(), const [Fixtures.social]);
+      expect(await repository.mirroredSchedules(), [Fixtures.office, Fixtures.evening]);
+      // Recovery puts the lists back with the schedules that point at them.
+      final request = await repository.mirroredActivation();
+      expect(request!.selectionLists, const [Fixtures.social]);
+      expect(request.schedules.last.selectionSlot, 1);
+    });
+
+    test('vows are mirrored and go back with a restored configuration as they were', () async {
+      gateway.seedActivePolicy(
+        schedules: const [Fixtures.office, Fixtures.vowEvening],
+        vows: const [Fixtures.evenings],
+      );
+
+      await repository.syncPolicy();
+
+      expect(await repository.mirroredVows(), const [Fixtures.evenings]);
+      expect(await repository.mirroredSchedules(), [Fixtures.office, Fixtures.vowEvening]);
+      final request = await repository.mirroredActivation();
+      expect(request!.vows, const [Fixtures.evenings]);
+      expect(request.schedules.last.vowId, 'evenings');
+
+      // The restore itself: a fresh engine takes the vow back, still made.
+      final fresh = FakeProtectionGateway(now: clock.now);
+      await fresh.requestAuthorization();
+      await fresh.presentActivityPicker();
+      final restored = await fresh.activateProtection(request);
+      expect(restored.outcome, PolicyChangeOutcome.applied);
+      expect(restored.policy.vows, const [Fixtures.evenings]);
+      expect(restored.policy.stateOf(Fixtures.evenings), VowState.active);
+    });
+
+    test('a list that was renamed or deleted is not kept in the mirror', () async {
+      await gateway.requestPolicyChange(const PolicyChangeRequest.createSelectionList('Social'));
+      await gateway.requestPolicyChange(const PolicyChangeRequest.createSelectionList('Games'));
+      await repository.syncPolicy();
+      expect((await repository.mirroredLists()).map((list) => list.name), ['Social', 'Games']);
+
+      await gateway.requestPolicyChange(
+        const PolicyChangeRequest.renameSelectionList(1, 'Evenings'),
+      );
+      await gateway.requestPolicyChange(const PolicyChangeRequest.deleteSelectionList(2));
+      await repository.syncPolicy();
+
+      expect(await repository.mirroredLists(), const [SelectionList(slot: 1, name: 'Evenings')]);
     });
   });
 

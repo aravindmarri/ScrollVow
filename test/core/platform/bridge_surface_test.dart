@@ -73,9 +73,21 @@ void main() {
           !method.startsWith('get') &&
           !method.startsWith('preview') &&
           method != 'registerSchedules' &&
-          method != 'setApprovedShieldMessages',
+          method != 'setApprovedShieldMessages' &&
+          // Works out what the rules say will happen. It reads the policy and
+          // writes nothing; see `AppEngine.simulate`.
+          method != 'simulatePolicy',
     );
     expect(suspicious, isEmpty, reason: 'unreviewed policy-related bridge methods: $suspicious');
+  });
+
+  test('blocked lists cross the bridge as a slot number, never as their contents', () {
+    final source = File('pigeons/protection_api.dart').readAsStringSync();
+    expect(source, contains('SelectionSummaryDto presentActivityPicker(int slot)'));
+    expect(source, contains('SelectionSummaryDto getSelectionSummary(int slot)'));
+    // A list is created, renamed and deleted through the validated call, so
+    // there is no separate method for it that could skip the rules.
+    expect(methods.where((method) => method.contains('List')), isEmpty);
   });
 
   test('tokens cannot cross the bridge', () {

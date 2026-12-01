@@ -38,8 +38,28 @@ class FocusSchedules extends Table {
   BoolColumn get isEnabled => boolean()();
   IntColumn get sortOrder => integer()();
 
+  /// The blocked list the schedule shields. Null is the main list.
+  IntColumn get selectionSlot => integer().nullable()();
+
+  /// The vow the schedule belongs to. Null follows the policy's own rules.
+  TextColumn get vowId => text().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Mirror of the named blocked lists in the native policy. Names and counts
+/// only: the tokens never leave native code.
+@DataClassName('SelectionListRow')
+class SelectionLists extends Table {
+  IntColumn get slot => integer()();
+  TextColumn get name => text()();
+  IntColumn get applicationCount => integer().withDefault(const Constant(0))();
+  IntColumn get categoryCount => integer().withDefault(const Constant(0))();
+  IntColumn get webDomainCount => integer().withDefault(const Constant(0))();
+
+  @override
+  Set<Column<Object>> get primaryKey => {slot};
 }
 
 @DataClassName('ScheduleWindowRow')
@@ -174,6 +194,42 @@ class SchemaMigrations extends Table {
   Set<Column<Object>> get primaryKey => {version};
 }
 
+/// Commitments, mirrored from the native policy so that a configuration can
+/// be restored with them. The motivation is the user's own words and never
+/// leaves the device.
+@DataClassName('VowRow')
+class Vows extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get motivation => text()();
+  TextColumn get mode => text()();
+  IntColumn get startDay => integer()();
+  IntColumn get lastDay => integer().nullable()();
+  IntColumn get cooldownMinutes => integer()();
+  IntColumn get committedOn => integer().nullable()();
+  IntColumn get endedEarlyOn => integer().nullable()();
+
+  /// Schedules filed away after the vow finished, as JSON. Kept for the
+  /// vow's history; nothing queries them.
+  TextColumn get archivedSchedules => text().withDefault(const Constant('[]'))();
+  IntColumn get sortOrder => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Private notes written about a vow. They never leave the device and never
+/// go into the diagnostics file.
+@DataClassName('JournalEntryRow')
+class JournalEntries extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// The vow the note is about.
+  TextColumn get vowId => text()();
+  DateTimeColumn get writtenAt => dateTime()();
+  TextColumn get body => text()();
+}
+
 /// Events observed by the native engine and its extensions, imported once.
 /// The primary key makes the import idempotent.
 @DataClassName('EventRow')
@@ -213,6 +269,9 @@ class SchemaStep {
     AppConfigurations,
     SchemaMigrations,
     ProtectionEvents,
+    SelectionLists,
+    Vows,
+    JournalEntries,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -221,7 +280,25 @@ class AppDatabase extends _$AppDatabase {
   /// Every schema version, oldest first. To change the schema: add a step
   /// here, bump nothing else, and add a test in
   /// test/core/database/app_database_test.dart.
-  static const List<SchemaStep> schemaSteps = [SchemaStep(1, 'Initial schema', null)];
+  static const List<SchemaStep> schemaSteps = [
+    SchemaStep(1, 'Initial schema', null),
+    SchemaStep(2, 'Blocked lists', _addBlockedLists),
+    SchemaStep(3, 'Vows', _addVows),
+  ];
+
+  /// Version 2: a schedule can shield a named list of its own.
+  static Future<void> _addBlockedLists(Migrator migrator, AppDatabase database) async {
+    await migrator.addColumn(database.focusSchedules, database.focusSchedules.selectionSlot);
+    await migrator.createTable(database.selectionLists);
+  }
+
+  /// Version 3: commitments, schedules that belong to one, and a private
+  /// journal for each.
+  static Future<void> _addVows(Migrator migrator, AppDatabase database) async {
+    await migrator.addColumn(database.focusSchedules, database.focusSchedules.vowId);
+    await migrator.createTable(database.vows);
+    await migrator.createTable(database.journalEntries);
+  }
 
   @override
   int get schemaVersion => schemaSteps.last.version;

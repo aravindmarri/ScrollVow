@@ -55,9 +55,10 @@ class _ScheduleBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final now = ref.watch(clockProvider).now();
-    final perDay = Statistics.configuredMinutesPerWeekday(policy.schedules);
+    final live = policy.rules.liveSchedules;
+    final perDay = Statistics.configuredMinutesPerWeekday(live);
     final weekly = perDay.fold(0, (sum, value) => sum + value);
-    final activities = ActivityPlanner.plan(policy.schedules).length;
+    final activities = ActivityPlanner.plan(live).length;
 
     return RefreshIndicator.adaptive(
       onRefresh: () => ref.read(policyProvider.notifier).refresh(),
@@ -77,13 +78,36 @@ class _ScheduleBody extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                WeeklyTimeline(schedules: policy.schedules, highlightDay: now.weekday - 1),
+                WeeklyTimeline(schedules: live, highlightDay: now.weekday - 1),
                 const SizedBox(height: SvSpacing.md),
                 Text(
                   '${TimeFormat.hours(weekly)} protected hours per week · '
                   '${TimeFormat.minutes(perDay[now.weekday - 1])} today',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                if (policy.vows.any((vow) => !vow.isDraft))
+                  Padding(
+                    padding: const EdgeInsets.only(top: SvSpacing.xs),
+                    child: Text(
+                      'A vow’s schedules count only on the vow’s days. The preview shows the '
+                      'real dates.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: SvSpacing.xs),
+                // The week above repeats. The preview is the coming days as
+                // they will actually fall, pending changes included.
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    key: const Key('preview-link'),
+                    onPressed: () => context.go(Routes.schedulePreview),
+                    icon: const Icon(SvIcons.preview, size: 18),
+                    label: const Text('Preview the next 7 days'),
                   ),
                 ),
               ],
@@ -106,6 +130,11 @@ class _ScheduleBody extends ConsumerWidget {
                 child: _ScheduleTile(
                   schedule: schedule,
                   pending: policy.pendingFor('schedule:${schedule.id}'),
+                  // Only worth saying when it is not the main list.
+                  listName: schedule.listSlot == SelectionList.mainSlot
+                      ? null
+                      : policy.listName(schedule.listSlot),
+                  vowName: schedule.vowId == null ? null : policy.vowWithId(schedule.vowId!)?.name,
                 ),
               ),
           if (activities > PolicyLimits.maxMonitoredActivities - 4)
@@ -122,12 +151,34 @@ class _ScheduleBody extends ConsumerWidget {
           const SvSectionHeader('Blocked during these hours'),
           SvCard(
             padding: EdgeInsets.zero,
-            child: ListTile(
-              leading: const Icon(SvIcons.apps),
-              title: Text(policy.selection.description),
-              subtitle: const Text('Adding applies at once. Removing follows the change delay.'),
-              trailing: const Icon(SvIcons.chevron),
-              onTap: () => runSelectionChange(context, ref),
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(SvIcons.apps),
+                  title: Text(policy.selection.description),
+                  subtitle: Text(
+                    policy.selectionLists.isEmpty
+                        ? 'Adding applies at once. Removing follows the change delay.'
+                        : 'The main list. Adding applies at once. Removing follows the change '
+                              'delay.',
+                  ),
+                  trailing: const Icon(SvIcons.chevron),
+                  onTap: () => runSelectionChange(context, ref),
+                ),
+                const Divider(indent: SvSpacing.md),
+                ListTile(
+                  key: const Key('lists-link'),
+                  leading: const Icon(SvIcons.lists),
+                  title: const Text('Blocked lists'),
+                  subtitle: Text(switch (policy.selectionLists.length) {
+                    0 => 'Block different things at different times',
+                    1 => '1 list besides the main one',
+                    final count => '$count lists besides the main one',
+                  }),
+                  trailing: const Icon(SvIcons.chevron),
+                  onTap: () => context.go(Routes.blockedLists),
+                ),
+              ],
             ),
           ),
         ],
@@ -137,10 +188,17 @@ class _ScheduleBody extends ConsumerWidget {
 }
 
 class _ScheduleTile extends StatelessWidget {
-  const _ScheduleTile({required this.schedule, this.pending});
+  const _ScheduleTile({required this.schedule, this.pending, this.listName, this.vowName});
 
   final FocusSchedule schedule;
   final PendingChange? pending;
+
+  /// The name of the blocked list the schedule shields, when it is not the
+  /// main one.
+  final String? listName;
+
+  /// The name of the vow the schedule belongs to, if any.
+  final String? vowName;
 
   @override
   Widget build(BuildContext context) {
@@ -152,7 +210,11 @@ class _ScheduleTile extends StatelessWidget {
       padding: EdgeInsets.zero,
       child: InkWell(
         borderRadius: BorderRadius.circular(SvSpacing.radius),
-        onTap: () => context.go(Routes.scheduleEdit, extra: schedule),
+        // A vow's schedule is edited from the vow, which is where its rules
+        // are explained.
+        onTap: () => schedule.vowId == null
+            ? context.go(Routes.scheduleEdit, extra: schedule)
+            : context.go(Routes.vowSchedule(schedule.vowId!), extra: schedule),
         child: Padding(
           padding: const EdgeInsets.all(SvSpacing.md),
           child: Row(
@@ -177,6 +239,20 @@ class _ScheduleTile extends StatelessWidget {
                       Text(
                         '${Weekdays.describe(window.weekdayMask)} · '
                         '${TimeFormat.range(window.startMinute, window.endMinute, use24Hour: use24Hour)}',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    if (listName != null)
+                      Text(
+                        'Blocks “$listName”',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    if (vowName != null)
+                      Text(
+                        'Part of the vow “$vowName”',
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),

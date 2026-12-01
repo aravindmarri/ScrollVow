@@ -3,6 +3,7 @@ import 'package:scrollvow/features/insights/domain/deterministic_insights.dart';
 import 'package:scrollvow/features/insights/domain/insights_data.dart';
 import 'package:scrollvow/features/insights/domain/statistics.dart';
 import 'package:scrollvow/features/schedules/domain/schedule_models.dart';
+import 'package:scrollvow/features/vows/domain/vow_models.dart';
 
 import '../../support/fixtures.dart';
 
@@ -53,6 +54,23 @@ void main() {
     test('for a particular date', () {
       expect(Statistics.configuredMinutesOn(DateTime(2026, 3, 2), const [Fixtures.office]), 480);
       expect(Statistics.configuredMinutesOn(DateTime(2026, 3, 7), const [Fixtures.office]), 0);
+      // Sleep starts the evening before, so Monday has its early hours too.
+      expect(Statistics.configuredMinutesOn(DateTime(2026, 3, 2), const [Fixtures.sleep]), 480);
+    });
+
+    test("a vow's schedules count only on the vow's days", () {
+      int on(DateTime day, {List<Vow> vows = const [Fixtures.evenings]}) =>
+          Statistics.configuredMinutesOn(day, const [Fixtures.vowEvening], vows: vows);
+
+      expect(on(DateTime(2026, 3, 1)), 0, reason: 'the day before it starts');
+      expect(on(DateTime(2026, 3, 2)), 180, reason: 'its first day');
+      expect(on(DateTime(2026, 3, 31)), 180, reason: 'its last day');
+      expect(on(DateTime(2026, 4, 1)), 0, reason: 'the day after it ends');
+      expect(
+        on(DateTime(2026, 3, 2), vows: [Fixtures.evenings.copyWith(committedOn: null)]),
+        0,
+        reason: 'a draft',
+      );
     });
 
     test('the lightest weekday', () {

@@ -21,7 +21,7 @@ A change that breaks one of these will not be merged, however useful it is other
 - **Fully offline.** No network requests, no accounts, no analytics, no advertising, no crash reporting, no remote configuration, no cloud sync.
 - **AI is optional, on-device and read-only.** Only Apple's on-device system model. No tools, no reference to the protection engine, no remote or cloud model, no background inference. Its output is untrusted input.
 - **Public Apple APIs only.** No private frameworks, no undocumented entitlements, no tricks to resist the owner's own control of their device.
-- **Honest claims.** The app never says "protected" unless the native engine verified it, never estimates "time saved", and never claims blocking cannot be bypassed. Documentation says what was observed, by whom, on what — not what ought to work.
+- **Honest claims.** The app never says that something is blocked on the strength of its own request: it keeps the plan, its own records and the evidence from iOS apart ([docs/protection-integrity.md](docs/protection-integrity.md)). It never estimates "time saved", and never claims blocking cannot be bypassed. Documentation says what was observed, by whom, on what — not what ought to work.
 - **Nothing sensitive in logs.** No PIN, no selection token, no schedule name or time, nothing the user typed, nothing exchanged with the language model.
 - **No secrets in the repository.** No certificates, keys, provisioning profiles or team-specific configuration.
 

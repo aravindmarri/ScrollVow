@@ -2,16 +2,21 @@ import 'package:meta/meta.dart';
 
 import '../../../core/platform/protection_models.dart';
 import '../../../core/utilities/time_format.dart';
+import '../../health/domain/health_presentation.dart';
 
 enum StatusTone {
-  /// Verified, active protection. The only tone drawn in green.
+  /// Active protection during which iOS has been seen to draw a shield. The
+  /// only tone drawn in green, because it is the only one with evidence.
   protected,
+
+  /// Active as far as ScrollVow can check, with no shield seen yet.
+  active,
   attention,
   problem,
   neutral,
 }
 
-enum IssueAction { none, authorize, chooseApps, reregister, recover }
+enum IssueAction { none, authorize, chooseApps, reregister, recover, recheck }
 
 @immutable
 class StatusIssue {
@@ -20,10 +25,14 @@ class StatusIssue {
     required this.message,
     required this.blocking,
     this.action = IssueAction.none,
+    this.slot,
   });
 
   final String code;
   final String message;
+
+  /// The blocked list the issue is about, when it is about one.
+  final int? slot;
 
   /// True when the issue stops protection from working; false when it is
   /// informational (protection is intact, perhaps even more cautious).
@@ -33,12 +42,15 @@ class StatusIssue {
 
 /// How a [ProtectionStatus] is put into words and colour.
 ///
-/// The rule this encodes: the reassuring, green "Protected" presentation is
-/// produced for exactly one state - [ProtectionState.active] - which the
-/// native engine only reports after it has checked that access is granted,
-/// something is selected, monitoring is healthy and the shields read back as
-/// applied. Missing authorization, a degraded setup, an unreadable
-/// configuration and a failed bridge call all look different, on purpose.
+/// The rule this encodes: "Active" is said for exactly one state -
+/// [ProtectionState.active] - which the native engine only reports after it
+/// has checked that access is granted, something is selected, monitoring is
+/// registered and its own shield settings read back as planned. That is as
+/// much as an app can check. Whether iOS is really drawing a shield is a
+/// separate matter, stated in its own sentence, and the reassuring green is
+/// kept for when the shield extension has recorded one in this stretch.
+/// Missing authorization, a degraded setup, an unreadable configuration and a
+/// failed bridge call all look different, on purpose.
 @immutable
 class StatusPresentation {
   const StatusPresentation({
@@ -78,14 +90,17 @@ class StatusPresentation {
         } else {
           detail = '$subject is active.';
         }
-        final items = status.blockedItemCount;
+        final seen = status.integrity.lastShieldSeenAt;
+        final seenNow = status.integrity.evidence == EvidenceLevel.seenThisWindow;
+        final evidence = seenNow && seen != null
+            ? 'iOS last drew a shield ${TimeFormat.moment(seen, now, use24Hour: use24Hour)}.'
+            : 'ScrollVow cannot see whether iOS is showing a shield. Open an app on your blocked '
+                  'list to check.';
         return StatusPresentation(
-          tone: StatusTone.protected,
-          title: 'Protected',
+          tone: seenNow ? StatusTone.protected : StatusTone.active,
+          title: 'Active',
           detail: detail,
-          footnote:
-              '$items ${items == 1 ? 'item is' : 'items are'} blocked. There is no override '
-              'during protected hours.',
+          footnote: 'There is no override during protected hours. $evidence',
         );
 
       case ProtectionState.scheduled:
@@ -134,13 +149,39 @@ class StatusPresentation {
     }
   }
 
-  /// The issues behind a status, in the order they should be dealt with.
-  static List<StatusIssue> issues(ProtectionStatus status) {
+  /// The issues behind a status that belong on Home, in the order they should
+  /// be dealt with. Home shows what stops protection, and a few things worth
+  /// knowing; the protection health screen shows everything.
+  static List<StatusIssue> issues(ProtectionStatus status, {String Function(int slot)? listName}) {
     final result = <StatusIssue>[];
-    for (final code in status.issues) {
-      final issue = _issue(code);
-      if (issue != null && !result.any((existing) => existing.message == issue.message)) {
-        result.add(issue);
+    void consider(String code, int? slot) {
+      final known = _issue(code);
+      if (known == null) return;
+      // For a finding about one list, say which, in the words the health
+      // screen uses.
+      final issue = slot == null
+          ? known
+          : StatusIssue(
+              code: known.code,
+              message: HealthPresentation.finding(
+                IntegrityFinding(code: code, severity: FindingSeverity.critical, slot: slot),
+                listName: listName,
+              ).message,
+              blocking: known.blocking,
+              action: known.action,
+              slot: slot,
+            );
+      if (!result.any((existing) => existing.message == issue.message)) result.add(issue);
+    }
+
+    final findings = status.integrity.findings;
+    if (findings.isNotEmpty) {
+      for (final finding in findings) {
+        consider(finding.code, finding.slot);
+      }
+    } else {
+      for (final code in status.issues) {
+        consider(code, null);
       }
     }
     // Blocking issues first, otherwise in the order the engine reported them.
@@ -173,16 +214,54 @@ class StatusPresentation {
       blocking: true,
       action: IssueAction.chooseApps,
     ),
-    'monitoring_failed' || 'monitoring_not_registered' => const StatusIssue(
+    'authorization_revoked' => const StatusIssue(
+      code: 'authorization_revoked',
+      message:
+          'Screen Time access was turned off, so nothing is being blocked. After allowing access '
+          'again, choose what to block again.',
+      blocking: true,
+      action: IssueAction.authorize,
+    ),
+    'authorization_restricted' => const StatusIssue(
+      code: 'authorization_restricted',
+      message: 'Screen Time is restricted on this iPhone, so ScrollVow cannot be given access.',
+      blocking: true,
+    ),
+    'authorization_unavailable' => const StatusIssue(
+      code: 'authorization_unavailable',
+      message: 'iOS reports that Screen Time access is not available on this device.',
+      blocking: true,
+    ),
+    'entitlement_missing' => const StatusIssue(
+      code: 'entitlement_missing',
+      message:
+          'This build was signed without the Family Controls capability, so iOS will not let it '
+          'block anything.',
+      blocking: true,
+    ),
+    'environment_unsupported' => const StatusIssue(
+      code: 'environment_unsupported',
+      message: 'This environment cannot enforce shields.',
+      blocking: true,
+    ),
+    'monitoring_failed' || 'monitoring_missing' || 'monitoring_not_registered' => const StatusIssue(
       code: 'monitoring_failed',
       message: 'iOS did not accept every schedule, so protection may not start on time.',
       blocking: true,
       action: IssueAction.reregister,
     ),
-    'shield_not_verified' => const StatusIssue(
-      code: 'shield_not_verified',
-      message: 'The shield could not be confirmed as applied.',
+    'shield_not_applied' || 'shield_not_verified' => const StatusIssue(
+      code: 'shield_not_applied',
+      message: 'The shield settings that should be in place right now are not.',
       blocking: true,
+      action: IssueAction.recheck,
+    ),
+    'monitor_not_running' => const StatusIssue(
+      code: 'monitor_not_running',
+      message:
+          'The background check has not been seen to run lately, so protection may start or end '
+          'late while ScrollVow is closed.',
+      blocking: false,
       action: IssueAction.reregister,
     ),
     'environment_simulator' => const StatusIssue(
