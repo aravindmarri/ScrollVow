@@ -76,7 +76,8 @@ final class ProtectionBridge: ProtectionHostApi {
             cooldownMinutes: Int(clamping: request.cooldownMinutes),
             denyAppRemoval: request.denyAppRemoval,
             selectionLists: request.selectionLists?.map(SelectionList.init(dto:)),
-            vows: request.vows?.map(Vow.init(restoring:))
+            vows: request.vows?.map(Vow.init(restoring:)),
+            budgets: request.budgets?.map(UsageBudget.init(dto:))
         ).dto
     }
 

@@ -283,6 +283,12 @@ enum PolicyOperationKindDto {
 
   /// Delete the vow `vowId`: a draft, or a vow that has finished.
   deleteVow,
+
+  /// Set the daily budget of a list. The payload is `budget`.
+  upsertBudget,
+
+  /// Remove the daily budget of the list in slot `intValue`.
+  deleteBudget,
 }
 
 enum ReductionReasonDto {
@@ -294,6 +300,7 @@ enum ReductionReasonDto {
   accountabilityPinRemoved,
   commitmentShortened,
   modeWeakened,
+  budgetLoosened,
 }
 
 class PolicyChangeRequestDto {
@@ -306,6 +313,7 @@ class PolicyChangeRequestDto {
     this.stringValue,
     this.vow,
     this.vowId,
+    this.budget,
     this.accountabilityPin,
   });
 
@@ -317,6 +325,7 @@ class PolicyChangeRequestDto {
   String? stringValue;
   VowDto? vow;
   String? vowId;
+  BudgetDto? budget;
 
   /// Only read when a PIN is configured and the change reduces protection.
   /// Never logged, never persisted.
@@ -389,6 +398,7 @@ class PolicySnapshotDto {
     required this.selectionLists,
     required this.vows,
     required this.today,
+    required this.budgets,
     required this.applicationCount,
     required this.categoryCount,
     required this.webDomainCount,
@@ -414,6 +424,9 @@ class PolicySnapshotDto {
   /// The day number the engine took to be today when it worked out the
   /// states. The Flutter side counts a vow's days from it.
   int today;
+
+  /// Daily usage budgets, one per list at most, in slot order.
+  List<BudgetDto> budgets;
 
   /// Counts of the main list.
   int applicationCount;
@@ -492,6 +505,7 @@ class ActivationRequestDto {
     required this.denyAppRemoval,
     this.selectionLists,
     this.vows,
+    this.budgets,
   });
 
   List<ScheduleDto> schedules;
@@ -507,6 +521,18 @@ class ActivationRequestDto {
   /// made or not, so that a restore never loosens a commitment. States are
   /// ignored and worked out again.
   List<VowDto>? vows;
+
+  /// Only when a configuration is being restored: its daily budgets.
+  List<BudgetDto>? budgets;
+}
+
+/// A daily usage budget for one blocked list. iOS reports when the list's
+/// combined use reaches it; the minutes used are never known.
+class BudgetDto {
+  BudgetDto({required this.slot, required this.minutesPerDay});
+
+  int slot;
+  int minutesPerDay;
 }
 
 // ---------------------------------------------------------------------------
@@ -750,6 +776,7 @@ class ProtectionStatusDto {
     required this.categoryCount,
     required this.webDomainCount,
     required this.pendingChangeCount,
+    required this.budgetSlots,
     required this.evaluatedAtMs,
     required this.integrity,
     this.releaseAtMs,
@@ -784,6 +811,9 @@ class ProtectionStatusDto {
   int categoryCount;
   int webDomainCount;
   int pendingChangeCount;
+
+  /// Lists shielded today because their daily budget was reached.
+  List<int> budgetSlots;
   int evaluatedAtMs;
   int? releaseAtMs;
   int? nextStartAtMs;

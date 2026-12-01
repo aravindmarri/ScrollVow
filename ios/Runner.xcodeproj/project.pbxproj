@@ -40,6 +40,7 @@
 		420B9E5EA4BEF4088DBF381A /* PolicySimulator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A33A99B362ED3909B3704DE /* PolicySimulator.swift */; };
 		43734CAB436D2AEF89927769 /* PolicyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E8C146CDEED1F65E63573C9 /* PolicyStore.swift */; };
 		43AC359ED4B88830677352DD /* ShieldCopywriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5C34DF73D4EBF3DAA268173 /* ShieldCopywriter.swift */; };
+		440332048C81B99821A7EA6B /* Budgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB3216D4F288E4CC2565F0AB /* Budgets.swift */; };
 		524F503B769F99747017DF4A /* ReportExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = D47026F84D8FF0B698143B22 /* ReportExtension.swift */; };
 		538CA1F0B954D8BD48F438AC /* PinVault.swift in Sources */ = {isa = PBXBuildFile; fileRef = 622D5EE36218C76C997CA4D2 /* PinVault.swift */; };
 		55F2F306CA3A75E8FF1939A1 /* WeekCoverage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D4830440B1221AF0CC21228 /* WeekCoverage.swift */; };
@@ -53,6 +54,7 @@
 		64CBFF559DBAAFBAC7A2E8C0 /* StateDirectory.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1DD2DDE8063374F6AF8B055 /* StateDirectory.swift */; };
 		6643B226165FB603FE170866 /* ConservativeClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C789F27E1312F73B1F2A4EB /* ConservativeClock.swift */; };
 		6B4E97A7F6A4DA4BD89FAF75 /* PolicySimulator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A33A99B362ED3909B3704DE /* PolicySimulator.swift */; };
+		6BBF9EA33EA15235674BF1A3 /* Budgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB3216D4F288E4CC2565F0AB /* Budgets.swift */; };
 		6C130C0871AA6E97870175C1 /* SecureStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B864C644CC1136C8D048ABF /* SecureStore.swift */; };
 		6CB96256BC64E8AA1A1E8F16 /* RuntimeState.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFD7FDB9FF82BC567D572A0A /* RuntimeState.swift */; };
 		6E20BCE9D2665536E935EA30 /* ChangeHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24EB38248C23A8EE1A1CC0DE /* ChangeHistory.swift */; };
@@ -95,8 +97,10 @@
 		AD2608EF93C70652B016C721 /* VowEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E6C9ECD8931660A4F3F010E /* VowEngine.swift */; };
 		B351FC5AACE8D4F50CDE8FA3 /* PinVault.swift in Sources */ = {isa = PBXBuildFile; fileRef = 622D5EE36218C76C997CA4D2 /* PinVault.swift */; };
 		B544E3341F3E2180ECEED9F5 /* RuntimeState.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFD7FDB9FF82BC567D572A0A /* RuntimeState.swift */; };
+		B69435670F5C0497E8ABD163 /* Budgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB3216D4F288E4CC2565F0AB /* Budgets.swift */; };
 		C18266D2A7415E47066AD152 /* ManagedSettingsShieldApplier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78FEDFA27449FFC73CFAFDC3 /* ManagedSettingsShieldApplier.swift */; };
 		C273DFD5B8687C2786A829D6 /* ProtectionReconciler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10D3C72F43E51827FD6AC6C8 /* ProtectionReconciler.swift */; };
+		C4B7BC362B63FBD066CCF758 /* Budgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB3216D4F288E4CC2565F0AB /* Budgets.swift */; };
 		C53806F6905A53720D5DA1C5 /* ActivityPickerPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 649955C0001315B5E3FA7A60 /* ActivityPickerPresenter.swift */; };
 		D055414BCBCAFC2D39BD3838 /* VowEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E6C9ECD8931660A4F3F010E /* VowEngine.swift */; };
 		D1CB010A52C2DDCC750CDB4A /* ShieldActionExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E8B4FD599836F9539AF563D /* ShieldActionExtension.swift */; };
@@ -250,6 +254,7 @@
 		AB894F1673B159ACF7BF8A3A /* Extension.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; path = Extension.xcconfig; sourceTree = "<group>"; };
 		B5C34DF73D4EBF3DAA268173 /* ShieldCopywriter.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ShieldCopywriter.swift; sourceTree = "<group>"; };
 		BAF7D1C51A93F54BD845DCA5 /* DeviceActivityMonitor.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = DeviceActivityMonitor.entitlements; sourceTree = "<group>"; };
+		BB3216D4F288E4CC2565F0AB /* Budgets.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Budgets.swift; sourceTree = "<group>"; };
 		C3EC9CE7814059B78CAE7699 /* RoutineValidator.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RoutineValidator.swift; sourceTree = "<group>"; };
 		D47026F84D8FF0B698143B22 /* ReportExtension.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReportExtension.swift; sourceTree = "<group>"; };
 		D8B35C4986F98569B6D313E7 /* Identity.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; path = Identity.xcconfig; sourceTree = "<group>"; };
@@ -338,6 +343,7 @@
 		26548001DD03B1B4CCD268AB /* Reconcile */ = {
 			isa = PBXGroup;
 			children = (
+				BB3216D4F288E4CC2565F0AB /* Budgets.swift */,
 				10D3C72F43E51827FD6AC6C8 /* ProtectionReconciler.swift */,
 				FFD7FDB9FF82BC567D572A0A /* RuntimeState.swift */,
 				B5C34DF73D4EBF3DAA268173 /* ShieldCopywriter.swift */,
@@ -831,6 +837,7 @@
 				2E43F32BFBB793655735355B /* PolicyStore.swift in Sources */,
 				DA75D70B26CBCE93BD5FFE12 /* PolicyValidator.swift in Sources */,
 				5D7A03E152E83B7133DEF786 /* StrictModeEngine.swift in Sources */,
+				440332048C81B99821A7EA6B /* Budgets.swift in Sources */,
 				E00916624260BCFFF8CDE743 /* ProtectionReconciler.swift in Sources */,
 				6CB96256BC64E8AA1A1E8F16 /* RuntimeState.swift in Sources */,
 				0C465B829EE7E5DDF46DAF69 /* ShieldCopywriter.swift in Sources */,
@@ -883,6 +890,7 @@
 				43734CAB436D2AEF89927769 /* PolicyStore.swift in Sources */,
 				9D856EAA3A5F273D2D0C4E68 /* PolicyValidator.swift in Sources */,
 				9684C9F68733BD5CE8750451 /* StrictModeEngine.swift in Sources */,
+				B69435670F5C0497E8ABD163 /* Budgets.swift in Sources */,
 				5D8EE9E5F6047325F66E7980 /* ProtectionReconciler.swift in Sources */,
 				9333E63ADCAD8DA3CF1D4258 /* RuntimeState.swift in Sources */,
 				F000C395F2D95EF5C424E406 /* ShieldCopywriter.swift in Sources */,
@@ -912,6 +920,7 @@
 				E20FD622CD699682415F393C /* PolicyStore.swift in Sources */,
 				319BA3DB886C91378F993BBF /* PolicyValidator.swift in Sources */,
 				9A5396D6117D9BD5D3A355F6 /* StrictModeEngine.swift in Sources */,
+				C4B7BC362B63FBD066CCF758 /* Budgets.swift in Sources */,
 				62602993C860AEDA82AD8901 /* ProtectionReconciler.swift in Sources */,
 				ECD3F64AB7082CD03FDD4162 /* RuntimeState.swift in Sources */,
 				43AC359ED4B88830677352DD /* ShieldCopywriter.swift in Sources */,
@@ -939,6 +948,7 @@
 				F4C45AB40A83686630DA9FCE /* PolicyStore.swift in Sources */,
 				7D560B576BC98430E04AB40E /* PolicyValidator.swift in Sources */,
 				87BCD84B6A4D7C88915156B9 /* StrictModeEngine.swift in Sources */,
+				6BBF9EA33EA15235674BF1A3 /* Budgets.swift in Sources */,
 				C273DFD5B8687C2786A829D6 /* ProtectionReconciler.swift in Sources */,
 				B544E3341F3E2180ECEED9F5 /* RuntimeState.swift in Sources */,
 				74BB88BB40EE6E341A1D47A2 /* ShieldCopywriter.swift in Sources */,
