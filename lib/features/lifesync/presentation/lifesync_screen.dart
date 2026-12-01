@@ -270,8 +270,7 @@ class _Days extends ConsumerWidget {
       return const SvNotice(message: 'Choose at least one calendar above.');
     }
     final protectedDays = {
-      for (final vow in policy?.vows ?? const <Vow>[])
-        ?LifeSyncPlanner.dayOf(vow): vow,
+      for (final vow in policy?.vows ?? const <Vow>[]) ?LifeSyncPlanner.dayOf(vow): vow,
     };
     final days = [
       for (var day = view.today; day < view.today + LifeSyncPlanner.horizonDays; day++)
