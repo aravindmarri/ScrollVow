@@ -218,6 +218,7 @@ class FakeProtectionGateway implements ProtectionGateway {
     selectionLists: _lists(),
     mainItemCount: _selection.total,
     vows: _rules.vows,
+    budgets: _rules.budgets,
   );
 
   void seedPin(String pin) => _pin = pin;

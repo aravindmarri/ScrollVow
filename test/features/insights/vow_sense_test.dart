@@ -239,7 +239,8 @@ void main() {
     Future<void> openInsights(WidgetTester tester) async {
       await tester.tap(find.widgetWithText(NavigationDestination, 'Insights'));
       await settle(tester);
-      await tester.ensureVisible(find.text('Patterns'));
+      // Section headers are drawn in capitals.
+      await tester.ensureVisible(find.text('PATTERNS'));
       await settle(tester);
     }
 
