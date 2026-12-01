@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:meta/meta.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/platform/protection_models.dart';

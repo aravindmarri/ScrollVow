@@ -271,7 +271,7 @@ class _Days extends ConsumerWidget {
     }
     final protectedDays = {
       for (final vow in policy?.vows ?? const <Vow>[])
-        if (LifeSyncPlanner.dayOf(vow) case final day?) day: vow,
+        ?LifeSyncPlanner.dayOf(vow): vow,
     };
     final days = [
       for (var day = view.today; day < view.today + LifeSyncPlanner.horizonDays; day++)
