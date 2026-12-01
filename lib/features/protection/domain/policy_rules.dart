@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:meta/meta.dart';
 
+import '../../budgets/domain/budget_models.dart';
 import '../../schedules/domain/schedule_models.dart';
 import '../../schedules/domain/week_coverage.dart';
 import '../../vows/domain/vow_models.dart';
@@ -19,6 +20,7 @@ class PolicyRules {
     this.selectionLists = const [],
     this.mainItemCount = 0,
     this.vows = const [],
+    this.budgets = const [],
   });
 
   factory PolicyRules.fromJson(Map<String, Object?> json) {
@@ -45,6 +47,10 @@ class PolicyRules {
         for (final vow in (json['vows'] as List<Object?>?) ?? const <Object?>[])
           Vow.fromJson((vow! as Map<Object?, Object?>).cast<String, Object?>()),
       ],
+      budgets: [
+        for (final budget in (json['budgets'] as List<Object?>?) ?? const <Object?>[])
+          UsageBudget.fromJson((budget! as Map<Object?, Object?>).cast<String, Object?>()),
+      ],
     );
   }
 
@@ -62,6 +68,16 @@ class PolicyRules {
 
   /// Commitments, drafts included.
   final List<Vow> vows;
+
+  /// Daily usage budgets, at most one per list.
+  final List<UsageBudget> budgets;
+
+  UsageBudget? budgetFor(int slot) {
+    for (final budget in budgets) {
+      if (budget.slot == slot) return budget;
+    }
+    return null;
+  }
 
   bool hasList(int slot) =>
       slot == SelectionList.mainSlot || selectionLists.any((list) => list.slot == slot);
@@ -115,6 +131,7 @@ class PolicyRules {
     List<FocusSchedule>? schedules,
     List<SelectionList>? selectionLists,
     List<Vow>? vows,
+    List<UsageBudget>? budgets,
   }) => PolicyRules(
     activated: activated ?? this.activated,
     strictMode: strictMode ?? this.strictMode,
@@ -124,6 +141,7 @@ class PolicyRules {
     selectionLists: selectionLists ?? this.selectionLists,
     mainItemCount: mainItemCount,
     vows: vows ?? this.vows,
+    budgets: budgets ?? this.budgets,
   );
 
   // --- Calendar coverage ----------------------------------------------------

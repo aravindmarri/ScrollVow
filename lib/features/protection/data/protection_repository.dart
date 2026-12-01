@@ -149,6 +149,18 @@ class ProtectionRepository {
             );
       }
 
+      await database.delete(database.budgets).go();
+      for (final budget in policy.budgets) {
+        await database
+            .into(database.budgets)
+            .insert(
+              BudgetsCompanion.insert(
+                slot: Value(budget.slot),
+                minutesPerDay: budget.minutesPerDay,
+              ),
+            );
+      }
+
       // Pending changes: whatever the engine no longer lists has resolved.
       final listed = policy.pendingChanges.map((change) => change.id).toList();
       await (database.update(
@@ -193,7 +205,17 @@ class ProtectionRepository {
       selectionLists: await mirroredLists(),
       // So do the vows, as they were: a restore never loosens a commitment.
       vows: await mirroredVows(),
+      budgets: await mirroredBudgets(),
     );
+  }
+
+  Future<List<UsageBudget>> mirroredBudgets() async {
+    final rows = await (database.select(
+      database.budgets,
+    )..orderBy([(table) => OrderingTerm.asc(table.slot)])).get();
+    return [
+      for (final row in rows) UsageBudget(slot: row.slot, minutesPerDay: row.minutesPerDay),
+    ];
   }
 
   /// The vows as last mirrored. A row this version cannot read (a mode it

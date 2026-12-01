@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/ai_assistant/presentation/assistant_screen.dart';
+import '../features/budgets/presentation/budgets_screen.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
 import '../features/health/presentation/health_screen.dart';
 import '../features/history/presentation/change_history_screen.dart';
@@ -91,6 +92,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(path: 'preview', builder: (context, state) => const SimulationScreen()),
                   GoRoute(path: 'lists', builder: (context, state) => const BlockedListsScreen()),
+                  GoRoute(path: 'limits', builder: (context, state) => const BudgetsScreen()),
                 ],
               ),
             ],

@@ -59,6 +59,7 @@ class PigeonProtectionGateway implements ProtectionGateway {
         denyAppRemoval: request.denyAppRemoval,
         selectionLists: request.selectionLists?.map(_listDto).toList(),
         vows: request.vows?.map(_recordedVowDto).toList(),
+        budgets: request.budgets?.map(_budgetDto).toList(),
       ),
     );
     return _changeResult(result);
@@ -400,6 +401,12 @@ class PigeonProtectionGateway implements ProtectionGateway {
     endedEarlyOn: vow.endedEarlyOn,
   );
 
+  static UsageBudget _budget(pg.BudgetDto budget) =>
+      UsageBudget(slot: budget.slot, minutesPerDay: budget.minutesPerDay);
+
+  static pg.BudgetDto _budgetDto(UsageBudget budget) =>
+      pg.BudgetDto(slot: budget.slot, minutesPerDay: budget.minutesPerDay);
+
   static pg.PolicyChangeRequestDto _requestDto(PolicyChangeRequest request) =>
       pg.PolicyChangeRequestDto(
         kind: pg.PolicyOperationKindDto.values[request.kind.index],
@@ -410,6 +417,7 @@ class PigeonProtectionGateway implements ProtectionGateway {
         stringValue: request.stringValue,
         vow: request.vow == null ? null : _vowDto(request.vow!),
         vowId: request.vowId,
+        budget: request.budget == null ? null : _budgetDto(request.budget!),
         accountabilityPin: request.accountabilityPin,
       );
 
@@ -455,6 +463,7 @@ class PigeonProtectionGateway implements ProtectionGateway {
     vows: policy.vows.map(_vow).toList(),
     vowStates: {for (final vow in policy.vows) vow.id: VowState.values[vow.state.index]},
     today: policy.today,
+    budgets: policy.budgets.map(_budget).toList(),
     applicationCount: policy.applicationCount,
     categoryCount: policy.categoryCount,
     webDomainCount: policy.webDomainCount,
@@ -490,6 +499,7 @@ class PigeonProtectionGateway implements ProtectionGateway {
     categoryCount: status.categoryCount,
     webDomainCount: status.webDomainCount,
     pendingChangeCount: status.pendingChangeCount,
+    budgetSlots: status.budgetSlots,
     releaseAt: _date(status.releaseAtMs),
     nextStartAt: _date(status.nextStartAtMs),
     nextScheduleName: status.nextScheduleName,
