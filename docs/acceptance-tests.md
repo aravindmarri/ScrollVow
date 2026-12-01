@@ -1,10 +1,10 @@
 # Physical-device acceptance tests
 
-These thirty-five scenarios decide whether ScrollVow does what it says. They can only be run on a real iPhone with a signed build that carries the Family Controls entitlement; the iOS Simulator cannot enforce shields.
+These forty-two scenarios decide whether ScrollVow does what it says. They can only be run on a real iPhone with a signed build that carries the Family Controls entitlement; the iOS Simulator cannot enforce shields.
 
 ## Status
 
-**Not executed. None of the thirty-five scenarios has been run.** No signed build and no iPhone were available to the project. Every "Result" below reads *Not executed* until someone runs it and records what they saw.
+**Not executed. None of the forty-two scenarios has been run.** No signed build and no iPhone were available to the project. Every "Result" below reads *Not executed* until someone runs it and records what they saw.
 
 Rules for filling this in:
 
@@ -63,8 +63,15 @@ Rules for filling this in:
 | 33 | FutureMe and the vow's day on the shield | Not executed |
 | 34 | A restore brings a vow back as it was | Not executed |
 | 35 | The change history records what happened | Not executed |
+| 36 | A daily limit shields its list once iOS says it is used | Not executed |
+| 37 | Changing a limit does not restart the day's count (iOS 17.4 and later) | Not executed |
+| 38 | Raising a limit waits; a limit never lifts a schedule | Not executed |
+| 39 | Calendar access is asked for once, and nothing is read without it | Not executed |
+| 40 | Protecting a day shields its events | Not executed |
+| 41 | A calendar change never removes protection by itself | Not executed |
+| 42 | Calendar windows across a time-zone change | Not executed |
 
-Scenarios 21 to 28 were added with the reliability work (blocked lists, protection health, the preview), and 29 to 35 with the commitment platform (vows, focus sessions, FutureMe, the change history). They are the only way to check the parts of it that automated tests cannot reach.
+Scenarios 21 to 28 were added with the reliability work (blocked lists, protection health, the preview), 29 to 35 with the commitment platform (vows, focus sessions, FutureMe, the change history), and 36 to 42 with offline intelligence (daily limits, the calendar). They are the only way to check the parts of it that automated tests cannot reach.
 
 ## Common setup
 
@@ -530,6 +537,128 @@ For a development build, with access to the app's App Group container.
 **Expected.**
 - Each request appears once, with what became of it: applied, requested and waiting (with the reason and the delay), cancelled, applied after the wait. The vow's page shows the entries for the vow and its schedules.
 - The diagnostics file gives only the number of history entries and the vows' states, never names or reasons.
+
+**Result.** Not executed.
+
+---
+
+## 36. A daily limit shields its list once iOS says it is used
+
+**Setup.** A list "Social" holding Instagram, used by no schedule. No schedule active for the next hour.
+
+**Steps.**
+1. Under Schedule → **Daily limits**, set "Social" to 5 minutes a day.
+2. Use Instagram for about six minutes, in one go or in several.
+3. Open Instagram again. Open ScrollVow's Home tab.
+4. After midnight, open Instagram without opening ScrollVow first.
+
+**Expected.**
+- Step 1: applies at once, no wait.
+- Step 3: Instagram is shielded within a minute or so of the fifth minute. Home says "Daily limit reached" and names "Social". Record how long after the fifth minute the shield appeared.
+- Step 4: Instagram opens: the midnight callback lifted the shield.
+
+**Result.** Not executed.
+
+---
+
+## 37. Changing a limit does not restart the day's count (iOS 17.4 and later)
+
+**Setup.** "Social" with a limit of 15 minutes, on a phone with iOS 17.4 or later.
+
+**Steps.**
+1. Use Instagram for 10 minutes.
+2. Lower the limit to 10 minutes.
+3. Open Instagram.
+4. Repeat on a phone with iOS 17.0 to 17.3, if one is available, and record the difference.
+
+**Expected.**
+- Step 3, iOS 17.4 and later: Instagram is shielded at once or within a minute, because the time already spent counts (`includesPastActivity`).
+- Step 4, before iOS 17.4: the count may start again from the change, which [known-limitations.md](known-limitations.md#daily-limits) says. Record what happens.
+
+**Result.** Not executed.
+
+---
+
+## 38. Raising a limit waits; a limit never lifts a schedule
+
+**Setup.** Strict mode on, delay 1 hour. "Social" with a limit of 5 minutes, already reached today. Office hours shielding the main list now.
+
+**Steps.**
+1. Raise the limit to 60 minutes and confirm **Schedule the change**.
+2. Open Instagram.
+3. Remove the limit (it waits too), then cancel the request.
+4. During office hours, open an app on the main list.
+
+**Expected.**
+- Step 1: "This change will wait"; the limit's tile says "Change waiting".
+- Step 2: Instagram is still shielded.
+- Step 4: the main list is shielded as before; the limit changed nothing about it.
+
+**Result.** Not executed.
+
+---
+
+## 39. Calendar access is asked for once, and nothing is read without it
+
+**Steps.**
+1. Open Schedule → **Calendar**. Tap **Allow calendar access** and allow Full Access.
+2. Choose one calendar. Read the list of the next seven days.
+3. In the Settings app, turn calendar access off for ScrollVow. Open the Calendar screen again.
+
+**Expected.**
+- Step 1: iOS asks once, with ScrollVow's explanation.
+- Step 2: only events from the chosen calendar appear; all-day events say they are not protected.
+- Step 3: the screen says LifeSync cannot read the calendar and offers **Open Settings**. Protection already set up from the calendar is unchanged.
+
+**Result.** Not executed.
+
+---
+
+## 40. Protecting a day shields its events
+
+**Setup.** A calendar event today from 14:00 to 15:00, buffers of 10 minutes, "Removing it waits an hour" on.
+
+**Steps.**
+1. On the Calendar screen, tap **Protect** for today.
+2. At 13:55, open a blocked app. At 15:15, open it again.
+3. Open the Vows tab and the schedule preview.
+
+**Expected.**
+- Step 1: a vow "Calendar, …" appears, in force for today only.
+- Step 2: shielded at 13:55; opens at 15:15.
+- Step 3: the vow and its window 13:50 to 15:10 appear; the preview shows the window today only.
+
+**Result.** Not executed.
+
+---
+
+## 41. A calendar change never removes protection by itself
+
+**Setup.** The day protected in scenario 40, before 13:50.
+
+**Steps.**
+1. In the Calendar app, delete the 14:00 event. Do not open ScrollVow.
+2. At 13:55, open a blocked app.
+3. Open the Calendar screen in ScrollVow. Tap **End** for today and **Schedule the change**.
+
+**Expected.**
+- Step 2: still shielded: ScrollVow changed nothing.
+- Step 3: the day says "Calendar changed"; ending it waits an hour, and the window keeps shielding until then.
+
+**Result.** Not executed.
+
+---
+
+## 42. Calendar windows across a time-zone change
+
+**Setup.** A day protected from the calendar with an event at 18:00.
+
+**Steps.**
+1. Change the phone's time zone by a few hours (Settings → General → Date & Time).
+2. Open a blocked app at 18:00 in the new zone and at 18:00 in the old one.
+
+**Expected.**
+- As for any schedule: for 24 hours after the zone change, windows are honoured in both zones ([threat-model.md](threat-model.md)). Record what the Calendar screen says about the event, whose time EventKit reports in the new zone.
 
 **Result.** Not executed.
 

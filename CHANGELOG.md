@@ -6,6 +6,29 @@ Entries say what changed in the code. Whether a change has been compiled, tested
 
 ## Unreleased
 
+### Phase 3: offline intelligence
+
+#### Added
+
+- **Daily limits** (usage budgets), under Schedule → Daily limits: a number of minutes a day, 5 to 180 on the screen and up to 720 in the engine, for any blocked list. iOS counts the combined time spent in everything on the list and tells ScrollVow when the day's total reaches the limit; the list is then shielded until midnight. ScrollVow never learns how long anything was used. A new or lower limit applies at once; raising or removing one, or taking apps off its list, waits like any weakening change. Home names a list whose limit was reached. All limits share one DeviceActivity activity, `sv.b.daily`, with a threshold event per list, and count time already spent that day on iOS 17.4 and later.
+- **Patterns** (VowSense), on the Insights tab: plain counting over the last four weeks of what the phone recorded. The three hours and the weekday holding most Go Back taps on a shield, requests to weaken protection made late at night, requests cancelled while they waited, and two weeks or more of intact protection, each with the numbers it rests on. Two suggestions follow from them, a longer wait for weakening changes and making steady schedules into a vow; neither changes anything until the user chooses it.
+- **Calendar** (LifeSync), under Schedule → Calendar: protection around events in the calendars the user chooses, read through EventKit only while the screen is open. Buffers of up to 30 minutes, events that touch merged, overlapping events pointed out, short events lengthened to 15 minutes, all-day events and events the user leaves out skipped, with the reason shown for each. Protect makes a Focus vow for that day only, optionally locked for an hour. A change in the calendar is shown, never applied by itself.
+- Shared vector cases for limits in the strict-mode, validation, planner and simulation files (22 new cases).
+- Device scenarios 36 to 42 in [docs/acceptance-tests.md](docs/acceptance-tests.md).
+
+#### Changed
+
+- The policy file is at schema version 4 (budgets); earlier files are read unchanged. The Flutter database is at schema version 4 and upgrades in place.
+- A list with a daily limit cannot be deleted, and taking apps off it waits.
+- The bridge has 37 calls: four read-only calendar calls were added. Policy snapshots, change requests and activation carry budgets; the status says which lists are shielded because of a limit.
+- The diagnostics file lists limits by list number and minutes, and which were reached, never names or tokens.
+- The Privacy page says what daily limits and the calendar can and cannot see.
+- The Info.plist carries `NSCalendarsFullAccessUsageDescription`.
+
+#### Not done
+
+- Pauses before opening in Mindful mode are deferred: see [docs/known-limitations.md](docs/known-limitations.md#vows).
+
 ### Phase 2: commitment platform
 
 #### Added

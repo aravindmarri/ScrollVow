@@ -12,6 +12,9 @@ ScrollVow has no server. It makes no network requests, and it needs none to bloc
 | Blocking after the app is closed or the phone restarts | Yes | Same |
 | Editing schedules, strict mode, the partner PIN | Yes | All state is local |
 | Statistics and charts | Yes | Computed from ScrollVow's own records |
+| Daily limits | Yes | iOS counts the time and reports the limit on the phone |
+| Patterns and suggestions | Yes | Counted from ScrollVow's own records |
+| Calendar protection | Yes | Reads the calendar database on the phone. Syncing an online calendar to the phone is done by iOS, not ScrollVow |
 | The shield and its messages | Yes | Read from a local file |
 | Apple Intelligence features | Yes, once iOS has the model | On-device inference |
 | Local notifications | Yes | Scheduled on the device; there is no push service |
