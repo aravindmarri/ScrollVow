@@ -383,6 +383,20 @@ class ProtectionRepository {
     }
   }
 
+  /// When Go Back was tapped on a shield from [since] on, oldest first.
+  Future<List<DateTime>> shieldDismissalsSince(DateTime since) async {
+    final rows =
+        await (database.select(database.protectionEvents)
+              ..where(
+                (table) =>
+                    table.eventType.equals(ProtectionEventType.shieldDismissed.name) &
+                    table.occurredAt.isBiggerOrEqualValue(since),
+              )
+              ..orderBy([(table) => OrderingTerm.asc(table.occurredAt)]))
+            .get();
+    return [for (final row in rows) row.occurredAt];
+  }
+
   Future<List<ObservedSession>> sessionsSince(DateTime since) async {
     final rows =
         await (database.select(database.protectionSessions)

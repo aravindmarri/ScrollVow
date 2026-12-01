@@ -15,6 +15,7 @@ import '../../schedules/domain/schedule_models.dart';
 import '../domain/deterministic_insights.dart';
 import '../domain/insights_data.dart';
 import 'insights_controller.dart';
+import 'patterns_section.dart';
 
 /// Local statistics. Everything on this screen is either a fact about the
 /// configured schedule or something the native engine observed; the two are
@@ -151,6 +152,8 @@ class _InsightsBody extends ConsumerWidget {
             ),
           ),
         ],
+        const SvSectionHeader('Patterns'),
+        const PatternsSection(),
         if (enforces && defaultTargetPlatform == TargetPlatform.iOS) ...[
           const SvSectionHeader('Screen Time'),
           const SvCard(padding: EdgeInsets.zero, child: UsageReportView(days: 7)),
