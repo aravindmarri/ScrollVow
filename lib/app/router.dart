@@ -8,6 +8,7 @@ import '../features/dashboard/presentation/dashboard_screen.dart';
 import '../features/health/presentation/health_screen.dart';
 import '../features/history/presentation/change_history_screen.dart';
 import '../features/insights/presentation/insights_screen.dart';
+import '../features/lifesync/presentation/lifesync_screen.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/protection/presentation/protection_controllers.dart';
 import '../features/protection/presentation/recovery.dart';
@@ -93,6 +94,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(path: 'preview', builder: (context, state) => const SimulationScreen()),
                   GoRoute(path: 'lists', builder: (context, state) => const BlockedListsScreen()),
                   GoRoute(path: 'limits', builder: (context, state) => const BudgetsScreen()),
+                  GoRoute(path: 'calendar', builder: (context, state) => const LifeSyncScreen()),
                 ],
               ),
             ],
