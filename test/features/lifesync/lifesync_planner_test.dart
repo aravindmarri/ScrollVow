@@ -117,7 +117,10 @@ void main() {
 
     test('a day holds at most the windows a schedule can', () {
       final plan = LifeSyncPlanner.plan(
-        [for (var hour = 8; hour < 17; hour++) _event('slot $hour', _mar(4, hour), _mar(4, hour, 20))],
+        [
+          for (var hour = 8; hour < 17; hour++)
+            _event('slot $hour', _mar(4, hour), _mar(4, hour, 20)),
+        ],
         _settings.copyWith(minutesBefore: 0, minutesAfter: 0),
         _now,
       );
@@ -144,7 +147,10 @@ void main() {
         _settings.copyWith(slot: 1),
         _now,
       );
-      final schedule = LifeSyncPlanner.scheduleFor(plan.dayPlan(_monday)!, _settings.copyWith(slot: 1));
+      final schedule = LifeSyncPlanner.scheduleFor(
+        plan.dayPlan(_monday)!,
+        _settings.copyWith(slot: 1),
+      );
       expect(schedule.id, 'lifesync-20514-time');
       expect(schedule.vowId, 'lifesync-20514');
       expect(schedule.name, 'Calendar events');

@@ -302,9 +302,8 @@ class _Days extends ConsumerWidget {
         Text(
           'A day’s calendar protection is a Focus vow for that day, so it also appears under '
           'Vows and in the schedule preview.',
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
       ],
     );
@@ -312,7 +311,8 @@ class _Days extends ConsumerWidget {
 
   List<CalendarOccurrence> _occurrencesOn(int day) => [
     for (final occurrence in view.occurrences)
-      if (LocalDay.of(occurrence.start) == day && occurrence.end.isAfter(LocalDay.start(view.today)))
+      if (LocalDay.of(occurrence.start) == day &&
+          occurrence.end.isAfter(LocalDay.start(view.today)))
         occurrence,
   ];
 
@@ -435,7 +435,11 @@ class _DayCard extends ConsumerWidget {
           if (pending != null)
             Padding(
               padding: const EdgeInsets.only(top: SvSpacing.xs),
-              child: SvPill(label: 'Change waiting', color: status.attention, icon: SvIcons.pending),
+              child: SvPill(
+                label: 'Change waiting',
+                color: status.attention,
+                icon: SvIcons.pending,
+              ),
             ),
           if (pending == null && sync != DaySync.asPlanned && (plan != null || inForce))
             Align(

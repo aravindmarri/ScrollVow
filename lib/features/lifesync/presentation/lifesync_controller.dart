@@ -30,16 +30,15 @@ class LifeSyncSettingsController extends AsyncNotifier<LifeSyncSettings> {
   }
 
   Future<void> save(LifeSyncSettings settings) async {
-    await ref
-        .read(databaseProvider)
-        .writeConfiguration(storageKey, jsonEncode(settings.toJson()));
+    await ref.read(databaseProvider).writeConfiguration(storageKey, jsonEncode(settings.toJson()));
     state = AsyncData(settings);
   }
 }
 
-final lifeSyncSettingsProvider = AsyncNotifierProvider<LifeSyncSettingsController, LifeSyncSettings>(
-  LifeSyncSettingsController.new,
-);
+final lifeSyncSettingsProvider =
+    AsyncNotifierProvider<LifeSyncSettingsController, LifeSyncSettings>(
+      LifeSyncSettingsController.new,
+    );
 
 final calendarAccessProvider = FutureProvider.autoDispose<CalendarAccess>(
   (ref) => ref.watch(gatewayProvider).getCalendarAccess(),

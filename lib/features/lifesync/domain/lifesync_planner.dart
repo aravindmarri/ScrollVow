@@ -277,9 +277,7 @@ abstract final class LifeSyncPlanner {
     }
 
     return LifeSyncPlan(
-      days: [
-        for (final day in byDay.keys.toList()..sort()) DayPlan(day: day, blocks: byDay[day]!),
-      ],
+      days: [for (final day in byDay.keys.toList()..sort()) DayPlan(day: day, blocks: byDay[day]!)],
       skipped: skipped,
     );
   }
@@ -325,8 +323,7 @@ abstract final class LifeSyncPlanner {
   /// Windows as minutes from the start of their day; one that runs past
   /// midnight ends after 1440.
   static List<(int, int)> _spans(List<ScheduleWindow> windows) => [
-    for (final window in windows)
-      (window.startMinute, window.startMinute + window.durationMinutes),
+    for (final window in windows) (window.startMinute, window.startMinute + window.durationMinutes),
   ]..sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2));
 
   static bool _same(List<(int, int)> a, List<(int, int)> b) {
