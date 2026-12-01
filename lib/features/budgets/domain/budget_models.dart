@@ -12,10 +12,8 @@ import 'package:meta/meta.dart';
 class UsageBudget {
   const UsageBudget({required this.slot, required this.minutesPerDay});
 
-  factory UsageBudget.fromJson(Map<String, Object?> json) => UsageBudget(
-    slot: json['slot']! as int,
-    minutesPerDay: json['minutesPerDay']! as int,
-  );
+  factory UsageBudget.fromJson(Map<String, Object?> json) =>
+      UsageBudget(slot: json['slot']! as int, minutesPerDay: json['minutesPerDay']! as int);
 
   /// The blocked list. 0 is the main list.
   final int slot;

@@ -93,7 +93,9 @@ void main() {
     test('the preview points a limit out, since it cannot know when it runs out', () async {
       await gateway.requestPolicyChange(const PolicyChangeRequest.upsertBudget(_socialLimit));
       final simulation = await gateway.simulatePolicy();
-      final note = simulation.notes.singleWhere((note) => note.code == SimulationNoteCode.budgetLimit);
+      final note = simulation.notes.singleWhere(
+        (note) => note.code == SimulationNoteCode.budgetLimit,
+      );
       expect((note.slot, note.minutes), (1, 30));
       expect(simulation.activitiesRequired, 3, reason: 'two windows and the budget activity');
     });

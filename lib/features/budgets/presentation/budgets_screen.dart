@@ -54,10 +54,7 @@ class _BudgetsBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final reached = ref.watch(protectionStatusProvider).value?.budgetSlots ?? const <int>[];
     final rules = policy.rules;
-    final slots = [
-      SelectionList.mainSlot,
-      for (final list in policy.selectionLists) list.slot,
-    ];
+    final slots = [SelectionList.mainSlot, for (final list in policy.selectionLists) list.slot];
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(SvSpacing.md, SvSpacing.sm, SvSpacing.md, SvSpacing.xl),
@@ -112,7 +109,10 @@ class _BudgetTile extends ConsumerWidget {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(SvSpacing.md, 0, SvSpacing.md, SvSpacing.sm),
-              child: Text('Daily limit for “$name”', style: Theme.of(sheetContext).textTheme.titleMedium),
+              child: Text(
+                'Daily limit for “$name”',
+                style: Theme.of(sheetContext).textTheme.titleMedium,
+              ),
             ),
             for (final minutes in BudgetsScreen.choices)
               ListTile(

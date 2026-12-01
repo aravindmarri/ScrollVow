@@ -213,9 +213,7 @@ class ProtectionRepository {
     final rows = await (database.select(
       database.budgets,
     )..orderBy([(table) => OrderingTerm.asc(table.slot)])).get();
-    return [
-      for (final row in rows) UsageBudget(slot: row.slot, minutesPerDay: row.minutesPerDay),
-    ];
+    return [for (final row in rows) UsageBudget(slot: row.slot, minutesPerDay: row.minutesPerDay)];
   }
 
   /// The vows as last mirrored. A row this version cannot read (a mode it
