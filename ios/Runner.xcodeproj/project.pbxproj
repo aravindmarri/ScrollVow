@@ -49,6 +49,7 @@
 		5D7A03E152E83B7133DEF786 /* StrictModeEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9637E10F0812F04F7F7E064F /* StrictModeEngine.swift */; };
 		5D8EE9E5F6047325F66E7980 /* ProtectionReconciler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10D3C72F43E51827FD6AC6C8 /* ProtectionReconciler.swift */; };
 		5F7EB47A747041C01F27732D /* AIService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD858386C30C729A687239C5 /* AIService.swift */; };
+		60B84CAD009DDE6FCA274B35 /* CalendarReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4882D7C319ECD4A3B5F0BD40 /* CalendarReader.swift */; };
 		60F8197BCA4B286F38FB9C1D /* RoutineValidator.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3EC9CE7814059B78CAE7699 /* RoutineValidator.swift */; };
 		62602993C860AEDA82AD8901 /* ProtectionReconciler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10D3C72F43E51827FD6AC6C8 /* ProtectionReconciler.swift */; };
 		64CBFF559DBAAFBAC7A2E8C0 /* StateDirectory.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1DD2DDE8063374F6AF8B055 /* StateDirectory.swift */; };
@@ -212,6 +213,7 @@
 		3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = AppFrameworkInfo.plist; path = Flutter/AppFrameworkInfo.plist; sourceTree = "<group>"; };
 		3C3AD414634DF6D8A39CD62C /* PolicyValidator.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PolicyValidator.swift; sourceTree = "<group>"; };
 		3C789F27E1312F73B1F2A4EB /* ConservativeClock.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ConservativeClock.swift; sourceTree = "<group>"; };
+		4882D7C319ECD4A3B5F0BD40 /* CalendarReader.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CalendarReader.swift; sourceTree = "<group>"; };
 		4A32EAB833B559975ECF5408 /* UsageReportViewFactory.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UsageReportViewFactory.swift; sourceTree = "<group>"; };
 		4B864C644CC1136C8D048ABF /* SecureStore.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SecureStore.swift; sourceTree = "<group>"; };
 		4CD120205B00495332E13610 /* SVReportExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.extensionkit-extension"; includeInIndex = 0; path = SVReportExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -332,6 +334,7 @@
 				7E0B64E7CDD68417DAAA2672 /* AppEngine+Changes.swift */,
 				2A473AD070343A07921C406A /* AppEngine.swift */,
 				8D1F5C643599EBC4A9823EA5 /* AuthorizationService.swift */,
+				4882D7C319ECD4A3B5F0BD40 /* CalendarReader.swift */,
 				E3548C588FE7CE3556C4FA58 /* DiagnosticsExporter.swift */,
 				A349CBB0202D573592B8296A /* MonitoringScheduler.swift */,
 				8B85626744DF405A68CC4F5A /* NotificationService.swift */,
@@ -877,6 +880,7 @@
 				EA35516BF2A0542CDBD7464F /* AppEngine+Changes.swift in Sources */,
 				D35B9EF7E9679CCC26F62C69 /* AppEngine.swift in Sources */,
 				E0ADE378A6A1A77F903868FA /* AuthorizationService.swift in Sources */,
+				60B84CAD009DDE6FCA274B35 /* CalendarReader.swift in Sources */,
 				FEBF6AD7D26C57915BCB8D70 /* DiagnosticsExporter.swift in Sources */,
 				9432E5F0C95BB1BCE0923092 /* MonitoringScheduler.swift in Sources */,
 				D64EEAB11A47C9F3B3B1AA33 /* NotificationService.swift in Sources */,

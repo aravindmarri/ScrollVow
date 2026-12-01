@@ -30,6 +30,8 @@
 	<string>public.app-category.productivity</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>LifeSync reads the calendars you choose, on this iPhone only, so you can protect time around your events. ScrollVow never changes your calendar.</string>
 	<key>SVAppGroupIdentifier</key>
 	<string>$(SV_APP_GROUP)</string>
 	<key>UIApplicationSceneManifest</key>

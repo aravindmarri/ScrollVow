@@ -1003,6 +1003,62 @@ class GeneratedTextDto {
 }
 
 // ---------------------------------------------------------------------------
+// LifeSync: calendars, read only
+// ---------------------------------------------------------------------------
+/// What iOS allows ScrollVow to do with calendars.
+enum CalendarAccessDto {
+  /// The user has not been asked yet.
+  notDetermined,
+
+  /// Calendar access is restricted on this device, for example by device
+  /// management. The user cannot grant it.
+  restricted,
+
+  /// The user declined, or turned access off later in Settings.
+  denied,
+
+  /// ScrollVow can read events.
+  fullAccess,
+
+  /// ScrollVow could add events but not read them. LifeSync cannot use this.
+  writeOnly,
+}
+
+/// A calendar on the device.
+class CalendarDto {
+  CalendarDto({required this.id, required this.title, required this.source});
+
+  String id;
+  String title;
+
+  /// The account the calendar belongs to, such as "iCloud".
+  String source;
+}
+
+/// One occurrence of an event. Each occurrence of a repeating event is its
+/// own, with its own [key].
+class CalendarEventDto {
+  CalendarEventDto({
+    required this.key,
+    required this.calendarId,
+    required this.title,
+    required this.startMillis,
+    required this.endMillis,
+    required this.isAllDay,
+    required this.isRecurring,
+  });
+
+  /// The event identifier and the occurrence's start.
+  String key;
+  String calendarId;
+  String title;
+  int startMillis;
+  int endMillis;
+  bool isAllDay;
+  bool isRecurring;
+}
+
+// ---------------------------------------------------------------------------
 // Environment and diagnostics
 // ---------------------------------------------------------------------------
 class EnvironmentInfoDto {
@@ -1149,6 +1205,24 @@ abstract class ProtectionHostApi {
   /// or for one vow. No inference runs when a blocked app is opened.
   @async
   void setApprovedShieldMessages(List<ShieldMessageDto> messages);
+
+  // LifeSync -----------------------------------------------------------------
+  // Read only: ScrollVow never writes to a calendar, and nothing read here is
+  // kept by the native side, logged or sent anywhere.
+  @async
+  CalendarAccessDto getCalendarAccess();
+
+  @async
+  CalendarAccessDto requestCalendarAccess();
+
+  @async
+  List<CalendarDto> listCalendars();
+
+  /// Occurrences in the named calendars from `fromMillis` for `days` days
+  /// (at most 14), sorted by start, at most 300. Cancelled events are left
+  /// out. Empty without full access.
+  @async
+  List<CalendarEventDto> listCalendarEvents(List<String> calendarIds, int fromMillis, int days);
 
   // Environment and diagnostics -----------------------------------------------
   @async

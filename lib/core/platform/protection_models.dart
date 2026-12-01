@@ -7,6 +7,8 @@ import '../../features/schedules/domain/schedule_models.dart';
 import '../../features/vows/domain/vow_models.dart';
 
 export '../../features/budgets/domain/budget_models.dart' show UsageBudget;
+export '../../features/lifesync/domain/calendar_models.dart'
+    show CalendarAccess, CalendarOccurrence, DeviceCalendar;
 export '../../features/protection/domain/integrity.dart'
     show
         EvidenceLevel,

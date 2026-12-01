@@ -1237,6 +1237,58 @@ class FakeProtectionGateway implements ProtectionGateway {
     approvedShieldMessages = List.unmodifiable(messages);
   }
 
+  // --- LifeSync ---------------------------------------------------------------
+  /// Calendar access as iOS would report it.
+  CalendarAccess calendarAccess = CalendarAccess.notDetermined;
+
+  /// What [requestCalendarAccess] changes [calendarAccess] to.
+  CalendarAccess calendarAccessAfterRequest = CalendarAccess.fullAccess;
+
+  /// The calendars on the simulated device.
+  List<DeviceCalendar> calendars = const [];
+
+  /// Every occurrence in every calendar; [listCalendarEvents] filters them.
+  List<CalendarOccurrence> calendarEvents = const [];
+
+  @override
+  Future<CalendarAccess> getCalendarAccess() async {
+    _maybeFail();
+    return calendarAccess;
+  }
+
+  @override
+  Future<CalendarAccess> requestCalendarAccess() async {
+    _maybeFail();
+    if (calendarAccess.canAsk) calendarAccess = calendarAccessAfterRequest;
+    return calendarAccess;
+  }
+
+  @override
+  Future<List<DeviceCalendar>> listCalendars() async {
+    _maybeFail();
+    return calendarAccess.canRead ? List.unmodifiable(calendars) : const [];
+  }
+
+  @override
+  Future<List<CalendarOccurrence>> listCalendarEvents({
+    required List<String> calendarIds,
+    required DateTime from,
+    required int days,
+  }) async {
+    _maybeFail();
+    if (!calendarAccess.canRead) return const [];
+    final span = days < 1 ? 1 : (days > 14 ? 14 : days);
+    final until = DateTime(from.year, from.month, from.day + span, from.hour, from.minute);
+    // Like EventKit: anything that overlaps the span.
+    return [
+      for (final event in calendarEvents)
+        if (calendarIds.contains(event.calendarId) &&
+            event.end.isAfter(from) &&
+            event.start.isBefore(until))
+          event,
+    ]..sort((a, b) => a.start.compareTo(b.start));
+  }
+
   // --- Environment and diagnostics ------------------------------------------
   @override
   Future<EnvironmentInfo> getEnvironmentInfo() async {

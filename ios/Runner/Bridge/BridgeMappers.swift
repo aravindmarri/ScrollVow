@@ -627,6 +627,34 @@ extension SelectionSummary {
     }
 }
 
+// MARK: - LifeSync
+
+extension CalendarReader.Access {
+    var dto: CalendarAccessDto {
+        switch self {
+        case .notDetermined: return .notDetermined
+        case .restricted: return .restricted
+        case .denied: return .denied
+        case .fullAccess: return .fullAccess
+        case .writeOnly: return .writeOnly
+        }
+    }
+}
+
+extension CalendarReader.Occurrence {
+    var dto: CalendarEventDto {
+        CalendarEventDto(
+            key: key,
+            calendarId: calendarId,
+            title: title,
+            startMillis: Int64(start.timeIntervalSince1970 * 1000),
+            endMillis: Int64(end.timeIntervalSince1970 * 1000),
+            isAllDay: isAllDay,
+            isRecurring: isRecurring
+        )
+    }
+}
+
 // MARK: - History, AI, diagnostics
 
 extension ProtectionEvent {

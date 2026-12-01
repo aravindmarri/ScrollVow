@@ -235,6 +235,55 @@ class PigeonProtectionGateway implements ProtectionGateway {
     ]),
   );
 
+  // --- LifeSync -------------------------------------------------------------
+  @override
+  Future<CalendarAccess> getCalendarAccess() =>
+      _call(() async => _calendarAccess(await _api.getCalendarAccess()));
+
+  @override
+  Future<CalendarAccess> requestCalendarAccess() =>
+      _call(() async => _calendarAccess(await _api.requestCalendarAccess()));
+
+  @override
+  Future<List<DeviceCalendar>> listCalendars() => _call(
+    () async => [
+      for (final calendar in await _api.listCalendars())
+        DeviceCalendar(id: calendar.id, title: calendar.title, source: calendar.source),
+    ],
+  );
+
+  @override
+  Future<List<CalendarOccurrence>> listCalendarEvents({
+    required List<String> calendarIds,
+    required DateTime from,
+    required int days,
+  }) => _call(
+    () async => [
+      for (final event in await _api.listCalendarEvents(
+        calendarIds,
+        from.millisecondsSinceEpoch,
+        days,
+      ))
+        CalendarOccurrence(
+          key: event.key,
+          calendarId: event.calendarId,
+          title: event.title,
+          start: DateTime.fromMillisecondsSinceEpoch(event.startMillis),
+          end: DateTime.fromMillisecondsSinceEpoch(event.endMillis),
+          isAllDay: event.isAllDay,
+          isRecurring: event.isRecurring,
+        ),
+    ],
+  );
+
+  static CalendarAccess _calendarAccess(pg.CalendarAccessDto access) => switch (access) {
+    pg.CalendarAccessDto.notDetermined => CalendarAccess.notDetermined,
+    pg.CalendarAccessDto.restricted => CalendarAccess.restricted,
+    pg.CalendarAccessDto.denied => CalendarAccess.denied,
+    pg.CalendarAccessDto.fullAccess => CalendarAccess.fullAccess,
+    pg.CalendarAccessDto.writeOnly => CalendarAccess.writeOnly,
+  };
+
   // --- Environment and diagnostics ----------------------------------------
   @override
   Future<EnvironmentInfo> getEnvironmentInfo() => _call(() async {
