@@ -46,9 +46,7 @@ class PatternsSection extends ConsumerWidget {
                       child: Icon(_iconFor(pattern.kind), color: theme.colorScheme.primary),
                     ),
                     const SizedBox(width: SvSpacing.md),
-                    Expanded(
-                      child: Text(VowSenseWording.pattern(pattern, use24Hour: use24Hour)),
-                    ),
+                    Expanded(child: Text(VowSenseWording.pattern(pattern, use24Hour: use24Hour))),
                   ],
                 ),
               ),

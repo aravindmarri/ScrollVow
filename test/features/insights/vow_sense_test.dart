@@ -92,7 +92,14 @@ void main() {
 
     test('a span may run past midnight', () {
       final report = _analyse(
-        taps: [_at(10, 23, 30), _at(11, 0, 20), _at(12, 1, 10), _at(13, 0, 45), _at(14, 23, 5), _at(15, 12)],
+        taps: [
+          _at(10, 23, 30),
+          _at(11, 0, 20),
+          _at(12, 1, 10),
+          _at(13, 0, 45),
+          _at(14, 23, 5),
+          _at(15, 12),
+        ],
       );
       final pattern = _pattern(report, PatternKind.tapsByTime)!;
       expect((pattern.count, pattern.startHour), (5, 23));
