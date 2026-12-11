@@ -1,5 +1,21 @@
 import DeviceActivity
+import FamilyControls
 import Foundation
+
+/// What iOS needs to watch one daily budget.
+struct BudgetRegistration {
+    var slot: Int
+    var minutesPerDay: Int
+    /// `nil` when nothing is chosen for the list: the budget then has no event.
+    var selection: FamilyActivitySelection?
+    /// Changes whenever the list's selection does.
+    var fingerprint: String?
+
+    /// Identifies what was registered, without any token in it.
+    var signature: String {
+        "\(slot):\(minutesPerDay):\(fingerprint ?? "-")"
+    }
+}
 
 /// Registers schedule boundaries with DeviceActivity.
 ///
@@ -20,12 +36,51 @@ struct MonitoringScheduler {
     private let center = DeviceActivityCenter()
 
     private func isOurs(_ name: DeviceActivityName) -> Bool {
-        name.rawValue.hasPrefix(ActivityPlanner.activityPrefix)
+        ActivityPlanner.isOurs(name.rawValue)
     }
 
-    /// Makes the set of monitored activities equal to `windows`.
-    func register(_ windows: [MonitoredWindow], now: Date) -> MonitoringReport {
-        let desired = Set(windows.map(\.activityName))
+    static func signature(of budgets: [BudgetRegistration]) -> String {
+        budgets.sorted { $0.slot < $1.slot }.map(\.signature).joined(separator: ";")
+    }
+
+    /// One budget's threshold event: the combined time in everything on the
+    /// list. On iOS 17.4 and later, time already used today counts too, so
+    /// that registering mid-day does not start the day's count afresh.
+    static func event(for budget: BudgetRegistration, selection: FamilyActivitySelection) -> DeviceActivityEvent {
+        let threshold = DateComponents(hour: budget.minutesPerDay / 60, minute: budget.minutesPerDay % 60)
+        if #available(iOS 17.4, *) {
+            return DeviceActivityEvent(
+                applications: selection.applicationTokens,
+                categories: selection.categoryTokens,
+                webDomains: selection.webDomainTokens,
+                threshold: threshold,
+                includesPastActivity: true
+            )
+        }
+        return DeviceActivityEvent(
+            applications: selection.applicationTokens,
+            categories: selection.categoryTokens,
+            webDomains: selection.webDomainTokens,
+            threshold: threshold
+        )
+    }
+
+    /// Makes the set of monitored activities equal to `windows`, plus the
+    /// daily budget activity when there are budgets.
+    ///
+    /// - Parameter registeredBudgetSignature: what the budget activity was
+    ///   last registered with. When it matches and the activity is still
+    ///   monitored, it is left alone.
+    func register(
+        _ windows: [MonitoredWindow],
+        budgets: [BudgetRegistration] = [],
+        registeredBudgetSignature: String? = nil,
+        now: Date
+    ) -> MonitoringReport {
+        var desired = Set(windows.map(\.activityName))
+        if !budgets.isEmpty {
+            desired.insert(ActivityPlanner.budgetActivityName)
+        }
 
         let stale = center.activities.filter { isOurs($0) && !desired.contains($0.rawValue) }
         if !stale.isEmpty {
@@ -66,7 +121,42 @@ struct MonitoringScheduler {
             }
         }
 
-        return MonitoringReport(requested: windows.count, registered: registered, failures: failures, at: now)
+        if !budgets.isEmpty {
+            let name = DeviceActivityName(ActivityPlanner.budgetActivityName)
+            if center.activities.contains(name) && registeredBudgetSignature == MonitoringScheduler.signature(of: budgets) {
+                registered += 1
+            } else {
+                var events: [DeviceActivityEvent.Name: DeviceActivityEvent] = [:]
+                for budget in budgets {
+                    guard let selection = budget.selection else { continue }
+                    let eventName = DeviceActivityEvent.Name(ActivityPlanner.budgetEventName(slot: budget.slot))
+                    events[eventName] = MonitoringScheduler.event(for: budget, selection: selection)
+                }
+                // The whole day, a minute short: an interval cannot start and
+                // end at the same time. The start callback at midnight lifts
+                // yesterday's reached budgets.
+                let schedule = DeviceActivitySchedule(
+                    intervalStart: DateComponents(hour: 0, minute: 0),
+                    intervalEnd: DateComponents(hour: 23, minute: 59),
+                    repeats: true
+                )
+                do {
+                    try center.startMonitoring(name, during: schedule, events: events)
+                    registered += 1
+                } catch {
+                    failures.append(
+                        MonitoringFailure(
+                            activityName: ActivityPlanner.budgetActivityName,
+                            code: MonitoringScheduler.code(for: error),
+                            message: MonitoringScheduler.message(for: error)
+                        )
+                    )
+                }
+            }
+        }
+
+        let requested = windows.count + (budgets.isEmpty ? 0 : 1)
+        return MonitoringReport(requested: requested, registered: registered, failures: failures, at: now)
     }
 
     /// Stops every activity ScrollVow registered.

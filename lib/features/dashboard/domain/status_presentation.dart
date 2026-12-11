@@ -74,6 +74,7 @@ class StatusPresentation {
       case ProtectionState.active:
         final names = status.activeScheduleNames;
         final subject = switch (names.length) {
+          0 when status.budgetSlots.isNotEmpty => 'A daily limit',
           0 => 'Protected time',
           1 => names.first,
           2 => '${names[0]} and ${names[1]}',

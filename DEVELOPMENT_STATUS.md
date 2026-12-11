@@ -1,6 +1,6 @@
 # Development status
 
-_Last updated: 30 November 2026._
+_Last updated: 1 December 2026._
 
 ## Summary
 
@@ -21,7 +21,7 @@ Treat every statement about behaviour below as a description of what the code is
 
 This document is the single place where that distinction is kept. Update it whenever a level changes, and only on the basis of something that was actually run.
 
-The summary above describes `main`. The branch `feature/scrollvow-next-generation` is ahead of it: blocked lists, protection health, the seven-day preview, vows, focus sessions, FutureMe and the change history are written there, compile and pass their automated tests, and are equally unobserved on a device. See the next section.
+The summary above describes `main` as it was at commit `93a0b3b`. Phases 1 and 2 (blocked lists, protection health, the seven-day preview, vows, focus sessions, FutureMe and the change history) were merged into `main` on 1 December 2026. The branch `feature/scrollvow-next-generation` is ahead of it with Phase 3: daily limits, patterns and calendar protection. All of it compiles and passes its automated tests, and all of it is equally unobserved on a device. See the next section.
 
 ## Next-generation work
 
@@ -146,6 +146,57 @@ What they did not establish:
 - **Anything about an iPhone.** Scenarios 29 to 35 in [docs/acceptance-tests.md](docs/acceptance-tests.md) were added for exactly the parts automated tests cannot reach, and all 35 scenarios read "Not executed".
 - **`AppEngine` at run time.** It compiles; no test runs it.
 - **The real bridge.** Still never used.
+
+Blocker for device validation, unchanged: a signed build needs a paid Apple Developer Program membership, and the project has none.
+
+### Phase 3: offline intelligence
+
+Built on the branch in these commits: `3d7de41`, `9aae662` and `c98b130` (daily limits: the engine, the registration with DeviceActivity and the bridge, the app; formatted as `3e3581e`), `9bacda2` (the simulated engine's policy carries limits), `d539aa9` (VowSense patterns; formatted as `320a85b`), `f9e625d` and `a6c9c99` (reading calendars, and LifeSync), `e7f143c` (the simulated preview carries limits; formatted as `6ace487`), and `d680358` (two analyzer notes and the Privacy page; formatted as `643f512`). What was built:
+
+- **Daily limits** (brief §15). A number of minutes a day for a blocked list, 5 to 720, in the policy document (schema 4). All limits share one DeviceActivity activity, `sv.b.daily` (00:00 to 23:59, repeating), with one threshold event per list, counting time already spent that day on iOS 17.4 and later. When iOS reports a threshold, the monitor extension records the list and the day and reconciles; the list is shielded until the midnight callback. A limit only adds shielding. A new or lower limit applies at once; raising or removing one, or taking apps off its list, waits for the policy's delay; a list with a limit cannot be deleted. The activity is registered again only when a limit or its list's selection changes, because registering restarts the count before iOS 17.4. The app never sees a usage figure: iOS provides none.
+- **Patterns** (VowSense, brief §9). Plain counting in Dart over the last four weeks of what the phone recorded: Go Back taps on the shield, the native change history and protected days. Five patterns, each with its numbers, and two suggestions that change nothing until chosen: a longer wait for weakening changes (only ever longer, after a confirmation) and a vow. No model is involved and nothing leaves the device. The brief asks for deterministic Swift algorithms; the counting runs in Dart because the records it reads (taps, days) live in the Flutter database, and a suggestion that changes protection still goes through the native engine.
+- **Calendar** (LifeSync, brief §10). A read-only `CalendarReader` (EventKit, full access, iOS 17) behind four bridge calls; the Info.plist carries the usage description. The planner in Dart turns occurrences in chosen calendars into protection for seven days: buffers, merging, overlap detection, exclusions, all-day, short and long events, at most eight windows a day. Protect makes a one-day Focus vow, optionally locked for an hour. A calendar change is shown and never applied by itself; updating a day to less time, or ending it, is judged by the engine. Event titles never enter the policy.
+- **Mindful pauses** are deferred: letting one app through after a pause means lifting a shield from the shield extension, and the behaviour of `ShieldActionResponse.defer` has not been observed.
+
+#### Where each part stands
+
+| Part | Written | Compiled | Tested by | Device-verified |
+| --- | :-: | :-: | --- | :-: |
+| Limit rules: the model, validation, the operations and what counts as weakening, the activity they need, the preview's note (`ScrollVowCore`) | Yes | Yes | Swift tests and 357 shared vector cases (22 new for limits); the Dart mirror replays them | No (scenario 38) |
+| Reached limits in the reconciler: recording, the shield until midnight, never lifting a schedule, judging at both clock readings | Yes | Yes | Swift tests (`BudgetTests`) | No (scenario 36) |
+| Registering limits with DeviceActivity (`MonitoringScheduler`), the monitor extension's threshold callback, the selection fingerprint | Yes | Yes, in the unsigned iOS build | Nothing reaches them | No (scenarios 36, 37) |
+| The bridge: 37 calls; limits in snapshots, requests, activation and the status; four calendar calls | Yes | Yes, on both sides | `bridge_consistency.py`, the enum parity and bridge surface tests | No |
+| The calendar reader (`CalendarReader`) | Yes | Yes, in the unsigned iOS build | Nothing reaches it | No (scenario 39) |
+| The LifeSync planner and the Calendar screen | Yes | Yes | Dart unit tests, and widget tests against the simulated engine's calendar | No (scenarios 40 to 42) |
+| VowSense patterns and suggestions, on the Insights tab | Yes | Yes | Dart unit and widget tests | The taps it counts come from the shield action extension, unobserved on a device |
+| The Daily limits screen, the Home notice, database schema 4 | Yes | Yes | Dart widget tests; tests that upgrade version 2 and 3 databases | No |
+
+#### CI runs for Phase 3
+
+On 1 December 2026 (UTC), on `feature/scrollvow-next-generation`. Run #30 recorded the Phase 2 documentation, #31 ran for the pull request and #32 on `main` after it was merged; all three passed every job.
+
+| Run | Commit | Result | What was observed |
+| --- | --- | --- | --- |
+| #33 | `c98b130`, daily limits | Cancelled | Superseded by its formatting commit |
+| #34 | `3e3581e`, daily limits formatted | Failed: Dart tests, and the simulator job could not build | **Swift core: "Executed 228 tests, with 0 failures"**, the nine limit tests among them. **The unsigned iOS build passed** with the registration, the threshold callback and the bridge. Formatting, the structure check and the bridge check passed. `flutter test`: 801 passed, 4 failed: the simulated engine left limits out of its policy snapshot. Corrected in `9bacda2`. The simulator job failed before any test: SQLite's build hook could not download `libsqlite3.arm64.ios_sim.dylib` from GitHub, a network failure on the runner; the lock file had not changed |
+| #35 | `9bacda2` | Cancelled | Superseded by the formatting run |
+| #36 | `320a85b`, VowSense formatted | Cancelled after the Dart jobs had failed | Swift core, the unsigned iOS build, formatting and the static checks passed. `flutter test`: 818 passed, 3 failed: the simulated preview also left limits out, and the new Insights test looked for a section header as written although headers are drawn in capitals. Corrected in `e7f143c` |
+| #37 | `e7f143c` | Cancelled | Superseded by the formatting run |
+| #38 | `6ace487`, LifeSync formatted | **Passed, every job** | Swift core: "Executed 228 tests, with 0 failures" (Xcode 26.6, Swift 6.3.3). `flutter test`: **836 passed**, on Ubuntu and on Windows. `flutter analyze` passed with two notes (an unneeded import, a null check that could be a null-aware entry), corrected in `d680358`. Offline guard: 56 runtime packages, 0 problems. The unsigned iOS build, with the calendar reader, passed its bundle check (a 10,100,707-byte unsigned artifact). Formatting, the structure check and the bridge check (0 problems, 37 calls) passed. Integration test: "Simulator: iPhone 17 Pro, iOS-26-5", "1 test passed" |
+| #39 | `d680358` | Cancelled | Superseded by its formatting commit |
+| #40 | `643f512`, `d680358` formatted | **Passed, every job** | Swift core: "Executed 228 tests, with 0 failures". `flutter analyze`: "No issues found!". `flutter test`: **836 passed**, on Ubuntu and on Windows. The unsigned iOS build and its bundle check passed (a 10,100,985-byte unsigned artifact). Integration test: "Simulator: iPhone 17 Pro, iOS-26-5", "1 test passed". Formatting, the structure check, the bridge check and the vector check passed |
+
+What these runs established:
+
+- **Everything in Phase 3 compiles**, in Swift 6.3.3 and Dart, including what no test reaches: the registration of limits, the monitor extension's threshold callback and the calendar reader.
+- **The three implementations of the limit rules agree** (Swift, Dart, Python) on 357 shared cases.
+- **A reached limit shields its list until midnight and no longer**, never lifts a schedule's shield, and goes away with the limit, in the reconciler's own tests with the recording fakes.
+- **The screens behave as written against the simulated engine**: a limit is set at once and raising it waits; Home names a reached limit; patterns appear only with enough records and a suggested longer wait applies only after a confirmation; nothing is read from the calendar until access is allowed and a calendar chosen; protecting a day makes a one-day Focus vow; a deleted event leaves the protection in place, and ending it waits.
+
+What they did not establish:
+
+- **Anything about an iPhone.** Scenarios 36 to 42 in [docs/acceptance-tests.md](docs/acceptance-tests.md) were added for the parts automated tests cannot reach, and all 42 scenarios read "Not executed". In particular, whether iOS reports a reached limit promptly, and whether EventKit returns what the simulated calendar does, are unknown.
+- **`AppEngine`, the monitor extension and the calendar reader at run time.** They compile; no test runs them.
 
 Blocker for device validation, unchanged: a signed build needs a paid Apple Developer Program membership, and the project has none.
 
@@ -392,3 +443,4 @@ Useful at any point, and independent of the above: install the Flutter SDK local
 | 30 November 2026 | Phase 1 documentation and in-app help (`858c541` to `68cfb28`). CI run #17: analyzer clean, Dart 595/595 on both systems, Swift core 187/187, the unsigned iOS build passes. The simulator job was not given a macOS runner by GitHub on two attempts and did not run; it last passed in run #14 |
 | 30 November 2026 | CI run #18 on `e53fc78`: **every job passes.** The simulator job's first attempt hung and was stopped at its 20-minute deadline; the kept log shows the test runner waiting for the launched app's VM Service port, with no test started. The second attempt, on a restarted simulator, passed. First use of the retry path on a runner, and the first evidence of where the hang is |
 | 30 November 2026 | Phase 2, commitment platform (`c5cc8c8` to `50357e0`): vows with modes, their own delays and calendar days; vow decisions on the conservative clock and bounded vow days (from the automated security review of `c5cc8c8`); the Dart mirror and database schema 3; the Vows tab and focus sessions; the change history; FutureMe, milestones and the journal. CI run #28: Swift core 219/219, the unsigned iOS build and the simulator test pass, Dart 773 of 774 with a test fault corrected in `50357e0`. CI run #29 on `50357e0`: **every job passes**, Swift core 219/219, Dart 774/774 on Ubuntu and on Windows, the analyzer reports no issues, and the simulator test passed at the first attempt. Nothing was signed or run on a device. Device scenarios 29 to 35 added, all not executed |
+| 1 December 2026 | Phase 2 merged into `main` (pull request #1; CI run #32 on `main` passes every job). Phase 3, offline intelligence (`3d7de41` to `d680358`): daily limits through DeviceActivity threshold events, VowSense patterns over recorded history, calendar protection (LifeSync) through EventKit. CI run #38: Swift core 228/228, Dart 836/836 on Ubuntu and on Windows, the unsigned iOS build passes. CI run #40 on `643f512`: **every job passes**, the analyzer reports no issues, and the simulator test passed. Nothing was signed or run on a device. Device scenarios 36 to 42 added, all not executed |

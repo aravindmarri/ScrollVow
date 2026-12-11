@@ -1,3 +1,4 @@
+import CryptoKit
 import FamilyControls
 import Foundation
 import ManagedSettings
@@ -45,6 +46,15 @@ final class SelectionStore {
         try directory.prepare()
         let data = try PropertyListEncoder().encode(selection)
         try data.write(to: url(slot: slot, stage: stage), options: StateDirectory.writeOptions)
+    }
+
+    /// A digest of the stored selection's file, which changes whenever the
+    /// selection does. Used to tell whether a budget's registration with iOS
+    /// is still current without comparing tokens. `nil` when nothing is
+    /// stored.
+    func fingerprint(slot: Int) -> String? {
+        guard let data = try? Data(contentsOf: url(slot: slot, stage: .current)) else { return nil }
+        return SHA256.hash(data: data).prefix(8).map { String(format: "%02x", $0) }.joined()
     }
 
     func remove(slot: Int, _ stage: Stage) {

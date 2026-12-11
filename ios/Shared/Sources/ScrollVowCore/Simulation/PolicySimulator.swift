@@ -79,6 +79,7 @@ enum SimulationNoteCode: String, Codable, Sendable {
     case capacityHigh = "capacity_high"
     case vowStarts = "vow_starts"
     case vowEnds = "vow_ends"
+    case budgetLimit = "budget_limit"
 }
 
 /// Something worth pointing out about a simulated policy. Facts only: the
@@ -395,9 +396,13 @@ enum PolicySimulator {
         for schedule in enabled where policy.itemCount(inSlot: schedule.listSlot) == 0 {
             notes.append(SimulationNote(.listEmpty, scheduleId: schedule.id, slot: schedule.listSlot))
         }
-        let required = ActivityPlanner.plan(for: policy).count
+        let required = ActivityPlanner.activityNames(for: policy).count
         if required >= capacityWarning {
             notes.append(SimulationNote(.capacityHigh, count: required))
+        }
+        // A budget runs out when iOS says so: the days above cannot show it.
+        for budget in policy.budgets {
+            notes.append(SimulationNote(.budgetLimit, minutes: budget.minutesPerDay, slot: budget.slot))
         }
         // Vows that begin or end on one of the days shown.
         var indexOfDay: [Int: Int] = [:]

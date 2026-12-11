@@ -73,10 +73,10 @@ flowchart LR
 | --- | --- | --- |
 | `coverage_cases.json` | 10 | Which minutes of the week a set of schedules covers |
 | `evaluation_cases.json` | 41 | What is active at a given minute, which blocked lists should be shielded, when it ends, what comes next. The cases with vows are on calendar days; every weekly case is also replayed on two calendar weeks, which must give the same answer |
-| `strict_cases.json` | 117 | Whether a change is a reduction, how many minutes it removes, how long it waits. Includes every list operation, what is known about which lists contain which, and every vow operation: making, editing, extending, shortening, ending early, deleting, moving schedules between owners, and the bounds on vow days |
-| `validation_cases.json` | 69 | Which policies, schedules, lists and vows are rejected, and with which code |
-| `planner_cases.json` | 10 | Which DeviceActivity activities a policy needs; a draft's schedules need none |
-| `simulation_cases.json` | 28 | What a policy does over consecutive days: segments, pending changes, clock changes, vows starting and ending, and every note the simulator makes |
+| `strict_cases.json` | 129 | Whether a change is a reduction, how many minutes it removes, how long it waits. Includes every list operation, what is known about which lists contain which, every vow operation: making, editing, extending, shortening, ending early, deleting, moving schedules between owners, and the bounds on vow days; and setting, lowering, raising and removing a daily limit |
+| `validation_cases.json` | 76 | Which policies, schedules, lists, vows and daily limits are rejected, and with which code |
+| `planner_cases.json` | 12 | Which DeviceActivity activities a policy needs; a draft's schedules need none; limits need one shared activity |
+| `simulation_cases.json` | 29 | What a policy does over consecutive days: segments, pending changes, clock changes, vows starting and ending, and every note the simulator makes |
 | `integrity_cases.json` | 40 | The state, the three levels of knowledge and the findings for a set of observed facts |
 | `vow_cases.json` | 20 | The state of each vow on a given day with given waiting changes, and what settling files away |
 
@@ -84,7 +84,7 @@ That is 335 cases. To add a case, edit the generator, run it, and commit the reg
 
 ## What the suites cover
 
-### Swift (`ios/Shared/Tests/ScrollVowCoreTests`, 219 test functions)
+### Swift (`ios/Shared/Tests/ScrollVowCoreTests`, 228 test functions)
 
 | File | Subject |
 | --- | --- |
@@ -102,8 +102,9 @@ That is 335 cases. To add a case, edit the generator, run it, and commit the reg
 | `ShieldCopywriterTests` | Shield wording; a vow's day and its own lines (FutureMe); the Mindful question; messages saved before vows |
 | `VowEngineTests` | Calendar days, vows shielding only within their period, early ends waiting for the delay, settling, progress, persistence, restoring vows through activation |
 | `ChangeHistoryTests` | The bounded history and what each record holds |
+| `BudgetTests` | Daily limits: the rules, recording a reached limit, the activity they need, the shield from the report to midnight, never lifting a schedule, removal, persistence |
 
-### Dart (`test/`, 774 tests)
+### Dart (`test/`, 836 tests)
 
 | Area | Files |
 | --- | --- |
@@ -120,6 +121,9 @@ That is 335 cases. To add a case, edit the generator, run it, and commit the reg
 | Simulated engine | `core/platform/fake_gateway_test.dart` |
 | Bridge contract | `core/platform/enum_parity_test.dart`, `core/platform/bridge_surface_test.dart` |
 | Statistics | `features/insights/statistics_test.dart` |
+| Daily limits | `features/budgets/budget_test.dart` |
+| Patterns (VowSense) | `features/insights/vow_sense_test.dart` |
+| Calendar (LifeSync) | `features/lifesync/lifesync_planner_test.dart`, `features/lifesync/lifesync_screen_test.dart` |
 | Dashboard states | `features/dashboard/status_presentation_test.dart`, `widget/dashboard_screen_test.dart` |
 | Onboarding | `widget/onboarding_flow_test.dart` |
 | Accessibility | `widget/accessibility_test.dart` |
@@ -129,7 +133,7 @@ That is 335 cases. To add a case, edit the generator, run it, and commit the reg
 
 Be aware of what is missing:
 
-- **Everything in `ios/Runner` and `ios/Shared/Enforcement`**: the bridge, `AppEngine`, authorization, the picker, monitoring registration, the ManagedSettings applier with its store per list, the token store and its comparison of lists, notifications, and the FoundationModels calls. They depend on Apple frameworks that need entitlements and a device. There is no XCTest target in the Xcode project. What these files *decide* has been moved into the core where it is tested (the status, the integrity report, the simulation); what they *do* with Apple's frameworks is not.
+- **Everything in `ios/Runner` and `ios/Shared/Enforcement`**: the bridge, `AppEngine`, authorization, the picker, monitoring registration, the ManagedSettings applier with its store per list, the token store and its comparison of lists, the registration of daily limits, the calendar reader, notifications, and the FoundationModels calls. They depend on Apple frameworks that need entitlements and a device. There is no XCTest target in the Xcode project. What these files *decide* has been moved into the core where it is tested (the status, the integrity report, the simulation); what they *do* with Apple's frameworks is not.
 - **The extensions themselves.** They are thin wrappers around tested code, but the wrappers are untested. That includes the shield extension recording that a shield was drawn, which is the evidence Protection health relies on.
 - **The real bridge.** Dart tests use `FakeProtectionGateway`. Agreement between it and the Swift engine rests on the shared vectors and on both having been written to the same rules.
 - **Appearance.** There are no golden-image tests.

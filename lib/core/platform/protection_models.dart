@@ -1,10 +1,14 @@
 import 'package:meta/meta.dart';
 
+import '../../features/budgets/domain/budget_models.dart';
 import '../../features/protection/domain/integrity.dart';
 import '../../features/protection/domain/strict_policy.dart';
 import '../../features/schedules/domain/schedule_models.dart';
 import '../../features/vows/domain/vow_models.dart';
 
+export '../../features/budgets/domain/budget_models.dart' show UsageBudget;
+export '../../features/lifesync/domain/calendar_models.dart'
+    show CalendarAccess, CalendarOccurrence, DeviceCalendar;
 export '../../features/protection/domain/integrity.dart'
     show
         EvidenceLevel,
@@ -145,6 +149,8 @@ enum PolicyOperationKind {
   commitVow,
   endVow,
   deleteVow,
+  upsertBudget,
+  deleteBudget,
 }
 
 @immutable
@@ -158,6 +164,7 @@ class PolicyChangeRequest {
     this.stringValue,
     this.vow,
     this.vowId,
+    this.budget,
     this.accountabilityPin,
   });
 
@@ -217,6 +224,15 @@ class PolicyChangeRequest {
   const PolicyChangeRequest.deleteVow(String vowId)
     : this._(kind: PolicyOperationKind.deleteVow, vowId: vowId);
 
+  /// Sets the daily limit of a list. A new or lower limit applies at once;
+  /// a higher one waits like any other weakening change.
+  const PolicyChangeRequest.upsertBudget(UsageBudget budget)
+    : this._(kind: PolicyOperationKind.upsertBudget, intValue: null, budget: budget);
+
+  /// Removes the daily limit of the list in [slot]. Waits.
+  const PolicyChangeRequest.deleteBudget(int slot)
+    : this._(kind: PolicyOperationKind.deleteBudget, intValue: slot);
+
   final PolicyOperationKind kind;
   final FocusSchedule? schedule;
   final String? scheduleId;
@@ -225,6 +241,7 @@ class PolicyChangeRequest {
   final String? stringValue;
   final Vow? vow;
   final String? vowId;
+  final UsageBudget? budget;
 
   /// Held only for the duration of one bridge call. Never logged or stored.
   final String? accountabilityPin;
@@ -238,6 +255,7 @@ class PolicyChangeRequest {
     stringValue: stringValue,
     vow: vow,
     vowId: vowId,
+    budget: budget,
     accountabilityPin: pin,
   );
 
@@ -294,6 +312,15 @@ class PolicyChangeRequest {
     PolicyOperationKind.deleteVow => StrictOperation(
       kind: StrictOperationKind.deleteVow,
       vowId: vowId,
+    ),
+    PolicyOperationKind.upsertBudget => StrictOperation(
+      kind: StrictOperationKind.upsertBudget,
+      intValue: budget?.slot,
+      budget: budget,
+    ),
+    PolicyOperationKind.deleteBudget => StrictOperation(
+      kind: StrictOperationKind.deleteBudget,
+      intValue: intValue,
     ),
   };
 }
@@ -379,6 +406,7 @@ class PolicySnapshot {
     this.vows = const [],
     this.vowStates = const {},
     this.today = 0,
+    this.budgets = const [],
     this.activatedAt,
     this.loadIssue,
   });
@@ -420,6 +448,9 @@ class PolicySnapshot {
   /// clock looks tampered with.
   final int today;
 
+  /// Daily usage budgets, in slot order.
+  final List<UsageBudget> budgets;
+
   /// Counts of the main list.
   final int applicationCount;
   final int categoryCount;
@@ -439,6 +470,7 @@ class PolicySnapshot {
     selectionLists: selectionLists,
     mainItemCount: applicationCount + categoryCount + webDomainCount,
     vows: vows,
+    budgets: budgets,
   );
 
   Vow? vowWithId(String identifier) => rules.vowWithId(identifier);
@@ -545,6 +577,7 @@ class ActivationRequest {
     required this.denyAppRemoval,
     this.selectionLists,
     this.vows,
+    this.budgets,
   });
 
   final List<FocusSchedule> schedules;
@@ -559,6 +592,9 @@ class ActivationRequest {
   /// Only when a configuration is being restored: its vows as they were,
   /// made or not, so that a restore never loosens a commitment.
   final List<Vow>? vows;
+
+  /// Only when a configuration is being restored: its daily budgets.
+  final List<UsageBudget>? budgets;
 }
 
 // ---------------------------------------------------------------------------
@@ -590,6 +626,7 @@ class ProtectionStatus {
     this.categoryCount = 0,
     this.webDomainCount = 0,
     this.pendingChangeCount = 0,
+    this.budgetSlots = const [],
     this.releaseAt,
     this.nextStartAt,
     this.nextScheduleName,
@@ -622,6 +659,9 @@ class ProtectionStatus {
   final int categoryCount;
   final int webDomainCount;
   final int pendingChangeCount;
+
+  /// Lists blocked today because their daily limit was reached.
+  final List<int> budgetSlots;
   final DateTime? releaseAt;
   final DateTime? nextStartAt;
   final String? nextScheduleName;

@@ -58,7 +58,10 @@ class _ScheduleBody extends ConsumerWidget {
     final live = policy.rules.liveSchedules;
     final perDay = Statistics.configuredMinutesPerWeekday(live);
     final weekly = perDay.fold(0, (sum, value) => sum + value);
-    final activities = ActivityPlanner.plan(live).length;
+    final activities = ActivityPlanner.activityNames(
+      live,
+      hasBudgets: policy.budgets.isNotEmpty,
+    ).length;
 
     return RefreshIndicator.adaptive(
       onRefresh: () => ref.read(policyProvider.notifier).refresh(),
@@ -177,6 +180,28 @@ class _ScheduleBody extends ConsumerWidget {
                   }),
                   trailing: const Icon(SvIcons.chevron),
                   onTap: () => context.go(Routes.blockedLists),
+                ),
+                const Divider(indent: SvSpacing.md),
+                ListTile(
+                  key: const Key('limits-link'),
+                  leading: const Icon(SvIcons.clock),
+                  title: const Text('Daily limits'),
+                  subtitle: Text(switch (policy.budgets.length) {
+                    0 => 'Block a list once its daily time is used',
+                    1 => '1 list has a daily limit',
+                    final count => '$count lists have a daily limit',
+                  }),
+                  trailing: const Icon(SvIcons.chevron),
+                  onTap: () => context.go(Routes.dailyLimits),
+                ),
+                const Divider(indent: SvSpacing.md),
+                ListTile(
+                  key: const Key('lifesync-link'),
+                  leading: const Icon(SvIcons.schedule),
+                  title: const Text('Calendar'),
+                  subtitle: const Text('Protect time around events in your calendars'),
+                  trailing: const Icon(SvIcons.chevron),
+                  onTap: () => context.go(Routes.calendar),
                 ),
               ],
             ),

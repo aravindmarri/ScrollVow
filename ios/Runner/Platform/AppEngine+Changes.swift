@@ -201,13 +201,16 @@ extension AppEngine {
     ///     come from the caller.
     ///   - vows: the vows of a configuration that is being restored, as they
     ///     were recorded.
+    ///   - budgets: the daily budgets of a configuration that is being
+    ///     restored.
     func activate(
         schedules: [FocusSchedule],
         strictMode: Bool,
         cooldownMinutes: Int,
         denyAppRemoval: Bool,
         selectionLists: [SelectionList]?,
-        vows: [Vow]? = nil
+        vows: [Vow]? = nil,
+        budgets: [UsageBudget]? = nil
     ) async -> ChangeResult {
         guard let context else {
             return rejected("app_group_unavailable", "Shared storage is unavailable in this build.")
@@ -240,6 +243,7 @@ extension AppEngine {
                 denyAppRemoval: denyAppRemoval,
                 selectionLists: selectionLists,
                 vows: vows,
+                budgets: budgets,
                 now: Date()
             )
             policy = try save(activated)
@@ -298,7 +302,7 @@ extension AppEngine {
         let view = policyView()
         guard status.isApproved else {
             return MonitoringReport(
-                requested: ActivityPlanner.plan(for: view.policy).count,
+                requested: ActivityPlanner.activityNames(for: view.policy).count,
                 registered: 0,
                 failures: [
                     MonitoringFailure(
@@ -399,8 +403,10 @@ extension AppEngine {
         let removesItems = !voided && SelectionStore.isReduction(from: current, to: proposed)
         let unchanged = !voided && SelectionStore.isEqual(current, proposed)
         // Removals only have to wait when a schedule that is switched on
-        // shields this list. The strict-mode engine applies the same rule.
-        let mustWait = removesItems && policy.isActivated && policy.slotsInUse.contains(slot)
+        // shields this list, or a daily budget watches it. The strict-mode
+        // engine applies the same rule.
+        let inUse = policy.slotsInUse.contains(slot) || policy.budget(forSlot: slot) != nil
+        let mustWait = removesItems && policy.isActivated && inUse
 
         do {
             if !mustWait {

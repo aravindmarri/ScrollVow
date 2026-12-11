@@ -177,6 +177,7 @@ abstract final class SimulationNoteCode {
   static const String capacityHigh = 'capacity_high';
   static const String vowStarts = 'vow_starts';
   static const String vowEnds = 'vow_ends';
+  static const String budgetLimit = 'budget_limit';
 }
 
 /// Something worth pointing out about a simulated policy. Facts only; the
@@ -599,9 +600,22 @@ abstract final class PolicySimulator {
         );
       }
     }
-    final required = ActivityPlanner.plan(enabled).length;
+    final required = ActivityPlanner.activityNames(
+      enabled,
+      hasBudgets: policy.budgets.isNotEmpty,
+    ).length;
     if (required >= capacityWarning) {
       notes.add(SimulationNote(SimulationNoteCode.capacityHigh, count: required));
+    }
+    // A budget runs out when iOS says so: the days above cannot show it.
+    for (final budget in policy.budgets) {
+      notes.add(
+        SimulationNote(
+          SimulationNoteCode.budgetLimit,
+          minutes: budget.minutesPerDay,
+          slot: budget.slot,
+        ),
+      );
     }
     // Vows that begin or end on one of the days shown.
     final indexOf = <int, int>{

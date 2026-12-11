@@ -72,6 +72,18 @@ extension FocusSchedule {
     }
 }
 
+// MARK: - Budgets
+
+extension UsageBudget {
+    var dto: BudgetDto {
+        BudgetDto(slot: Int64(slot), minutesPerDay: Int64(minutesPerDay))
+    }
+
+    init(dto: BudgetDto) {
+        self.init(slot: Int(clamping: dto.slot), minutesPerDay: Int(clamping: dto.minutesPerDay))
+    }
+}
+
 // MARK: - Vows
 
 extension VowMode {
@@ -179,6 +191,7 @@ extension ReductionReason {
         case .accountabilityPinRemoved: return .accountabilityPinRemoved
         case .commitmentShortened: return .commitmentShortened
         case .modeWeakened: return .modeWeakened
+        case .budgetLoosened: return .budgetLoosened
         }
     }
 }
@@ -201,6 +214,8 @@ extension PolicyOperation.Kind {
         case .commitVow: return .commitVow
         case .endVow: return .endVow
         case .deleteVow: return .deleteVow
+        case .upsertBudget: return .upsertBudget
+        case .deleteBudget: return .deleteBudget
         }
     }
 }
@@ -281,6 +296,12 @@ extension PolicyOperation {
         case .deleteVow:
             guard let identifier = request.vowId else { return nil }
             self = .deleteVow(id: identifier)
+        case .upsertBudget:
+            guard let budget = request.budget else { return nil }
+            self = .upsertBudget(UsageBudget(dto: budget))
+        case .deleteBudget:
+            guard let slot = request.intValue else { return nil }
+            self = .deleteBudget(slot: Int(clamping: slot))
         }
     }
 }
@@ -320,6 +341,7 @@ extension PolicyView {
             selectionLists: policy.selectionLists.sorted { $0.slot < $1.slot }.map(\.dto),
             vows: policy.vows.map { $0.dto(state: VowEngine.state(of: $0, in: policy, today: today)) },
             today: Int64(today),
+            budgets: policy.budgets.sorted { $0.slot < $1.slot }.map(\.dto),
             applicationCount: Int64(policy.selectionCounts.applications),
             categoryCount: Int64(policy.selectionCounts.categories),
             webDomainCount: Int64(policy.selectionCounts.webDomains),
@@ -438,6 +460,7 @@ extension EngineStatus {
             categoryCount: Int64(selection.categories),
             webDomainCount: Int64(selection.webDomains),
             pendingChangeCount: Int64(pendingChangeCount),
+            budgetSlots: budgetSlots.map(Int64.init),
             evaluatedAtMs: epochMilliseconds(evaluatedAt),
             releaseAtMs: releaseAt.map(epochMilliseconds),
             nextStartAtMs: nextStartAt.map(epochMilliseconds),
@@ -600,6 +623,34 @@ extension SelectionSummary {
             outcome: outcomeDto,
             pendingEffectiveAtMs: pendingEffectiveAt.map(epochMilliseconds),
             message: message
+        )
+    }
+}
+
+// MARK: - LifeSync
+
+extension CalendarReader.Access {
+    var dto: CalendarAccessDto {
+        switch self {
+        case .notDetermined: return .notDetermined
+        case .restricted: return .restricted
+        case .denied: return .denied
+        case .fullAccess: return .fullAccess
+        case .writeOnly: return .writeOnly
+        }
+    }
+}
+
+extension CalendarReader.Occurrence {
+    var dto: CalendarEventDto {
+        CalendarEventDto(
+            key: key,
+            calendarId: calendarId,
+            title: title,
+            startMillis: Int64(start.timeIntervalSince1970 * 1000),
+            endMillis: Int64(end.timeIntervalSince1970 * 1000),
+            isAllDay: isAllDay,
+            isRecurring: isRecurring
         )
     }
 }

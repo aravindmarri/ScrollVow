@@ -27,6 +27,9 @@ enum PolicyValidationError: Error, Equatable, Sendable {
     case duplicateListName
     case unknownSelectionList
     case listInUse
+    case invalidBudget(minimum: Int, maximum: Int)
+    case duplicateBudget
+    case budgetNotFound
     case tooManyVows(limit: Int)
     case invalidVowIdentifier
     case emptyVowName
@@ -73,6 +76,9 @@ enum PolicyValidationError: Error, Equatable, Sendable {
         case .duplicateListName: return "duplicate_list_name"
         case .unknownSelectionList: return "unknown_selection_list"
         case .listInUse: return "list_in_use"
+        case .invalidBudget: return "invalid_budget"
+        case .duplicateBudget: return "duplicate_budget"
+        case .budgetNotFound: return "budget_not_found"
         case .tooManyVows: return "too_many_vows"
         case .invalidVowIdentifier: return "invalid_vow_identifier"
         case .emptyVowName: return "empty_vow_name"
@@ -144,7 +150,13 @@ enum PolicyValidationError: Error, Equatable, Sendable {
         case .unknownSelectionList:
             return "That blocked list no longer exists."
         case .listInUse:
-            return "A schedule still uses this list. Move the schedule to another list first."
+            return "A schedule or a daily limit still uses this list. Move the schedule, or remove the limit, first."
+        case .invalidBudget(let minimum, let maximum):
+            return "A daily limit must be between \(minimum) minutes and \(maximum / 60) hours."
+        case .duplicateBudget:
+            return "A list can have only one daily limit."
+        case .budgetNotFound:
+            return "That list has no daily limit."
         case .tooManyVows(let limit):
             return "You can have at most \(limit) vows. Delete a finished one first."
         case .invalidVowIdentifier:
@@ -238,9 +250,23 @@ enum PolicyValidator {
                 throw PolicyValidationError.unknownVow
             }
         }
+        for budget in policy.budgets {
+            guard policy.hasList(inSlot: budget.slot) else {
+                throw PolicyValidationError.unknownSelectionList
+            }
+            guard (PolicyLimits.minBudgetMinutes...PolicyLimits.maxBudgetMinutes).contains(budget.minutesPerDay) else {
+                throw PolicyValidationError.invalidBudget(
+                    minimum: PolicyLimits.minBudgetMinutes,
+                    maximum: PolicyLimits.maxBudgetMinutes
+                )
+            }
+        }
+        guard Set(policy.budgets.map(\.slot)).count == policy.budgets.count else {
+            throw PolicyValidationError.duplicateBudget
+        }
         try validateCooldown(policy.cooldownMinutes)
 
-        let required = ActivityPlanner.plan(for: policy).count
+        let required = ActivityPlanner.activityNames(for: policy).count
         guard required <= PolicyLimits.maxMonitoredActivities else {
             throw PolicyValidationError.tooManyActivities(
                 required: required,
@@ -362,6 +388,30 @@ struct MonitoredWindow: Hashable, Comparable, Sendable {
 /// policy (including weekdays) and brings every shield in line with it.
 enum ActivityPlanner {
     static let activityPrefix = "sv.w."
+    /// The one daily activity that carries every budget, as its events.
+    static let budgetActivityName = "sv.b.daily"
+    static let budgetEventPrefix = "sv.b."
+
+    /// Every DeviceActivity activity the policy needs, by name: the windows,
+    /// sorted, then the budget activity when there are budgets.
+    static func activityNames(for policy: PolicyDocument) -> [String] {
+        plan(for: policy).map(\.activityName) + (policy.budgets.isEmpty ? [] : [budgetActivityName])
+    }
+
+    static func budgetEventName(slot: Int) -> String {
+        budgetEventPrefix + String(slot)
+    }
+
+    /// The list a budget event is about, or `nil` for any other name.
+    static func budgetSlot(fromEvent name: String) -> Int? {
+        guard name.hasPrefix(budgetEventPrefix), name != budgetActivityName else { return nil }
+        return Int(name.dropFirst(budgetEventPrefix.count))
+    }
+
+    /// True for every activity name ScrollVow registers.
+    static func isOurs(_ name: String) -> Bool {
+        name.hasPrefix(activityPrefix) || name == budgetActivityName
+    }
 
     static func plan(for policy: PolicyDocument) -> [MonitoredWindow] {
         var windows = Set<MonitoredWindow>()

@@ -59,6 +59,7 @@ class PigeonProtectionGateway implements ProtectionGateway {
         denyAppRemoval: request.denyAppRemoval,
         selectionLists: request.selectionLists?.map(_listDto).toList(),
         vows: request.vows?.map(_recordedVowDto).toList(),
+        budgets: request.budgets?.map(_budgetDto).toList(),
       ),
     );
     return _changeResult(result);
@@ -234,6 +235,55 @@ class PigeonProtectionGateway implements ProtectionGateway {
     ]),
   );
 
+  // --- LifeSync -------------------------------------------------------------
+  @override
+  Future<CalendarAccess> getCalendarAccess() =>
+      _call(() async => _calendarAccess(await _api.getCalendarAccess()));
+
+  @override
+  Future<CalendarAccess> requestCalendarAccess() =>
+      _call(() async => _calendarAccess(await _api.requestCalendarAccess()));
+
+  @override
+  Future<List<DeviceCalendar>> listCalendars() => _call(
+    () async => [
+      for (final calendar in await _api.listCalendars())
+        DeviceCalendar(id: calendar.id, title: calendar.title, source: calendar.source),
+    ],
+  );
+
+  @override
+  Future<List<CalendarOccurrence>> listCalendarEvents({
+    required List<String> calendarIds,
+    required DateTime from,
+    required int days,
+  }) => _call(
+    () async => [
+      for (final event in await _api.listCalendarEvents(
+        calendarIds,
+        from.millisecondsSinceEpoch,
+        days,
+      ))
+        CalendarOccurrence(
+          key: event.key,
+          calendarId: event.calendarId,
+          title: event.title,
+          start: DateTime.fromMillisecondsSinceEpoch(event.startMillis),
+          end: DateTime.fromMillisecondsSinceEpoch(event.endMillis),
+          isAllDay: event.isAllDay,
+          isRecurring: event.isRecurring,
+        ),
+    ],
+  );
+
+  static CalendarAccess _calendarAccess(pg.CalendarAccessDto access) => switch (access) {
+    pg.CalendarAccessDto.notDetermined => CalendarAccess.notDetermined,
+    pg.CalendarAccessDto.restricted => CalendarAccess.restricted,
+    pg.CalendarAccessDto.denied => CalendarAccess.denied,
+    pg.CalendarAccessDto.fullAccess => CalendarAccess.fullAccess,
+    pg.CalendarAccessDto.writeOnly => CalendarAccess.writeOnly,
+  };
+
   // --- Environment and diagnostics ----------------------------------------
   @override
   Future<EnvironmentInfo> getEnvironmentInfo() => _call(() async {
@@ -400,6 +450,12 @@ class PigeonProtectionGateway implements ProtectionGateway {
     endedEarlyOn: vow.endedEarlyOn,
   );
 
+  static UsageBudget _budget(pg.BudgetDto budget) =>
+      UsageBudget(slot: budget.slot, minutesPerDay: budget.minutesPerDay);
+
+  static pg.BudgetDto _budgetDto(UsageBudget budget) =>
+      pg.BudgetDto(slot: budget.slot, minutesPerDay: budget.minutesPerDay);
+
   static pg.PolicyChangeRequestDto _requestDto(PolicyChangeRequest request) =>
       pg.PolicyChangeRequestDto(
         kind: pg.PolicyOperationKindDto.values[request.kind.index],
@@ -410,6 +466,7 @@ class PigeonProtectionGateway implements ProtectionGateway {
         stringValue: request.stringValue,
         vow: request.vow == null ? null : _vowDto(request.vow!),
         vowId: request.vowId,
+        budget: request.budget == null ? null : _budgetDto(request.budget!),
         accountabilityPin: request.accountabilityPin,
       );
 
@@ -455,6 +512,7 @@ class PigeonProtectionGateway implements ProtectionGateway {
     vows: policy.vows.map(_vow).toList(),
     vowStates: {for (final vow in policy.vows) vow.id: VowState.values[vow.state.index]},
     today: policy.today,
+    budgets: policy.budgets.map(_budget).toList(),
     applicationCount: policy.applicationCount,
     categoryCount: policy.categoryCount,
     webDomainCount: policy.webDomainCount,
@@ -490,6 +548,7 @@ class PigeonProtectionGateway implements ProtectionGateway {
     categoryCount: status.categoryCount,
     webDomainCount: status.webDomainCount,
     pendingChangeCount: status.pendingChangeCount,
+    budgetSlots: status.budgetSlots,
     releaseAt: _date(status.releaseAtMs),
     nextStartAt: _date(status.nextStartAtMs),
     nextScheduleName: status.nextScheduleName,

@@ -141,6 +141,7 @@ class FakeProtectionGateway implements ProtectionGateway {
     ),
     List<SelectionList> lists = const [],
     List<Vow> vows = const [],
+    List<UsageBudget> budgets = const [],
   }) {
     authorization = AuthorizationStatus.approved;
     _selection = selection;
@@ -163,10 +164,24 @@ class FakeProtectionGateway implements ProtectionGateway {
       schedules: schedules,
       selectionLists: lists,
       vows: vows,
+      budgets: budgets,
     );
     _activatedAt = _now();
     _version++;
   }
+
+  /// The day each list's budget was last reported as reached, by slot.
+  final Map<int, int> _budgetsReached = {};
+
+  /// What the monitor extension records when iOS says a list's daily budget
+  /// has been used. A test calls this in place of iOS.
+  void reachBudget(int slot) => _budgetsReached[slot] = _today();
+
+  /// Lists whose budget exists and was reached today.
+  List<int> _reachedBudgetSlots() => [
+    for (final budget in _rules.budgets)
+      if (_rules.activated && _budgetsReached[budget.slot] == _today()) budget.slot,
+  ]..sort();
 
   /// The calendar day the simulated engine takes to be today. The fake has
   /// no monotonic clock, so it believes the clock it was given.
@@ -203,6 +218,7 @@ class FakeProtectionGateway implements ProtectionGateway {
     selectionLists: _lists(),
     mainItemCount: _selection.total,
     vows: _rules.vows,
+    budgets: _rules.budgets,
   );
 
   void seedPin(String pin) => _pin = pin;
@@ -428,6 +444,7 @@ class FakeProtectionGateway implements ProtectionGateway {
       pendingChanges: _pendingChanges(),
       selectionLists: List.unmodifiable(_lists()),
       vows: List.unmodifiable(_rules.vows),
+      budgets: List.unmodifiable(_rules.budgets),
       vowStates: {
         for (final vow in _rules.vows)
           vow.id: VowEngine.state(vow, _rules, today: today, pending: pending),
@@ -514,6 +531,12 @@ class FakeProtectionGateway implements ProtectionGateway {
     StrictOperationKind.commitVow => 'Make the vow “${_vowName(operation)}”',
     StrictOperationKind.endVow => 'End the vow “${_vowName(operation)}” early',
     StrictOperationKind.deleteVow => 'Delete the vow “${_vowName(operation)}”',
+    StrictOperationKind.upsertBudget =>
+      '${_rules.budgetFor(operation.budgetSlot ?? 0) == null ? 'Limit' : 'Change the daily limit of'} '
+          '“${_rules.listName(operation.budgetSlot ?? 0)}” to ${operation.budget?.minutesPerDay} '
+          'minutes a day',
+    StrictOperationKind.deleteBudget =>
+      'Remove the daily limit of “${_rules.listName(operation.budgetSlot ?? 0)}”',
   };
 
   String _vowName(StrictOperation operation) {
@@ -579,6 +602,8 @@ class FakeProtectionGateway implements ProtectionGateway {
       case StrictOperationKind.commitVow:
       case StrictOperationKind.endVow:
       case StrictOperationKind.deleteVow:
+      case StrictOperationKind.upsertBudget:
+      case StrictOperationKind.deleteBudget:
         break;
     }
   }
@@ -621,12 +646,14 @@ class FakeProtectionGateway implements ProtectionGateway {
       for (final vow in request.vows ?? _rules.vows)
         vow.copyWith(name: vow.name.trim(), motivation: vow.motivation.trim()),
     ];
+    final budgets = request.budgets ?? _rules.budgets;
     try {
       ScheduleValidator.validatePolicy(
         request.schedules,
         cooldownMinutes: request.cooldownMinutes,
         lists: lists,
         vows: vows,
+        budgets: budgets,
       );
     } on ScheduleValidationException catch (error) {
       return _rejected(error.code, error.message);
@@ -642,6 +669,7 @@ class FakeProtectionGateway implements ProtectionGateway {
       ],
       selectionLists: lists,
       vows: vows,
+      budgets: budgets,
     );
     final restoring = !policyReadable;
     _pending.clear();
@@ -669,7 +697,10 @@ class FakeProtectionGateway implements ProtectionGateway {
   @override
   Future<MonitoringReport> registerSchedules() async {
     _maybeFail();
-    final count = ActivityPlanner.plan(_rules.liveSchedules).length;
+    final count = ActivityPlanner.activityNames(
+      _rules.liveSchedules,
+      hasBudgets: _rules.budgets.isNotEmpty,
+    ).length;
     return MonitoringReport(
       requested: count,
       registered: authorization.isApproved ? count : 0,
@@ -697,11 +728,19 @@ class FakeProtectionGateway implements ProtectionGateway {
     final judged = readable && _rules.activated && approved;
     final (day, minute) = ScheduleEvaluator.calendarPosition(now);
     final intended = readable
-        ? ScheduleEvaluator.activeSlotsOn(_rules, day: day, minuteOfDay: minute)
+        ? ({
+            ...ScheduleEvaluator.activeSlotsOn(_rules, day: day, minuteOfDay: minute),
+            ..._reachedBudgetSlots(),
+          }.toList()..sort())
         : const <int>[];
     final live = _rules.liveSchedules;
-    final inUse = WeekCoverage.slotsInUse(live);
-    final planned = _rules.activated ? ActivityPlanner.plan(live) : const <String>[];
+    final inUse = {
+      ...WeekCoverage.slotsInUse(live),
+      for (final budget in _rules.budgets) budget.slot,
+    };
+    final planned = _rules.activated
+        ? ActivityPlanner.activityNames(live, hasBudgets: _rules.budgets.isNotEmpty)
+        : const <String>[];
     final evaluation = ScheduleEvaluator.evaluateOn(_rules, day: day, minuteOfDay: minute);
     final shielding = judged && intended.any((slot) => _counts(slot).total > 0);
     if (!shielding) {
@@ -767,7 +806,17 @@ class FakeProtectionGateway implements ProtectionGateway {
         ? ScheduleEvaluator.evaluateOn(_rules, day: day, minuteOfDay: minute)
         : WeekEvaluation.inactive;
 
-    final applied = state == ProtectionState.active ? evaluation.activeKinds : <ScheduleKind>{};
+    // The fake "applies" a budget's shield whenever one is called for and
+    // the list has something on it, as it does for schedules.
+    final budgetSlots = state == ProtectionState.active
+        ? [
+            for (final slot in _reachedBudgetSlots())
+              if (_counts(slot).total > 0) slot,
+          ]
+        : const <int>[];
+    final applied = state == ProtectionState.active
+        ? {...evaluation.activeKinds, if (budgetSlots.isNotEmpty) ScheduleKind.custom}
+        : <ScheduleKind>{};
     for (final kind in ScheduleKind.values) {
       if (applied.contains(kind) && !_activeKinds.contains(kind)) {
         _events.add(
@@ -813,6 +862,7 @@ class FakeProtectionGateway implements ProtectionGateway {
       categoryCount: _selection.categoryCount,
       webDomainCount: _selection.webDomainCount,
       pendingChangeCount: _pending.length,
+      budgetSlots: budgetSlots,
       releaseAt: release == null ? null : ScheduleEvaluator.addWallMinutes(now, release),
       nextStartAt: nextStart == null ? null : ScheduleEvaluator.addWallMinutes(now, nextStart),
       nextScheduleName: evaluation.nextScheduleName,
@@ -1186,6 +1236,58 @@ class FakeProtectionGateway implements ProtectionGateway {
   Future<void> setApprovedShieldMessages(List<ShieldMessage> messages) async {
     _maybeFail();
     approvedShieldMessages = List.unmodifiable(messages);
+  }
+
+  // --- LifeSync ---------------------------------------------------------------
+  /// Calendar access as iOS would report it.
+  CalendarAccess calendarAccess = CalendarAccess.notDetermined;
+
+  /// What [requestCalendarAccess] changes [calendarAccess] to.
+  CalendarAccess calendarAccessAfterRequest = CalendarAccess.fullAccess;
+
+  /// The calendars on the simulated device.
+  List<DeviceCalendar> calendars = const [];
+
+  /// Every occurrence in every calendar; [listCalendarEvents] filters them.
+  List<CalendarOccurrence> calendarEvents = const [];
+
+  @override
+  Future<CalendarAccess> getCalendarAccess() async {
+    _maybeFail();
+    return calendarAccess;
+  }
+
+  @override
+  Future<CalendarAccess> requestCalendarAccess() async {
+    _maybeFail();
+    if (calendarAccess.canAsk) calendarAccess = calendarAccessAfterRequest;
+    return calendarAccess;
+  }
+
+  @override
+  Future<List<DeviceCalendar>> listCalendars() async {
+    _maybeFail();
+    return calendarAccess.canRead ? List.unmodifiable(calendars) : const [];
+  }
+
+  @override
+  Future<List<CalendarOccurrence>> listCalendarEvents({
+    required List<String> calendarIds,
+    required DateTime from,
+    required int days,
+  }) async {
+    _maybeFail();
+    if (!calendarAccess.canRead) return const [];
+    final span = days < 1 ? 1 : (days > 14 ? 14 : days);
+    final until = DateTime(from.year, from.month, from.day + span, from.hour, from.minute);
+    // Like EventKit: anything that overlaps the span.
+    return [
+      for (final event in calendarEvents)
+        if (calendarIds.contains(event.calendarId) &&
+            event.end.isAfter(from) &&
+            event.start.isBefore(until))
+          event,
+    ]..sort((a, b) => a.start.compareTo(b.start));
   }
 
   // --- Environment and diagnostics ------------------------------------------

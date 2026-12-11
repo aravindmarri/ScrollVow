@@ -38,7 +38,9 @@ enum DiagnosticsExporter {
             lines.append("  change delay (minutes): \(policy.cooldownMinutes)")
             lines.append("  removal guard: \(policy.denyAppRemoval)")
             lines.append("  schedules: \(policy.schedules.count) (\(policy.enabledSchedules.count) enabled, \(windowCount) windows)")
-            lines.append("  monitored activities needed: \(ActivityPlanner.plan(for: policy).count)")
+            lines.append("  monitored activities needed: \(ActivityPlanner.activityNames(for: policy).count)")
+            // Minutes are not personal; which list a budget is on is a slot.
+            lines.append("  daily budgets: " + policy.budgets.map { "list \($0.slot) \($0.minutesPerDay) min" }.joined(separator: ", "))
             lines.append("  pending changes: \(policy.pendingChanges.count)")
             lines.append("  main list: \(policy.selectionCounts.applications) apps, \(policy.selectionCounts.categories) categories, \(policy.selectionCounts.webDomains) sites")
             // Lists are reported by slot and size. Their names were typed by
@@ -67,6 +69,7 @@ enum DiagnosticsExporter {
             lines.append("  last trigger: \(runtime.lastTrigger ?? "none")")
             lines.append("  conservative hold: \(runtime.conservativeHold)")
             lines.append("  shielded lists: \(runtime.activeSlots.map { String($0) }.joined(separator: ", "))")
+            lines.append("  budgets reached: " + runtime.budgetsReached.map { "list \($0.slot) on day \($0.day)" }.joined(separator: ", "))
             lines.append("  lists to choose again: \(runtime.voidedSlots.map { String($0) }.joined(separator: ", "))")
             lines.append("  boundaries missed in a row: \(runtime.missedBoundaries)")
             lines.append("  monitor extension has run: \(runtime.lastExtensionReconcileAt != nil)")
