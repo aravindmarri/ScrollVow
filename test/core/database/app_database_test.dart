@@ -53,8 +53,8 @@ void main() {
       expect(await upgraded.select(upgraded.selectionLists).get(), isEmpty);
       expect(await upgraded.select(upgraded.vows).get(), isEmpty);
       final steps = await upgraded.select(upgraded.schemaMigrations).get();
-      expect(steps.map((step) => step.version), [2, 3, 4]);
-      expect(steps.map((step) => step.note), ['Blocked lists', 'Vows', 'Daily budgets']);
+      expect(steps.map((step) => step.version), [2, 3, 4, 5]);
+      expect(steps.map((step) => step.note), ['Blocked lists', 'Vows', 'Daily budgets', 'Resets']);
     });
 
     test('a version 2 database is upgraded in place', () async {
@@ -88,8 +88,34 @@ void main() {
       expect(await upgraded.select(upgraded.journalEntries).get(), isEmpty);
       expect(await upgraded.select(upgraded.budgets).get(), isEmpty);
       final steps = await upgraded.select(upgraded.schemaMigrations).get();
-      expect(steps.map((step) => step.version), [3, 4]);
-      expect(steps.map((step) => step.note), ['Vows', 'Daily budgets']);
+      expect(steps.map((step) => step.version), [3, 4, 5]);
+      expect(steps.map((step) => step.note), ['Vows', 'Daily budgets', 'Resets']);
+    });
+
+    test('a version 4 database is upgraded in place', () async {
+      final upgraded = AppDatabase(
+        NativeDatabase.memory(
+          setup: (raw) {
+            raw.execute(
+              'CREATE TABLE schema_migrations (version INTEGER NOT NULL, '
+              'applied_at INTEGER NOT NULL, note TEXT NOT NULL, PRIMARY KEY (version))',
+            );
+            raw.execute(
+              'CREATE TABLE app_configurations (key TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (key))',
+            );
+            raw.execute("INSERT INTO app_configurations VALUES ('kept', 'yes')");
+            raw.execute('PRAGMA user_version = 4');
+          },
+        ),
+      );
+      addTearDown(upgraded.close);
+
+      expect(await upgraded.readConfiguration('kept'), 'yes');
+      expect(await upgraded.select(upgraded.resetAlternatives).get(), isEmpty);
+      expect(await upgraded.select(upgraded.resetEntries).get(), isEmpty);
+      final steps = await upgraded.select(upgraded.schemaMigrations).get();
+      expect(steps.map((step) => step.version), [5]);
+      expect(steps.single.note, 'Resets');
     });
 
     test('the migration ledger is contiguous and ends at the current version', () {

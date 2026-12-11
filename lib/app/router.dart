@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/reset/presentation/reset_screen.dart';
 import '../features/ai_assistant/presentation/assistant_screen.dart';
 import '../features/budgets/presentation/budgets_screen.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
@@ -76,6 +77,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (context, state) => const DashboardScreen(),
                 routes: [
                   GoRoute(path: 'health', builder: (context, state) => const HealthScreen()),
+                  GoRoute(path: 'reset', builder: (context, state) => const ResetScreen()),
                 ],
               ),
             ],

@@ -5,6 +5,7 @@ abstract final class Routes {
   static const String onboarding = '/onboarding';
   static const String home = '/home';
   static const String health = '/home/health';
+  static const String reset = '/home/reset';
   static const String schedule = '/schedule';
   static const String scheduleEdit = '/schedule/edit';
   static const String schedulePreview = '/schedule/preview';

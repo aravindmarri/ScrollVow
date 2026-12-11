@@ -220,6 +220,18 @@ class DashboardScreen extends ConsumerWidget {
           ),
         ],
       ),
+      const SizedBox(height: SvSpacing.sm),
+      SvCard(
+        padding: EdgeInsets.zero,
+        child: ListTile(
+          key: const Key('reset-link'),
+          leading: const ExcludeSemantics(child: Icon(SvIcons.mindful)),
+          title: const Text('Instead of scrolling'),
+          subtitle: const Text('Pick something else to do, and note it when you have'),
+          trailing: const Icon(SvIcons.chevron),
+          onTap: () => context.go(Routes.reset),
+        ),
+      ),
       const SvSectionHeader('Setup'),
       SvCard(
         padding: EdgeInsets.zero,
