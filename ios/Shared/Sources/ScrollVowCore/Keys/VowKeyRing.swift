@@ -64,19 +64,52 @@ struct VowKeyRing: Codable, Equatable, Sendable {
     /// How long a presented key counts for a change, in seconds.
     static let presentationWindow: TimeInterval = 120
 
+    /// How long "I lost my VowKeys" waits before every key is forgotten.
+    static let resetDelay: TimeInterval = 72 * 3600
+
     var version: Int
     var salt: Data
     private(set) var keys: [VowKey]
+    /// A waiting request to forget every key, for when they are lost.
+    private(set) var resetRequest: VowKeyResetRequest?
 
     init(salt: Data, keys: [VowKey] = []) {
         self.version = 1
         self.salt = salt
         self.keys = keys
+        self.resetRequest = nil
+    }
+
+    // MARK: Lost keys
+
+    /// Asks to forget every key once [resetDelay] has passed. Asking again
+    /// does not restart the wait.
+    mutating func requestReset(at reading: ClockReading) {
+        guard !keys.isEmpty, resetRequest == nil else { return }
+        resetRequest = VowKeyResetRequest(wall: reading.wall, monotonic: reading.monotonic)
+    }
+
+    /// Withdraws the request. Nothing changes.
+    mutating func cancelReset() {
+        resetRequest = nil
+    }
+
+    /// When the reset may happen, by the wall clock. `nil` without a request.
+    var resetDueAt: Date? { resetRequest.map { $0.wall.addingTimeInterval(Self.resetDelay) } }
+
+    /// Forgets every key when the request is due. Returns true when it did.
+    mutating func applyResetIfDue(at reading: ClockReading) -> Bool {
+        guard let request = resetRequest, request.isDue(at: reading, delay: Self.resetDelay) else {
+            return false
+        }
+        keys.removeAll()
+        resetRequest = nil
+        return true
     }
 
     static func randomSalt() -> Data {
         var generator = SystemRandomNumberGenerator()
-        return Data((0..<saltLength).map { _ in UInt8.random(in: .min ... .max, using: &generator) })
+        return Data((0..<saltLength).map { _ in UInt8.random(in: UInt8.min...UInt8.max, using: &generator) })
     }
 
     var isEmpty: Bool { keys.isEmpty }
@@ -114,6 +147,9 @@ struct VowKeyRing: Codable, Equatable, Sendable {
         guard keys.count < Self.maximumKeys else { throw VowKeyError.ringFull(maximum: Self.maximumKeys) }
         let key = VowKey(id: id, name: trimmed, kind: kind, digest: digest, addedAt: now)
         keys.append(key)
+        // Registering a key shows the user still has one: a waiting
+        // reset is no longer needed.
+        resetRequest = nil
         return key
     }
 
@@ -149,5 +185,38 @@ struct VowKeyPresentation: Equatable, Sendable {
     func isFresh(at now: Date, window: TimeInterval = VowKeyRing.presentationWindow) -> Bool {
         let elapsed = now.timeIntervalSince(at)
         return elapsed >= 0 && elapsed <= window
+    }
+}
+
+/// A request to forget every VowKey, waiting for its delay.
+///
+/// The delay must pass on the wall clock and, while the phone has not
+/// restarted, on the monotonic clock too, so moving the clock forward does
+/// not shorten it. After a restart only the wall clock is left to judge by.
+struct VowKeyResetRequest: Codable, Equatable, Sendable {
+    var wall: Date
+    var monotonic: Double
+
+    func isDue(at reading: ClockReading, delay: TimeInterval) -> Bool {
+        guard reading.wall.timeIntervalSince(wall) >= delay else { return false }
+        let restarted = reading.monotonic < monotonic
+        return restarted || reading.monotonic - monotonic >= delay
+    }
+}
+
+/// When a VowKey must be shown, and using up a key once it has been.
+enum VowKeyGate {
+    /// A key is needed for a change that weakens active protection, once
+    /// at least one key is registered. Removing a key counts as weakening.
+    static func isRequired(ringIsEmpty: Bool, isActivated: Bool, isReduction: Bool) -> Bool {
+        !ringIsEmpty && isActivated && isReduction
+    }
+
+    /// Uses up [presentation] for one change: it is cleared either way, and
+    /// the answer is whether it was there and still fresh.
+    static func consume(_ presentation: inout VowKeyPresentation?, at now: Date) -> Bool {
+        guard let current = presentation else { return false }
+        presentation = nil
+        return current.isFresh(at: now)
     }
 }

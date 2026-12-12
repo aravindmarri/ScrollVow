@@ -92,4 +92,91 @@ final class VowKeyTests: XCTestCase {
         XCTAssertNotEqual(VowKeyRing.randomSalt(), VowKeyRing.randomSalt())
         XCTAssertEqual(VowKeyRing.randomSalt().count, VowKeyRing.saltLength)
     }
+
+    // MARK: Lost keys
+
+    private func reading(_ wallOffset: TimeInterval, _ monotonic: Double) -> ClockReading {
+        ClockReading(wall: now.addingTimeInterval(wallOffset), monotonic: monotonic, timeZone: TimeZone(identifier: "UTC")!)
+    }
+
+    private func ringWithAKey() throws -> VowKeyRing {
+        var ring = VowKeyRing(salt: salt)
+        _ = try ring.register(payload: tag, name: "Tag", kind: .nfc, at: now, id: "k1")
+        return ring
+    }
+
+    func testAResetWaitsSeventyTwoHoursOnBothClocks() throws {
+        var ring = try ringWithAKey()
+        ring.requestReset(at: reading(0, 1_000))
+        XCTAssertEqual(ring.resetDueAt, now.addingTimeInterval(VowKeyRing.resetDelay))
+
+        // Wall clock moved forward three days, monotonic barely moved.
+        XCTAssertFalse(ring.applyResetIfDue(at: reading(VowKeyRing.resetDelay, 1_060)))
+        XCTAssertFalse(ring.isEmpty)
+        // A minute short on the monotonic clock.
+        XCTAssertFalse(ring.applyResetIfDue(at: reading(VowKeyRing.resetDelay, 1_000 + VowKeyRing.resetDelay - 60)))
+        // Both clocks agree that three days passed.
+        XCTAssertTrue(ring.applyResetIfDue(at: reading(VowKeyRing.resetDelay, 1_000 + VowKeyRing.resetDelay)))
+        XCTAssertTrue(ring.isEmpty)
+        XCTAssertNil(ring.resetRequest)
+    }
+
+    func testAfterARestartTheWallClockDecides() throws {
+        var ring = try ringWithAKey()
+        ring.requestReset(at: reading(0, 50_000))
+        XCTAssertFalse(ring.applyResetIfDue(at: reading(VowKeyRing.resetDelay - 1, 10)))
+        XCTAssertTrue(ring.applyResetIfDue(at: reading(VowKeyRing.resetDelay, 10)))
+    }
+
+    func testAskingAgainDoesNotRestartTheWaitAndCancellingKeepsTheKeys() throws {
+        var ring = try ringWithAKey()
+        ring.requestReset(at: reading(0, 0))
+        ring.requestReset(at: reading(3_600, 3_600))
+        XCTAssertEqual(ring.resetRequest?.wall, now)
+        ring.cancelReset()
+        XCTAssertNil(ring.resetRequest)
+        XCTAssertFalse(ring.applyResetIfDue(at: reading(VowKeyRing.resetDelay * 2, VowKeyRing.resetDelay * 2)))
+        XCTAssertEqual(ring.keys.count, 1)
+    }
+
+    func testAnEmptyRingHasNothingToReset() {
+        var ring = VowKeyRing(salt: salt)
+        ring.requestReset(at: reading(0, 0))
+        XCTAssertNil(ring.resetRequest)
+    }
+
+    func testRegisteringAKeyWithdrawsAWaitingReset() throws {
+        var ring = try ringWithAKey()
+        ring.requestReset(at: reading(0, 0))
+        _ = try ring.register(payload: code, name: "Code", kind: .qr, at: now)
+        XCTAssertNil(ring.resetRequest)
+    }
+
+    func testARingSavedBeforeResetsDecodes() throws {
+        let legacy = #"{"version":1,"salt":"\#(salt.base64EncodedString())","keys":[]}"#
+        let decoded = try JSONDecoder().decode(VowKeyRing.self, from: Data(legacy.utf8))
+        XCTAssertNil(decoded.resetRequest)
+    }
+
+    // MARK: The gate
+
+    func testAKeyIsNeededOnlyToWeakenActiveProtection() {
+        XCTAssertTrue(VowKeyGate.isRequired(ringIsEmpty: false, isActivated: true, isReduction: true))
+        XCTAssertFalse(VowKeyGate.isRequired(ringIsEmpty: true, isActivated: true, isReduction: true))
+        XCTAssertFalse(VowKeyGate.isRequired(ringIsEmpty: false, isActivated: false, isReduction: true))
+        XCTAssertFalse(VowKeyGate.isRequired(ringIsEmpty: false, isActivated: true, isReduction: false))
+    }
+
+    func testAPresentationIsUsedOnce() {
+        var presentation: VowKeyPresentation? = VowKeyPresentation(keyId: "k1", at: now)
+        XCTAssertTrue(VowKeyGate.consume(&presentation, at: now.addingTimeInterval(30)))
+        XCTAssertNil(presentation)
+        XCTAssertFalse(VowKeyGate.consume(&presentation, at: now.addingTimeInterval(31)))
+    }
+
+    func testAStalePresentationIsDiscarded() {
+        var presentation: VowKeyPresentation? = VowKeyPresentation(keyId: "k1", at: now)
+        XCTAssertFalse(VowKeyGate.consume(&presentation, at: now.addingTimeInterval(VowKeyRing.presentationWindow + 1)))
+        XCTAssertNil(presentation)
+    }
 }
