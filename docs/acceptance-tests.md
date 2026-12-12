@@ -1,10 +1,10 @@
 # Physical-device acceptance tests
 
-These forty-two scenarios decide whether ScrollVow does what it says. They can only be run on a real iPhone with a signed build that carries the Family Controls entitlement; the iOS Simulator cannot enforce shields.
+These forty-six scenarios decide whether ScrollVow does what it says. They can only be run on a real iPhone with a signed build that carries the Family Controls entitlement; the iOS Simulator cannot enforce shields.
 
 ## Status
 
-**Not executed. None of the forty-two scenarios has been run.** No signed build and no iPhone were available to the project. Every "Result" below reads *Not executed* until someone runs it and records what they saw.
+**Not executed. None of the forty-six scenarios has been run.** No signed build and no iPhone were available to the project. Every "Result" below reads *Not executed* until someone runs it and records what they saw.
 
 Rules for filling this in:
 
@@ -70,6 +70,10 @@ Rules for filling this in:
 | 40 | Protecting a day shields its events | Not executed |
 | 41 | A calendar change never removes protection by itself | Not executed |
 | 42 | Calendar windows across a time-zone change | Not executed |
+| 43 | A VowKey tag is needed to weaken protection | Not executed |
+| 44 | A VowKey QR code, and a code that is not one | Not executed |
+| 45 | One showing counts for one change, within two minutes | Not executed |
+| 46 | Lost VowKeys are forgotten after 72 hours, not sooner | Not executed |
 
 Scenarios 21 to 28 were added with the reliability work (blocked lists, protection health, the preview), 29 to 35 with the commitment platform (vows, focus sessions, FutureMe, the change history), and 36 to 42 with offline intelligence (daily limits, the calendar). They are the only way to check the parts of it that automated tests cannot reach.
 
@@ -664,12 +668,87 @@ For a development build, with access to the app's App Group container.
 
 ---
 
+## 43. A VowKey tag is needed to weaken protection
+
+**Setup.** Protection active with office hours. An NFC tag that holds an NDEF record (any text or link written with another app). Settings → VowKeys → Add, NFC tag, named "Fridge tag", scanned.
+
+**Steps.**
+1. Delete office hours.
+2. When asked, choose Cancel instead of scanning.
+3. Delete office hours again and scan the tag.
+
+**Expected.**
+- Step 1 explains the delay, then asks for the VowKey.
+- After step 2 nothing is scheduled and office hours are unchanged.
+- After step 3 the deletion is scheduled for after the change delay, exactly as without a VowKey. The shield stays up until then.
+- Adding a schedule or a longer window asks for no key.
+
+**Result.** Not executed.
+
+---
+
+## 44. A VowKey QR code, and a code that is not one
+
+**Setup.** As 43, with a printed QR code added as a second VowKey. Any other QR code to hand.
+
+**Steps.**
+1. Request a weakening change and scan the other QR code.
+2. Request it again and scan the registered QR code.
+3. Deny ScrollVow camera access in Settings, then request a weakening change and choose the QR code.
+
+**Expected.**
+- Step 1: "That is not one of your VowKeys."; nothing is scheduled.
+- Step 2: the change is scheduled, with its delay.
+- Step 3: ScrollVow says camera access is off, and nothing is scheduled. The NFC tag still works.
+
+**Result.** Not executed.
+
+---
+
+## 45. One showing counts for one change, within two minutes
+
+**Setup.** As 43.
+
+**Steps.**
+1. Settings → VowKeys → remove a key: scan the tag when asked, then wait three minutes before anything else.
+2. Separately, request a weakening change, scan the tag, and in the same minute request a second one.
+
+**Expected.**
+- Step 1 removes the key at once after the scan.
+- In step 2 the first change is scheduled; the second asks for the VowKey again.
+- A scan left unused for more than two minutes is asked for again.
+
+**Result.** Not executed.
+
+---
+
+## 46. Lost VowKeys are forgotten after 72 hours, not sooner
+
+**Setup.** As 43.
+
+**Steps.**
+1. Settings → VowKeys → I lost my VowKeys → Forget in 72 hours.
+2. Move the date forward three days in Settings → General → Date & Time, then open VowKeys.
+3. Put the date back. After 72 real hours, open VowKeys again.
+4. Separately: request a reset, then scan the tag to add another key.
+
+**Expected.**
+- Step 1 shows when the keys will be forgotten; until then a weakening change still asks for a key.
+- Step 2: the keys are still there, because the monotonic clock has not moved three days.
+- Step 3: the keys are gone and weakening changes no longer ask for one.
+- Step 4: adding a key withdraws the waiting reset.
+- Record what happens if the phone is restarted during the wait: the design then judges by the wall clock alone ([known-limitations.md](known-limitations.md#vowkey)).
+
+**Result.** Not executed.
+
+---
+
 ## Additional checks worth recording
 
 | Check | Expected | Result |
 | --- | --- | --- |
 | Launch on iOS 17 and on iOS 18 | Launches; AI reported as needing iOS 26 | Not executed |
-| Delete and reinstall | Starts at onboarding; no partner PIN carried over | Not executed |
+| Delete and reinstall | Starts at onboarding; no partner PIN and no VowKey carried over | Not executed |
 | Delete ScrollVow while a shield is up, then reinstall | Record what iOS does with the shields when the app is deleted, and whether any shield is up after reinstalling and before onboarding. If one is, ScrollVow must show a configuration problem, not a fresh install | Not executed |
 | VoiceOver on Protection health, the preview and Blocked lists | Each evidence line, each finding with its button and each day of the preview is read as one item | Not executed |
 | Five wrong partner PINs | Locked out; the wait is shown; restarting the phone does not clear it | Not executed |

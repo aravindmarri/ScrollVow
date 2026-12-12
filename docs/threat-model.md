@@ -76,6 +76,18 @@ It does **not** promise that blocking cannot be bypassed. On a personal iPhone, 
 | Edit or delete a calendar event to drop protection | Nothing happens to the policy. The Calendar screen shows the difference next time; updating the day to less time or ending it is a change the engine judges | A day protected without the lock can be ended at once, as a focus session without "Hold me to it" can |
 | Turn calendar access off | Nothing already set up changes. LifeSync stops offering new protection | — |
 
+### VowKey
+
+| Attempt | What happens | Residual risk |
+| --- | --- | --- |
+| Weaken protection without the key | Refused with "Show one of your VowKeys"; nothing is scheduled | — |
+| Scan once, make several changes | A showing is used up by the first change; a second asks again | — |
+| Scan, then wait to make the change later | A showing counts for two minutes, held in memory only | — |
+| Copy the tag or photograph the code | A copy works like the original | **By design: a VowKey is friction, not authentication.** The delay still applies |
+| Remove the key without having it | Needs a key shown, like any weakening change | — |
+| Claim the keys are lost | Every key is forgotten after 72 hours on the wall clock and the monotonic clock | After a restart only the wall clock is left to judge by, so the date moved forward after a restart shortens the wait |
+| Delete and reinstall to drop the keys | A fresh install forgets the keys, as it forgets the PIN | Reinstalling also loses the selection and the policy, which iOS keeps only while the app is installed |
+
 ### Around the app
 
 | Attempt | What happens | Residual risk |

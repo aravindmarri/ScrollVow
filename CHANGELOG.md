@@ -6,6 +6,25 @@ Entries say what changed in the code. Whether a change has been compiled, tested
 
 ## Unreleased
 
+### Phase 4: behaviour (in progress)
+
+#### Added
+
+- **VowReset**, from Home → Instead of scrolling: a list of things to do instead, in the user's own words, with six starters offered once and up to 12 in all. "Did it" records an entry, with an undo; nothing is recorded by itself. The screen counts today, the last 7 and 28 days, days in a row and the alternative done most often. Entries keep the label they were recorded with and are kept for 90 days.
+- **VowKey**, under Settings → VowKeys: up to three NFC tags or printed QR codes as physical friction. Once one is registered, every change that weakens active protection, taking items off a list in use included, asks for a key to be scanned within two minutes; a showing counts for one change, and the change still waits for its delay. Removing a key needs a key. "I lost my VowKeys" forgets every key after 72 hours. Only a salted SHA-256 digest of what a tag or code holds is kept, in the Keychain.
+- A native scanner: AVFoundation for QR codes, Core NFC (`NFCNDEFReaderSession`) for tags. No new runtime packages.
+- Device scenarios 43 to 46 in [docs/acceptance-tests.md](docs/acceptance-tests.md).
+
+#### Changed
+
+- The bridge has 43 calls: six VowKey calls were added. A change preview says whether a VowKey is needed, and change and selection outcomes include "VowKey required".
+- The Flutter database is at schema version 5 (alternatives and resets) and upgrades in place.
+- The Info.plist carries `NSCameraUsageDescription` and `NFCReaderUsageDescription`; the app's entitlements name the NDEF reader format.
+
+#### Not done
+
+- VowPartner's approval history, configurable requirements and signed in-person approvals are on hold until the owner describes how approvals should work.
+
 ### Phase 3: offline intelligence
 
 #### Added

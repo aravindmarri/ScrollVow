@@ -152,6 +152,23 @@ Removing any token from a list that a schedule uses counts as a reduction, even 
 - **Event titles are shown on the Calendar screen and never stored.** The policy names no event: a day's schedule is called "Calendar events".
 - Whether shields follow calendar windows on a device is unverified (scenarios 39 to 42).
 
+### VowKey
+
+- **A VowKey is friction, not a password.** A tag can be cloned and a QR code photographed. Its only job is to make weakening protection need a walk to wherever the key is kept. Every change still waits for its delay.
+- **Only a salted SHA-256 digest of what a tag or code holds is kept**, in the Keychain, on this iPhone. What it holds never reaches the Flutter side, the diagnostics file or a log.
+- **An NFC tag must already hold an NDEF record.** ScrollVow reads tags with `NFCNDEFReaderSession` and does not write to them; a blank tag cannot be read. The tag's serial number is not used.
+- **A key is asked for every change that weakens active protection**, once at least one key exists: deleting or shortening a schedule, ending a vow early, raising a limit, turning strict mode off, removing the partner PIN, taking items off a list in use, and removing a VowKey. Strengthening never asks. Cancelling a waiting change never asks.
+- **One showing counts for one change, within two minutes.** It lives only in memory, so quitting ScrollVow forgets it.
+- **At most three keys.** Adding one never waits.
+- **Lost keys**: "I lost my VowKeys" forgets every key after 72 hours. The wait must pass on the wall clock and, until the phone restarts, on the monotonic clock too. After a restart only the wall clock is left, so moving the date forward after a restart shortens the wait.
+- **The partner PIN and a VowKey stack**: when both are set, both are asked for.
+- Whether the scanners work on a device is unverified (scenarios 43 to 46).
+
+### VowReset
+
+- **Alternatives to scrolling are recorded only when you tap "Did it".** Nothing is inferred from the shield, Screen Time or anything else. The counts are what you said, not a measure.
+- Entries are kept for 90 days, in the local database only, and never enter the diagnostics file.
+
 ### The preview is the plan, not a report
 
 Schedule → Preview the next 7 days is worked out from the rules, by the code that enforces them. It says what should happen. It cannot say what the iPhone did or will do, and a waiting change is drawn from the earliest moment it *may* apply: it is applied when ScrollVow is next opened after that.

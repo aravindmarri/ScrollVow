@@ -35,7 +35,7 @@ Everything derives from one build setting, `SV_BUNDLE_ID`. With `SV_BUNDLE_ID = 
 
 App Group: `group.com.example.scrollvow` (`SV_APP_GROUP`, derived as `group.$(SV_BUNDLE_ID)`).
 
-No other capability is used. In particular there is no push notification entitlement (reminders are local), no iCloud, no Keychain sharing (only the app reads the PIN record), no associated domains and no network extension.
+The app target alone also carries **NFC Tag Reading** (`com.apple.developer.nfc.readersession.formats` = `NDEF`), for VowKey tags; enable that capability on the app identifier too. No other capability is used. In particular there is no push notification entitlement (reminders are local), no iCloud, no Keychain sharing (only the app reads the PIN record), no associated domains and no network extension.
 
 The entitlement files are `ios/Runner/Runner.entitlements` and one `.entitlements` file in each extension folder. The App Group identifier also travels to the code through the `SVAppGroupIdentifier` key in every Info.plist.
 

@@ -59,6 +59,8 @@ _Written, compiled and passing its automated tests on 1 December 2026 (CI run #4
 
 ### Phase 4: behaviour
 
+_In progress on the branch `claude/project-thread-uyudyf`. VowReset and VowKey are written and pass their automated tests in CI; scenarios 43 to 46 in [docs/acceptance-tests.md](docs/acceptance-tests.md) wait for a signed build. VowPartner's signed approvals are on hold until the owner describes how approvals should work._
+
 - **VowReset**: alternatives to scrolling, recorded only when the user says so.
 - **VowPartner**: approval history, configurable requirements, signed in-person QR approvals with nonces, expiry and replay protection.
 - **VowKey**: commodity NFC tags and QR codes as optional physical friction.
