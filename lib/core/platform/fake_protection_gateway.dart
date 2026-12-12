@@ -410,6 +410,9 @@ class FakeProtectionGateway implements ProtectionGateway {
       today: _today(),
       selectionReduces: true,
     );
+    if (_requiresVowKey(assessment) && !_consumeVowKey()) {
+      return _summary(slot: slot, outcome: SelectionOutcome.vowKeyRequired);
+    }
     _pending.removeWhere((change) => _isSelectionChangeFor(change, slot));
     if (!assessment.willBeDelayed) {
       _setCounts(slot, proposed);
@@ -884,6 +887,18 @@ class FakeProtectionGateway implements ProtectionGateway {
     return _rules.activated && assessment.isReduction;
   }
 
+  bool _requiresVowKey(ChangeAssessment assessment) =>
+      _vowKeys.isNotEmpty && _rules.activated && assessment.isReduction;
+
+  /// Uses up a presented key; true when one was there and still fresh.
+  bool _consumeVowKey() {
+    final at = _vowKeyPresentedAt;
+    _vowKeyPresentedAt = null;
+    if (at == null) return false;
+    final elapsed = _now().difference(at);
+    return !elapsed.isNegative && elapsed <= vowKeyWindow;
+  }
+
   @override
   Future<PolicyChangePreview> previewPolicyChange(PolicyChangeRequest request) async {
     _maybeFail();
@@ -901,6 +916,7 @@ class FakeProtectionGateway implements ProtectionGateway {
         isReduction: assessment.isReduction,
         willBeDelayed: assessment.willBeDelayed,
         requiresPin: _requiresPin(operation, assessment),
+        requiresVowKey: _requiresVowKey(assessment),
         delaySeconds: assessment.delaySeconds,
         reasons: assessment.reasons,
         removedMinutesPerWeek: assessment.removedMinutesPerWeek,
@@ -976,6 +992,15 @@ class FakeProtectionGateway implements ProtectionGateway {
           message: verification.message,
         );
       }
+    }
+
+    if (_requiresVowKey(assessment) && !_consumeVowKey()) {
+      return PolicyChangeResult(
+        outcome: PolicyChangeOutcome.vowKeyRequired,
+        policy: _snapshot(),
+        reasons: assessment.reasons,
+        message: 'Show one of your VowKeys to make this change.',
+      );
     }
 
     _pending.removeWhere((pending) => pending.operation.targetKey == operation.targetKey);
@@ -1239,6 +1264,121 @@ class FakeProtectionGateway implements ProtectionGateway {
   }
 
   // --- LifeSync ---------------------------------------------------------------
+  // --- VowKey ---------------------------------------------------------------
+
+  /// How long a presented key counts for, as in the native engine.
+  static const Duration vowKeyWindow = Duration(minutes: 2);
+  static const Duration vowKeyResetDelay = Duration(hours: 72);
+
+  final List<VowKey> _vowKeys = [];
+  DateTime? _vowKeyPresentedAt;
+  DateTime? _vowKeyResetDueAt;
+  int _nextVowKey = 1;
+
+  /// What the next simulated scan reads: the id of a registered key, or a
+  /// new payload. `null` means the user cancels.
+  String? nextScan = 'payload-1';
+
+  /// Which payload each key was registered with.
+  final Map<String, String> _vowKeyPayloads = {};
+
+  bool nfcAvailable = true;
+  bool cameraAvailable = true;
+
+  VowKeyStatus _vowKeyStatus() {
+    final due = _vowKeyResetDueAt;
+    if (due != null && !_now().isBefore(due)) {
+      _vowKeys.clear();
+      _vowKeyPayloads.clear();
+      _vowKeyResetDueAt = null;
+      _vowKeyPresentedAt = null;
+    }
+    return VowKeyStatus(
+      keys: List.unmodifiable(_vowKeys),
+      nfcAvailable: nfcAvailable,
+      cameraAvailable: cameraAvailable,
+      resetDueAt: _vowKeyResetDueAt,
+    );
+  }
+
+  VowKeyResult _vowKeyResult(VowKeyOutcome outcome, [String? message]) =>
+      VowKeyResult(outcome: outcome, status: _vowKeyStatus(), message: message);
+
+  @override
+  Future<VowKeyStatus> getVowKeyStatus() async {
+    _maybeFail();
+    return _vowKeyStatus();
+  }
+
+  @override
+  Future<VowKeyResult> registerVowKey(VowKeyKind kind, String name) async {
+    _maybeFail();
+    final trimmed = name.trim();
+    if (trimmed.isEmpty || trimmed.length > 40) {
+      return _vowKeyResult(VowKeyOutcome.rejected, 'Give the key a name of 1 to 40 characters.');
+    }
+    if (_vowKeys.length >= 3) {
+      return _vowKeyResult(VowKeyOutcome.rejected, 'There can be at most 3 VowKeys.');
+    }
+    final payload = nextScan;
+    if (payload == null) return _vowKeyResult(VowKeyOutcome.cancelled);
+    if (_vowKeyPayloads.containsValue(payload)) {
+      return _vowKeyResult(VowKeyOutcome.rejected, 'That tag or code is already a VowKey.');
+    }
+    final id = 'key-${_nextVowKey++}';
+    _vowKeys.add(VowKey(id: id, name: trimmed, kind: kind, addedAt: _now()));
+    _vowKeyPayloads[id] = payload;
+    _vowKeyResetDueAt = null;
+    return _vowKeyResult(VowKeyOutcome.done);
+  }
+
+  @override
+  Future<VowKeyResult> presentVowKey(VowKeyKind kind) async {
+    _maybeFail();
+    if (_vowKeyStatus().keys.isEmpty) {
+      return _vowKeyResult(VowKeyOutcome.rejected, 'There is no VowKey to show.');
+    }
+    final payload = nextScan;
+    if (payload == null) return _vowKeyResult(VowKeyOutcome.cancelled);
+    if (!_vowKeyPayloads.containsValue(payload)) {
+      _vowKeyPresentedAt = null;
+      return _vowKeyResult(VowKeyOutcome.notRecognised, 'That is not one of your VowKeys.');
+    }
+    _vowKeyPresentedAt = _now();
+    return _vowKeyResult(VowKeyOutcome.done);
+  }
+
+  @override
+  Future<VowKeyResult> removeVowKey(String id) async {
+    _maybeFail();
+    if (!_consumeVowKey()) {
+      return _vowKeyResult(VowKeyOutcome.rejected, 'Show one of your VowKeys first.');
+    }
+    if (!_vowKeys.any((key) => key.id == id)) {
+      return _vowKeyResult(VowKeyOutcome.rejected, 'That VowKey no longer exists.');
+    }
+    _vowKeys.removeWhere((key) => key.id == id);
+    _vowKeyPayloads.remove(id);
+    return _vowKeyResult(VowKeyOutcome.done);
+  }
+
+  @override
+  Future<VowKeyResult> requestVowKeyReset() async {
+    _maybeFail();
+    if (_vowKeys.isEmpty) {
+      return _vowKeyResult(VowKeyOutcome.rejected, 'There is no VowKey to forget.');
+    }
+    _vowKeyResetDueAt ??= _now().add(vowKeyResetDelay);
+    return _vowKeyResult(VowKeyOutcome.done);
+  }
+
+  @override
+  Future<VowKeyResult> cancelVowKeyReset() async {
+    _maybeFail();
+    _vowKeyResetDueAt = null;
+    return _vowKeyResult(VowKeyOutcome.done);
+  }
+
   /// Calendar access as iOS would report it.
   CalendarAccess calendarAccess = CalendarAccess.notDetermined;
 

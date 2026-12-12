@@ -9,6 +9,8 @@ enum SelectionOutcome {
     case reductionScheduled
     case pinRequired
     case cancelled
+    /// A VowKey must be shown before items can be taken off this list.
+    case vowKeyRequired
     case limitExceeded
     case unauthorized
     case failed
@@ -53,6 +55,15 @@ extension AppEngine {
         return policy.isActivated && assessment.isReduction
     }
 
+    /// Whether a VowKey must be shown for this change.
+    func requiresVowKey(assessment: ChangeAssessment, policy: PolicyDocument) -> Bool {
+        VowKeyGate.isRequired(
+            ringIsEmpty: !vowKeys.hasKeys,
+            isActivated: policy.isActivated,
+            isReduction: assessment.isReduction
+        )
+    }
+
     /// PBKDF2 is deliberately slow, so it runs off the main thread.
     func verifyPin(_ pin: String) async -> PinVerification {
         let vault = pinVault
@@ -62,7 +73,7 @@ extension AppEngine {
     }
 
     /// Classifies a change without applying it.
-    func preview(_ operation: PolicyOperation, selectionReduces: Bool = false) -> (assessment: ChangeAssessment?, requiresPin: Bool, error: PolicyValidationError?) {
+    func preview(_ operation: PolicyOperation, selectionReduces: Bool = false) -> (assessment: ChangeAssessment?, requiresPin: Bool, requiresVowKey: Bool, error: PolicyValidationError?) {
         let view = policyView()
         do {
             let assessment = try StrictModeEngine.assess(
@@ -72,11 +83,16 @@ extension AppEngine {
                 selectionReduces: selectionReduces,
                 relations: listRelations(for: view.policy)
             )
-            return (assessment, requiresPin(for: operation, assessment: assessment, policy: view.policy), nil)
+            return (
+                assessment,
+                requiresPin(for: operation, assessment: assessment, policy: view.policy),
+                requiresVowKey(assessment: assessment, policy: view.policy),
+                nil
+            )
         } catch let error as PolicyValidationError {
-            return (nil, false, error)
+            return (nil, false, false, error)
         } catch {
-            return (nil, false, .missingPayload)
+            return (nil, false, false, .missingPayload)
         }
     }
 
@@ -162,6 +178,11 @@ extension AppEngine {
             // If this change needs the PIN after all, it is not let through.
             if !pinVerified && requiresPin(for: operation, assessment: result.assessment, policy: view.policy) {
                 return ChangeResult(outcome: .pinRequired, assessment: result.assessment, policy: view, monitoring: nil)
+            }
+            // A VowKey shown for this change is used up here, whatever the
+            // outcome, so one showing never counts for two changes.
+            if requiresVowKey(assessment: result.assessment, policy: view.policy) && !vowKeys.consumePresentation() {
+                return ChangeResult(outcome: .vowKeyRequired, assessment: result.assessment, policy: view, monitoring: nil)
             }
             if case .applied = result.outcome {
                 performSideEffects(of: operation)
@@ -508,6 +529,10 @@ extension AppEngine {
             return selectionSummary(slot: slot, outcome: .reductionScheduled)
         case .applied:
             return selectionSummary(slot: slot, outcome: .applied)
+        case .vowKeyRequired:
+            // Nothing is parked: the user shows a key and chooses again.
+            context.selectionStore.remove(slot: slot, .pending)
+            return selectionSummary(slot: slot, outcome: .vowKeyRequired)
         default:
             context.selectionStore.remove(slot: slot, .pending)
             return selectionSummary(slot: slot, outcome: .failed, message: "The selection change could not be scheduled.")

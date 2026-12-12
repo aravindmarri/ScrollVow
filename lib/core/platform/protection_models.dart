@@ -80,6 +80,9 @@ enum SelectionOutcome {
   limitExceeded,
   unauthorized,
   failed,
+
+  /// A VowKey must be shown before items can be taken off a list in use.
+  vowKeyRequired,
 }
 
 @immutable
@@ -513,6 +516,9 @@ enum PolicyChangeOutcome {
   pinInvalid,
   pinLockedOut,
   unauthorized,
+
+  /// A VowKey must be shown before this change.
+  vowKeyRequired,
 }
 
 @immutable
@@ -550,6 +556,7 @@ class PolicyChangePreview {
     required this.isReduction,
     required this.willBeDelayed,
     required this.requiresPin,
+    this.requiresVowKey = false,
     required this.delaySeconds,
     required this.reasons,
     required this.removedMinutesPerWeek,
@@ -561,6 +568,9 @@ class PolicyChangePreview {
   final bool isReduction;
   final bool willBeDelayed;
   final bool requiresPin;
+
+  /// A VowKey must be shown before this change is submitted.
+  final bool requiresVowKey;
   final int delaySeconds;
   final List<ReductionReason> reasons;
   final int removedMinutesPerWeek;
@@ -920,3 +930,56 @@ class EnvironmentInfo {
 }
 
 enum DiagnosticLevel { debug, info, notice, warning, error }
+
+// ---------------------------------------------------------------------------
+// VowKey
+// ---------------------------------------------------------------------------
+enum VowKeyKind { nfc, qr }
+
+/// A registered NFC tag or QR code. What it holds never leaves the native
+/// side: only a salted digest is kept there.
+@immutable
+class VowKey {
+  const VowKey({required this.id, required this.name, required this.kind, required this.addedAt});
+
+  final String id;
+  final String name;
+  final VowKeyKind kind;
+  final DateTime addedAt;
+}
+
+@immutable
+class VowKeyStatus {
+  const VowKeyStatus({
+    required this.keys,
+    required this.nfcAvailable,
+    required this.cameraAvailable,
+    this.resetDueAt,
+  });
+
+  static const VowKeyStatus none = VowKeyStatus(
+    keys: [],
+    nfcAvailable: false,
+    cameraAvailable: false,
+  );
+
+  final List<VowKey> keys;
+  final bool nfcAvailable;
+  final bool cameraAvailable;
+
+  /// When "I lost my VowKeys" forgets every key.
+  final DateTime? resetDueAt;
+
+  bool get hasKeys => keys.isNotEmpty;
+}
+
+enum VowKeyOutcome { done, cancelled, unavailable, notRecognised, rejected }
+
+@immutable
+class VowKeyResult {
+  const VowKeyResult({required this.outcome, required this.status, this.message});
+
+  final VowKeyOutcome outcome;
+  final VowKeyStatus status;
+  final String? message;
+}

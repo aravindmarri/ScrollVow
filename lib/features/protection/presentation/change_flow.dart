@@ -7,6 +7,7 @@ import '../../../core/utilities/time_format.dart';
 import '../../../shared/widgets/schedule_inputs.dart';
 import '../../../shared/widgets/sv_widgets.dart';
 import '../../accountability/presentation/pin_sheets.dart';
+import '../../vowkey/presentation/vow_key_prompt.dart';
 import 'protection_controllers.dart';
 
 /// The one way the UI changes the policy.
@@ -15,7 +16,8 @@ import 'protection_controllers.dart';
 ///  2. If it would be delayed, say so plainly - when it takes effect and why -
 ///     and let the user decide whether to schedule it.
 ///  3. If the accountability PIN is needed, ask for it.
-///  4. Submit, and report what the engine actually did.
+///  4. If a VowKey is needed, ask for it to be scanned.
+///  5. Submit, and report what the engine actually did.
 ///
 /// There is no branch in here that applies a reducing change immediately
 /// while strict mode is on, because there is no such call to make: the native
@@ -61,8 +63,9 @@ Future<PolicyChangeResult?> runPolicyChange(
 
   var submitted = request;
   String? pinError;
+  var needsVowKey = preview.requiresVowKey;
   while (true) {
-    if (preview.requiresPin || pinError != null) {
+    if ((preview.requiresPin && submitted.accountabilityPin == null) || pinError != null) {
       if (!context.mounted) return null;
       final pin = await showPinEntrySheet(
         context,
@@ -71,6 +74,16 @@ Future<PolicyChangeResult?> runPolicyChange(
       );
       if (pin == null || !context.mounted) return null;
       submitted = request.withPin(pin);
+    }
+    if (needsVowKey) {
+      if (!context.mounted) return null;
+      final shown = await showVowKeyPrompt(
+        context,
+        ref,
+        reason: 'This change weakens your protection, so it needs one of your VowKeys.',
+      );
+      if (!shown || !context.mounted) return null;
+      needsVowKey = false;
     }
 
     final PolicyChangeResult result;
@@ -103,6 +116,10 @@ Future<PolicyChangeResult?> runPolicyChange(
         pinError = 'A PIN is needed for this change.';
       case PolicyChangeOutcome.pinInvalid:
         pinError = result.message ?? 'That PIN is not correct.';
+      case PolicyChangeOutcome.vowKeyRequired:
+        // The key shown was not fresh, or none was: ask again, keeping the
+        // PIN that was already accepted.
+        needsVowKey = true;
       case PolicyChangeOutcome.pinLockedOut:
         final minutes = ((result.lockoutSeconds ?? 60) / 60).ceil();
         await _showMessage(
@@ -244,6 +261,22 @@ Future<SelectionSummary?> runSelectionChange(
         PolicyChangeRequest.commitSelectionDraft(slot: slot),
         description: 'Remove items from the blocked list',
       );
+    case SelectionOutcome.vowKeyRequired:
+      await _showMessage(
+        context,
+        'Show your VowKey first',
+        'Taking items off this list weakens your protection. Anything you added is blocked '
+            'from now on; show one of your VowKeys, then choose again to remove items.',
+      );
+      if (!context.mounted) return summary;
+      final shown = await showVowKeyPrompt(
+        context,
+        ref,
+        reason: 'Show a VowKey, then choose what to remove again.',
+      );
+      if (shown && context.mounted) {
+        return runSelectionChange(context, ref, announce: announce, slot: slot);
+      }
     case SelectionOutcome.limitExceeded:
     case SelectionOutcome.unauthorized:
     case SelectionOutcome.failed:

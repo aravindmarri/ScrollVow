@@ -89,6 +89,7 @@ class PigeonProtectionGateway implements ProtectionGateway {
       isReduction: preview.isReduction,
       willBeDelayed: preview.willBeDelayed,
       requiresPin: preview.requiresPin,
+      requiresVowKey: preview.requiresVowKey,
       delaySeconds: preview.delaySeconds,
       reasons: preview.reasons.map(_reason).toList(),
       removedMinutesPerWeek: preview.removedMinutesPerWeek,
@@ -233,6 +234,56 @@ class PigeonProtectionGateway implements ProtectionGateway {
     () => _api.setApprovedShieldMessages([
       for (final message in messages) pg.ShieldMessageDto(text: message.text, vowId: message.vowId),
     ]),
+  );
+
+  // --- VowKey ---------------------------------------------------------------
+  @override
+  Future<VowKeyStatus> getVowKeyStatus() =>
+      _call(() async => _vowKeyStatus(await _api.getVowKeyStatus()));
+
+  @override
+  Future<VowKeyResult> registerVowKey(VowKeyKind kind, String name) => _call(
+    () async => _vowKeyResult(await _api.registerVowKey(pg.VowKeyKindDto.values[kind.index], name)),
+  );
+
+  @override
+  Future<VowKeyResult> presentVowKey(VowKeyKind kind) => _call(
+    () async => _vowKeyResult(await _api.presentVowKey(pg.VowKeyKindDto.values[kind.index])),
+  );
+
+  @override
+  Future<VowKeyResult> removeVowKey(String id) =>
+      _call(() async => _vowKeyResult(await _api.removeVowKey(id)));
+
+  @override
+  Future<VowKeyResult> requestVowKeyReset() =>
+      _call(() async => _vowKeyResult(await _api.requestVowKeyReset()));
+
+  @override
+  Future<VowKeyResult> cancelVowKeyReset() =>
+      _call(() async => _vowKeyResult(await _api.cancelVowKeyReset()));
+
+  static VowKeyStatus _vowKeyStatus(pg.VowKeyStatusDto status) => VowKeyStatus(
+    keys: [
+      for (final key in status.keys)
+        VowKey(
+          id: key.id,
+          name: key.name,
+          kind: VowKeyKind.values[key.kind.index],
+          addedAt: DateTime.fromMillisecondsSinceEpoch(key.addedAtMs),
+        ),
+    ],
+    nfcAvailable: status.nfcAvailable,
+    cameraAvailable: status.cameraAvailable,
+    resetDueAt: status.resetDueAtMs == null
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(status.resetDueAtMs!),
+  );
+
+  static VowKeyResult _vowKeyResult(pg.VowKeyResultDto result) => VowKeyResult(
+    outcome: VowKeyOutcome.values[result.outcome.index],
+    status: _vowKeyStatus(result.status),
+    message: result.message,
   );
 
   // --- LifeSync -------------------------------------------------------------

@@ -58,6 +58,20 @@ abstract interface class ProtectionGateway {
   Future<PinOperationResult> setAccountabilityPin(String newPin, {String? currentPin});
   Future<PinOperationResult> verifyAccountabilityPin(String pin);
 
+  // VowKey: NFC tags and QR codes as friction. Scanning happens natively;
+  // what a tag or code holds never crosses the bridge.
+  Future<VowKeyStatus> getVowKeyStatus();
+  Future<VowKeyResult> registerVowKey(VowKeyKind kind, String name);
+
+  /// A registered key counts for the next weakening change, once, within
+  /// two minutes.
+  Future<VowKeyResult> presentVowKey(VowKeyKind kind);
+
+  /// Needs a key shown first.
+  Future<VowKeyResult> removeVowKey(String id);
+  Future<VowKeyResult> requestVowKeyReset();
+  Future<VowKeyResult> cancelVowKeyReset();
+
   // History
   Future<List<ProtectionEvent>> getProtectionEvents();
   Future<void> acknowledgeProtectionEvents(List<String> eventIds);

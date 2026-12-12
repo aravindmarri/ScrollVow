@@ -69,6 +69,8 @@ enum ChangeOutcome {
     case pinInvalid(attemptsBeforeLockout: Int)
     case pinLockedOut(seconds: Double)
     case unauthorized(message: String)
+    /// A VowKey must be shown before this change.
+    case vowKeyRequired
 }
 
 struct ChangeResult {
@@ -102,6 +104,7 @@ final class AppEngine {
     let monitoring = MonitoringScheduler()
     let notifications = NotificationService()
     let pinVault: PinVault
+    let vowKeys: VowKeyService
     let picker = ActivityPickerPresenter()
     private(set) lazy var ai = AIService(isEnabledByUser: { [weak self] in
         self?.settings.aiEnabled ?? false
@@ -114,6 +117,7 @@ final class AppEngine {
             store: KeychainStore(service: bundleIdentifier + ".accountability"),
             clock: DeviceClock()
         )
+        vowKeys = VowKeyService(store: KeychainStore(service: bundleIdentifier + ".vowkey"))
 
         if let context {
             // Keychain items outlive an uninstall. A fresh install must not
@@ -121,6 +125,7 @@ final class AppEngine {
             let marker = context.directory.root.appendingPathComponent("installed.marker")
             if !FileManager.default.fileExists(atPath: marker.path) {
                 pinVault.removePin()
+                vowKeys.forgetAll()
                 try? Data().write(to: marker, options: StateDirectory.writeOptions)
             }
         }

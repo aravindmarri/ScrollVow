@@ -114,6 +114,7 @@ final class ProtectionBridge: ProtectionHostApi {
                 isReduction: false,
                 willBeDelayed: false,
                 requiresPin: false,
+                requiresVowKey: false,
                 delaySeconds: 0,
                 reasons: [],
                 removedMinutesPerWeek: 0,
@@ -129,6 +130,7 @@ final class ProtectionBridge: ProtectionHostApi {
                 isReduction: false,
                 willBeDelayed: false,
                 requiresPin: false,
+                requiresVowKey: false,
                 delaySeconds: 0,
                 reasons: [],
                 removedMinutesPerWeek: 0,
@@ -141,6 +143,7 @@ final class ProtectionBridge: ProtectionHostApi {
             isReduction: assessment.isReduction,
             willBeDelayed: assessment.willBeDelayed,
             requiresPin: preview.requiresPin,
+            requiresVowKey: preview.requiresVowKey,
             delaySeconds: Int64(assessment.delaySeconds.rounded()),
             reasons: assessment.reasons.map(\.dto),
             removedMinutesPerWeek: Int64(assessment.removedMinutesPerWeek),
@@ -308,6 +311,71 @@ final class ProtectionBridge: ProtectionHostApi {
 
     // Read only. What is read goes straight back to Flutter and is not kept,
     // logged or exported here.
+
+    // MARK: VowKey
+
+    private func vowKeyStatus() -> VowKeyStatusDto {
+        let service = engine.vowKeys
+        service.applyDueReset()
+        let ring = service.ring()
+        return VowKeyStatusDto(
+            keys: ring.keys.map(\.dto),
+            nfcAvailable: VowKeyScanner.isNFCAvailable,
+            cameraAvailable: VowKeyScanner.isCameraAvailable,
+            resetDueAtMs: ring.resetDueAt.map(epochMilliseconds)
+        )
+    }
+
+    private func vowKeyResult(_ outcome: VowKeyService.Outcome) -> VowKeyResultDto {
+        var dto = VowKeyOutcomeDto.done
+        var message: String?
+        switch outcome {
+        case .done:
+            dto = .done
+        case .cancelled:
+            dto = .cancelled
+        case .unavailable(let text):
+            dto = .unavailable
+            message = text
+        case .notRecognised:
+            dto = .notRecognised
+            message = "That is not one of your VowKeys."
+        case .rejected(let text):
+            dto = .rejected
+            message = text
+        }
+        return VowKeyResultDto(outcome: dto, status: vowKeyStatus(), message: message)
+    }
+
+    func getVowKeyStatus() async throws -> VowKeyStatusDto {
+        vowKeyStatus()
+    }
+
+    func registerVowKey(kind: VowKeyKindDto, name: String) async throws -> VowKeyResultDto {
+        let outcome = await engine.vowKeys.register(kind: kind.model, name: name)
+        if case .done = outcome { engine.log(.notice, "vowkey", "registered") }
+        return vowKeyResult(outcome)
+    }
+
+    func presentVowKey(kind: VowKeyKindDto) async throws -> VowKeyResultDto {
+        vowKeyResult(await engine.vowKeys.present(kind: kind.model))
+    }
+
+    func removeVowKey(id: String) async throws -> VowKeyResultDto {
+        let outcome = engine.vowKeys.remove(id: id)
+        if case .done = outcome { engine.log(.notice, "vowkey", "removed") }
+        return vowKeyResult(outcome)
+    }
+
+    func requestVowKeyReset() async throws -> VowKeyResultDto {
+        let outcome = engine.vowKeys.requestReset()
+        if case .done = outcome { engine.log(.notice, "vowkey", "reset requested") }
+        return vowKeyResult(outcome)
+    }
+
+    func cancelVowKeyReset() async throws -> VowKeyResultDto {
+        vowKeyResult(engine.vowKeys.cancelReset())
+    }
 
     func getCalendarAccess() async throws -> CalendarAccessDto {
         calendars.access().dto

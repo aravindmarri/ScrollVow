@@ -13,6 +13,7 @@
 		07A27D1E398CD0DA649C5D88 /* ProtectionApi.g.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39DFC896DFECB6E5BDDBCFEC /* ProtectionApi.g.swift */; };
 		088FB1ABA45DF90A061FD20D /* WeekCoverage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D4830440B1221AF0CC21228 /* WeekCoverage.swift */; };
 		089A7BBBA5C411AE9ABCFA6F /* PolicySimulator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A33A99B362ED3909B3704DE /* PolicySimulator.swift */; };
+		0BA0B792FA88872A524C29C0 /* VowKeyScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B504F8722E43BBE7290911E /* VowKeyScanner.swift */; };
 		0C465B829EE7E5DDF46DAF69 /* ShieldCopywriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5C34DF73D4EBF3DAA268173 /* ShieldCopywriter.swift */; };
 		0D3F95315AAFC38DB910BE7D /* StateDirectory.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1DD2DDE8063374F6AF8B055 /* StateDirectory.swift */; };
 		0E8537F7493A94A673AA4D0E /* SVShieldConfigurationExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 375281CAE3785CFD50F033D8 /* SVShieldConfigurationExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -62,6 +63,7 @@
 		6E20BCE9D2665536E935EA30 /* ChangeHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24EB38248C23A8EE1A1CC0DE /* ChangeHistory.swift */; };
 		70665BF034FAB8D6CB136233 /* VowKeyRing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55AF2E4B208C551C2ABD3744 /* VowKeyRing.swift */; };
 		706839DFF1B3FE3046ACD076 /* VowKeyRing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55AF2E4B208C551C2ABD3744 /* VowKeyRing.swift */; };
+		7130E0D99D780EFAC55564D1 /* VowKeyService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 932EBB57C0042F3DCF48F832 /* VowKeyService.swift */; };
 		746A9325219F6969F340F490 /* SelectionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F077ED83CA77E62B78F81353 /* SelectionStore.swift */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		74BB88BB40EE6E341A1D47A2 /* ShieldCopywriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5C34DF73D4EBF3DAA268173 /* ShieldCopywriter.swift */; };
@@ -205,6 +207,7 @@
 		10D3C72F43E51827FD6AC6C8 /* ProtectionReconciler.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ProtectionReconciler.swift; sourceTree = "<group>"; };
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
+		1B504F8722E43BBE7290911E /* VowKeyScanner.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VowKeyScanner.swift; sourceTree = "<group>"; };
 		1C5C35D62AD66D2BFB76A42D /* SVShieldActionExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SVShieldActionExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		1CD64C37A45B48526B19631C /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
 		247B0799C923EB84259F8AE9 /* SVMonitorExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SVMonitorExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -243,6 +246,7 @@
 		8E6C9ECD8931660A4F3F010E /* VowEngine.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VowEngine.swift; sourceTree = "<group>"; };
 		8E8B4FD599836F9539AF563D /* ShieldActionExtension.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ShieldActionExtension.swift; sourceTree = "<group>"; };
 		8EFBCBDA76F541D0F1B4A0C3 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		932EBB57C0042F3DCF48F832 /* VowKeyService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VowKeyService.swift; sourceTree = "<group>"; };
 		9637E10F0812F04F7F7E064F /* StrictModeEngine.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = StrictModeEngine.swift; sourceTree = "<group>"; };
 		9740EEB21CF90195004384FC /* Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Debug.xcconfig; path = Flutter/Debug.xcconfig; sourceTree = "<group>"; };
 		9740EEB31CF90195004384FC /* Generated.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Generated.xcconfig; path = Flutter/Generated.xcconfig; sourceTree = "<group>"; };
@@ -352,6 +356,8 @@
 				A349CBB0202D573592B8296A /* MonitoringScheduler.swift */,
 				8B85626744DF405A68CC4F5A /* NotificationService.swift */,
 				4A32EAB833B559975ECF5408 /* UsageReportViewFactory.swift */,
+				1B504F8722E43BBE7290911E /* VowKeyScanner.swift */,
+				932EBB57C0042F3DCF48F832 /* VowKeyService.swift */,
 			);
 			path = Platform;
 			sourceTree = "<group>";
@@ -900,6 +906,8 @@
 				9432E5F0C95BB1BCE0923092 /* MonitoringScheduler.swift in Sources */,
 				D64EEAB11A47C9F3B3B1AA33 /* NotificationService.swift in Sources */,
 				2417B65D640159AFC991025C /* UsageReportViewFactory.swift in Sources */,
+				0BA0B792FA88872A524C29C0 /* VowKeyScanner.swift in Sources */,
+				7130E0D99D780EFAC55564D1 /* VowKeyService.swift in Sources */,
 				7EBEDB1DC7BF1FEE044D3064 /* AIBackend.swift in Sources */,
 				5F7EB47A747041C01F27732D /* AIService.swift in Sources */,
 				90E2273DC507C1EE6D71CD43 /* RoutineValidator.swift in Sources */,

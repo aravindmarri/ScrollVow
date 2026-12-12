@@ -132,6 +132,15 @@ class _ProtectionSection extends ConsumerWidget {
           ),
           const Divider(indent: SvSpacing.md),
           ListTile(
+            key: const Key('vowkeys-link'),
+            leading: const Icon(SvIcons.vowKey),
+            title: const Text('VowKeys'),
+            subtitle: const Text('An NFC tag or QR code to scan before weakening protection'),
+            trailing: const Icon(SvIcons.chevron),
+            onTap: () => context.go(Routes.vowKeys),
+          ),
+          const Divider(indent: SvSpacing.md),
+          ListTile(
             key: const Key('history-link'),
             leading: const Icon(SvIcons.clock),
             title: const Text('Change history'),

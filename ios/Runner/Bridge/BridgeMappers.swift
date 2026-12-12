@@ -396,6 +396,9 @@ extension ChangeResult {
             outcomeDto = .pinLockedOut
             lockout = Int64(seconds.rounded(.up))
             message = "Too many incorrect attempts. Try again later."
+        case .vowKeyRequired:
+            outcomeDto = .vowKeyRequired
+            message = "Show one of your VowKeys to make this change."
         case .unauthorized(let text):
             outcomeDto = .unauthorized
             message = text
@@ -609,6 +612,7 @@ extension SelectionSummary {
         case .pinRequired: outcomeDto = .pinRequired
         case .cancelled: outcomeDto = .cancelled
         case .limitExceeded: outcomeDto = .limitExceeded
+        case .vowKeyRequired: outcomeDto = .vowKeyRequired
         case .unauthorized: outcomeDto = .unauthorized
         case .failed: outcomeDto = .failed
         }
@@ -750,6 +754,32 @@ extension PinSetResult {
             return verification.dto
         case .storageFailure:
             return PinOperationResultDto(result: .failed, lockoutSeconds: 0, attemptsBeforeLockout: 0, message: "The PIN could not be saved.")
+        }
+    }
+}
+
+// MARK: - VowKey
+
+extension VowKey {
+    var dto: VowKeyDto {
+        VowKeyDto(id: id, name: name, kind: kind.dto, addedAtMs: epochMilliseconds(addedAt))
+    }
+}
+
+extension VowKeyKind {
+    var dto: VowKeyKindDto {
+        switch self {
+        case .nfc: return .nfc
+        case .qr: return .qr
+        }
+    }
+}
+
+extension VowKeyKindDto {
+    var model: VowKeyKind {
+        switch self {
+        case .nfc: return .nfc
+        case .qr: return .qr
         }
     }
 }

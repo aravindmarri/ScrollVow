@@ -86,6 +86,9 @@ enum SelectionOutcomeDto {
   limitExceeded,
   unauthorized,
   failed,
+
+  /// A VowKey must be shown before items can be taken off a list in use.
+  vowKeyRequired,
 }
 
 class SelectionSummaryDto {
@@ -447,6 +450,9 @@ enum PolicyChangeOutcomeDto {
   pinInvalid,
   pinLockedOut,
   unauthorized,
+
+  /// A VowKey must be shown before this change.
+  vowKeyRequired,
 }
 
 class PolicyChangeResultDto {
@@ -479,6 +485,7 @@ class PolicyChangePreviewDto {
     required this.isReduction,
     required this.willBeDelayed,
     required this.requiresPin,
+    required this.requiresVowKey,
     required this.delaySeconds,
     required this.reasons,
     required this.removedMinutesPerWeek,
@@ -490,6 +497,7 @@ class PolicyChangePreviewDto {
   bool isReduction;
   bool willBeDelayed;
   bool requiresPin;
+  bool requiresVowKey;
   int delaySeconds;
   List<ReductionReasonDto> reasons;
   int removedMinutesPerWeek;
@@ -865,6 +873,47 @@ class PinOperationResultDto {
 }
 
 // ---------------------------------------------------------------------------
+// VowKey: NFC tags and QR codes as friction
+// ---------------------------------------------------------------------------
+enum VowKeyKindDto { nfc, qr }
+
+class VowKeyDto {
+  VowKeyDto({required this.id, required this.name, required this.kind, required this.addedAtMs});
+
+  String id;
+  String name;
+  VowKeyKindDto kind;
+  int addedAtMs;
+}
+
+class VowKeyStatusDto {
+  VowKeyStatusDto({
+    required this.keys,
+    required this.nfcAvailable,
+    required this.cameraAvailable,
+    this.resetDueAtMs,
+  });
+
+  /// Names and kinds only: what a tag or code holds never crosses the bridge.
+  List<VowKeyDto> keys;
+  bool nfcAvailable;
+  bool cameraAvailable;
+
+  /// When "I lost my VowKeys" forgets every key. `null` without a request.
+  int? resetDueAtMs;
+}
+
+enum VowKeyOutcomeDto { done, cancelled, unavailable, notRecognised, rejected }
+
+class VowKeyResultDto {
+  VowKeyResultDto({required this.outcome, required this.status, this.message});
+
+  VowKeyOutcomeDto outcome;
+  VowKeyStatusDto status;
+  String? message;
+}
+
+// ---------------------------------------------------------------------------
 // Protection history (observed by the native engine and its extensions)
 // ---------------------------------------------------------------------------
 enum ProtectionEventTypeDto {
@@ -1169,6 +1218,30 @@ abstract class ProtectionHostApi {
 
   @async
   PinOperationResultDto verifyAccountabilityPin(String pin);
+
+  // VowKey -------------------------------------------------------------------
+  @async
+  VowKeyStatusDto getVowKeyStatus();
+
+  /// Scans a new key and registers it. Adding friction never waits.
+  @async
+  VowKeyResultDto registerVowKey(VowKeyKindDto kind, String name);
+
+  /// Scans a key; a registered one counts for the next weakening change,
+  /// once, within two minutes.
+  @async
+  VowKeyResultDto presentVowKey(VowKeyKindDto kind);
+
+  /// Needs a key shown first, like any weakening change.
+  @async
+  VowKeyResultDto removeVowKey(String id);
+
+  /// "I lost my VowKeys": every key is forgotten after 72 hours.
+  @async
+  VowKeyResultDto requestVowKeyReset();
+
+  @async
+  VowKeyResultDto cancelVowKeyReset();
 
   // History ------------------------------------------------------------------
   @async

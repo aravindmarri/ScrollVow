@@ -45,6 +45,8 @@ abstract final class SvIcons {
   static const IconData focus = Icons.timer_rounded;
   static const IconData mindful = Icons.self_improvement_rounded;
   static const IconData edit = Icons.edit_rounded;
+  static const IconData vowKey = Icons.nfc_rounded;
+  static const IconData qrCode = Icons.qr_code_scanner_rounded;
 
   static IconData forKind(ScheduleKind kind) => switch (kind) {
     ScheduleKind.office => Icons.work_rounded,
