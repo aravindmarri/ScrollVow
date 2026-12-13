@@ -100,6 +100,16 @@ It does **not** promise that blocking cannot be bypassed. On a personal iPhone, 
 | Claim the codes are lost | The forgotten-PIN reset applies: at least 72 hours, codes in force meanwhile | As for the PIN |
 | Read the secret off the bridge or the logs | It never crosses the bridge or reaches a log; it is created and shown natively and stored in the Keychain | Forensic access to the device |
 
+### Shortcuts and backups
+
+| Attempt | What happens | Residual risk |
+| --- | --- | --- |
+| Use a shortcut or Siri to end a session | There is no such action. Shortcuts can only start a focus session or ask for status | — |
+| Run Start a focus session many times | Each run adds protection; once the vow or window limits are reached, further runs are refused with the engine's message | Real vows cannot be added the same day until sessions finish |
+| Restore a looser backup over a strict setup | Restore is offered only before protection is active, and is an activation with the usual checks | Deleting the app first removes protection anyway (see below) |
+| Read a backup file found elsewhere | Sealed with AES-256-GCM under a key stretched from the passphrase (PBKDF2, 600,000 rounds); a changed file does not open | A weak passphrase can be guessed offline |
+| Make the phone work for minutes on a crafted file | Files over 2 MB and round counts outside 100,000 to 2,000,000 are refused before any work | — |
+
 ### Around the app
 
 | Attempt | What happens | Residual risk |

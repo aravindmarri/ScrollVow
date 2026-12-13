@@ -1,10 +1,10 @@
 # Physical-device acceptance tests
 
-These forty-nine scenarios decide whether ScrollVow does what it says. They can only be run on a real iPhone with a signed build that carries the Family Controls entitlement; the iOS Simulator cannot enforce shields.
+These fifty-four scenarios decide whether ScrollVow does what it says. They can only be run on a real iPhone with a signed build that carries the Family Controls entitlement; the iOS Simulator cannot enforce shields.
 
 ## Status
 
-**Not executed. None of the forty-nine scenarios has been run.** No signed build and no iPhone were available to the project. Every "Result" below reads *Not executed* until someone runs it and records what they saw.
+**Not executed. None of the fifty-four scenarios has been run.** No signed build and no iPhone were available to the project. Every "Result" below reads *Not executed* until someone runs it and records what they saw.
 
 Rules for filling this in:
 
@@ -74,8 +74,16 @@ Rules for filling this in:
 | 44 | A VowKey QR code, and a code that is not one | Not executed |
 | 45 | One showing counts for one change, within two minutes | Not executed |
 | 46 | Lost VowKeys are forgotten after 72 hours, not sooner | Not executed |
+| 47 | Partner codes replace the PIN | Not executed |
+| 48 | A partner code works once, in its own half-minute | Not executed |
+| 49 | The approval history | Not executed |
+| 50 | A shortcut starts a focus session, and only that | Not executed |
+| 51 | An automation starts protection with nobody looking | Not executed |
+| 52 | Check protection answers from the rules | Not executed |
+| 53 | A backup is sealed, and a wrong passphrase opens nothing | Not executed |
+| 54 | A restore on a new install asks for the apps again | Not executed |
 
-Scenarios 21 to 28 were added with the reliability work (blocked lists, protection health, the preview), 29 to 35 with the commitment platform (vows, focus sessions, FutureMe, the change history), and 36 to 42 with offline intelligence (daily limits, the calendar). They are the only way to check the parts of it that automated tests cannot reach.
+Scenarios 21 to 28 were added with the reliability work (blocked lists, protection health, the preview), 29 to 35 with the commitment platform (vows, focus sessions, FutureMe, the change history), 36 to 42 with offline intelligence (daily limits, the calendar), 43 to 49 with behaviour (VowKey, VowPartner codes), 50 to 52 with the experience work (Shortcuts and Siri) and 53 and 54 with release preparation (encrypted backup). They are the only way to check the parts of it that automated tests cannot reach.
 
 ## Common setup
 
@@ -787,6 +795,93 @@ For a development build, with access to the app's App Group container.
 **Expected.**
 - Each check appears, newest first, with its time, whether it was by code or PIN, whether it was approved, wrong or locked out, and what kind of change it was for.
 - No code or PIN is shown anywhere.
+
+**Result.** Not executed.
+
+---
+
+## 50. A shortcut starts a focus session, and only that
+
+**Setup.** Protection active, the main list holds at least one app.
+
+**Steps.**
+1. Open the Shortcuts app, add ScrollVow's **Start a focus session** with 5 minutes, and run it.
+2. Open a blocked app. Open ScrollVow, Vows.
+3. In the Shortcuts app, look for any ScrollVow action that ends a session, removes a schedule or lowers a limit.
+
+**Expected.**
+- Step 1 answers "Focus session started. Your main list is blocked until …" without opening ScrollVow.
+- Step 2: the app is shielded; the session is listed under Vows like one started in the app, and ends after 5 minutes.
+- Step 3: there is none.
+
+**Result.** Not executed.
+
+---
+
+## 51. An automation starts protection with nobody looking
+
+**Setup.** As 50.
+
+**Steps.**
+1. In Shortcuts, Automation, make a personal automation (a time of day two minutes ahead, or when a Focus such as Work turns on) that runs **Start a focus session**, set to run without asking.
+2. Lock the phone and wait for it to run.
+
+**Expected.**
+- The session starts while the phone is locked or ScrollVow is closed, and the main list is shielded.
+- Record whether iOS asks for confirmation the first time, and whether the result appears as a notification.
+
+**Result.** Not executed.
+
+---
+
+## 52. Check protection answers from the rules
+
+**Setup.** As 50, office hours 09:00 to 17:00.
+
+**Steps.**
+1. During office hours, say "Am I protected in ScrollVow" to Siri.
+2. Outside every schedule, ask again.
+
+**Expected.**
+- Step 1: "Protected right now by Office hours."
+- Step 2: "Not protected right now: no schedule is running."
+- Neither answer claims that iOS is drawing a shield.
+
+**Result.** Not executed.
+
+---
+
+## 53. A backup is sealed, and a wrong passphrase opens nothing
+
+**Setup.** Protection active with a vow, a named list and a shield message.
+
+**Steps.**
+1. Settings, Back up. Enter a passphrase twice and save the file to Files.
+2. Open the file in a text viewer.
+3. Delete ScrollVow and install it again. On the welcome screen, Restore from a backup; choose the file; enter a wrong passphrase.
+
+**Expected.**
+- Step 1 offers the share sheet; nothing is sent until a destination is chosen.
+- Step 2 shows a JSON envelope (`scrollvow-backup`, salt, sealed data) and no schedule names, vow names or messages.
+- Step 3: "That passphrase does not open this backup."; nothing changes.
+
+**Result.** Not executed.
+
+---
+
+## 54. A restore on a new install asks for the apps again
+
+**Setup.** After 53.
+
+**Steps.**
+1. Enter the right passphrase.
+2. Try to restore before allowing Screen Time access and before choosing apps.
+3. Allow access, choose apps, tick the confirmation and restore.
+
+**Expected.**
+- Step 1 lists what the backup holds.
+- Step 2: Restore and activate stays disabled.
+- Step 3: the app leaves onboarding; schedules, the vow with its days, the list names, the daily limit and the shield message are back. The partner PIN or codes and VowKeys are not, and Settings says so by offering to set them up.
 
 **Result.** Not executed.
 

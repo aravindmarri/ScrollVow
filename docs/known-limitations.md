@@ -187,9 +187,22 @@ Schedule → Preview the next 7 days is worked out from the rules, by the code t
 
 Windows are defined in local wall-clock time and evaluated against what the clock shows. On the night clocks go forward, a window that begins in the skipped hour begins as soon as the clock shows a time inside it (a window lying entirely inside the skipped hour does not occur that night), and end times keep their wall-clock meaning. On the night clocks go back, the repeated hour is covered both times.
 
-### No backup, no sync
+### Backup is a file you keep; there is no sync
 
-App data is excluded from iCloud and computer backups, and nothing is synchronised between devices. Reinstalling or moving to a new phone means setting up again. The partner PIN is deliberately not restored either.
+App data is excluded from iCloud and computer backups, and nothing is synchronised between devices. Settings, Back up seals the configuration into a file with a passphrase (AES-256-GCM, PBKDF2-HMAC-SHA256); where it is kept is the user's choice.
+
+- **What comes back:** schedules, vows as they were, list names, daily limits, strict mode, shield messages, alternatives to scrolling.
+- **What does not:** which apps are blocked (iOS ties those tokens to the install), the partner PIN or codes, VowKeys, history and the journal. The partner and the keys are set up again, in person.
+- **Only on a fresh setup.** A restore is offered on the welcome screen, before protection is active. It cannot replace a running configuration, so it cannot be used to swap a strict setup for a looser one.
+- **A forgotten passphrase cannot be recovered.** Nobody, including ScrollVow, can open the file without it.
+
+### Shortcuts and Siri can only add protection
+
+**Start a focus session** and **Check protection** are the only actions. There is no action to stop or weaken anything, by design. Each run of Start a focus session adds a session on the main list; a policy holds a limited number of vows and monitored windows, so many runs in one day can be refused until earlier sessions finish. Check protection reads the rules, not what iOS is showing.
+
+### Today on Home
+
+The strip shows what the rules protect from midnight to midnight, merged across schedules and lists. It is the plan, like the preview, not a report of what iOS shielded. A day on which the clocks change is still drawn as 24 hours.
 
 ### The partner PIN is a speed bump
 

@@ -239,6 +239,31 @@ What these runs did not establish: anything about an iPhone. Scenarios 43 to 49 
 
 Blocker for device validation, unchanged: a signed build needs a paid Apple Developer Program membership, and the project has none.
 
+### Phase 5: experience
+
+Commits `0389a6b` (Shortcuts and Siri) and `aa3107a` (Today strip, the reason at onboarding, the accessibility review), on `claude/project-thread-uyudyf`.
+
+| Part | Written | Compiled | Tested by | Device-verified |
+| --- | :-: | :-: | --- | :-: |
+| Today strip (`TodayPlan`, `TodayCard`) | Yes | Yes | Dart unit tests (6) and the accessibility review | No |
+| Shortcuts and Siri (`ScrollVowShortcuts.swift`) | Yes | Yes, in the unsigned iOS build (CI run #49) | Nothing reaches them | No (scenarios 50 to 52) |
+| The reason at onboarding | Yes | Yes | A Dart widget test of the whole flow | No |
+| Accessibility review of newer screens | Yes | Yes | 28 Dart widget tests: tap targets, labels, text scale 1.3 and 2.0 on nine screens | No |
+
+### Phase 6: release preparation
+
+Commits `ba93c49` (dependency audit) and `6e2441e` (encrypted backup and restore), and the documents that follow them.
+
+| Part | Written | Compiled | Tested by | Device-verified |
+| --- | :-: | :-: | --- | :-: |
+| `BackupSeal` (`ScrollVowCore`) | Yes | Yes | Swift tests (`BackupSealTests`, 9): round trip, wrong passphrase, changed file, other files, bounded rounds and size, short passphrases | No |
+| The share sheet and Files picker (`BackupFiles`), three bridge calls | Yes | Yes, in the unsigned iOS build | `bridge_consistency.py`; nothing reaches the sheets | No (scenarios 53, 54) |
+| The backup document, Back up and Restore screens | Yes | Yes | Dart unit and widget tests (6), restore through activation included | No |
+| Dependency audit | Yes | — | Runs in CI; a self-check of its rules was run by hand | — |
+| Security and performance review, App Store preparation, Safari decision | Documents | — | — | — |
+
+Blocker for device validation, unchanged: a signed build needs a paid Apple Developer Program membership, and the project has none.
+
 ## The five levels
 
 | Level | Meaning |
@@ -485,3 +510,4 @@ Useful at any point, and independent of the above: install the Flutter SDK local
 | 1 December 2026 | Phase 2 merged into `main` (pull request #1; CI run #32 on `main` passes every job). Phase 3, offline intelligence (`3d7de41` to `d680358`): daily limits through DeviceActivity threshold events, VowSense patterns over recorded history, calendar protection (LifeSync) through EventKit. CI run #38: Swift core 228/228, Dart 836/836 on Ubuntu and on Windows, the unsigned iOS build passes. CI run #40 on `643f512`: **every job passes**, the analyzer reports no issues, and the simulator test passed. Nothing was signed or run on a device. Device scenarios 36 to 42 added, all not executed |
 | 12 December 2026 | Phase 4, behaviour, begun on `claude/project-thread-uyudyf`: VowReset (alternatives to scrolling, recorded only when the user says so) and VowKey (NFC tags and QR codes as friction before weakening protection, with a native scanner). CI run #43: every job passes, Dart 851/851. CI run #46: **every job passes**, Swift core 246/246, Dart 863/863 on Ubuntu and on Windows, the unsigned iOS build and the simulator test pass. VowPartner on hold at the owner's request. Device scenarios 43 to 46 added, all not executed |
 | 13 December 2026 | VowPartner built without waiting, at the owner's request: partner codes from any authenticator app and an approval history (`1f1f0e0`). CI run #47: **every job passes**, Swift core 260/260, Dart 869/869 on Ubuntu and Windows, the unsigned iOS build and the simulator test pass. Scenarios 47 to 49 added, not executed. Phase 4 complete |
+| 13 December 2026 | Phase 5 (experience) and Phase 6 (release preparation) written on the same branch: Today strip, Shortcuts and Siri, a reason at onboarding, an accessibility review; encrypted backup and restore, a dependency audit in CI, a security review, App Store preparation, the Safari decision. CI run #49 on `aa3107a`: Swift core, Dart (910 locally after Phase 6), the unsigned iOS build pass. Scenarios 50 to 54 added, not executed |

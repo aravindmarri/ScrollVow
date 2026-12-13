@@ -6,6 +6,39 @@ Entries say what changed in the code. Whether a change has been compiled, tested
 
 ## Unreleased
 
+### Phase 6: release preparation
+
+#### Added
+
+- **Encrypted backup**, under Settings → Back up: the configuration sealed with a passphrase given twice (AES-256-GCM, key from PBKDF2-HMAC-SHA256 with 600,000 rounds), offered through the share sheet. It holds schedules, vows, list names, daily limits, settings, shield messages and alternatives to scrolling; never which apps are blocked, the partner PIN or codes, VowKeys or history.
+- **Restore from a backup**, on the welcome screen: pick the file, enter the passphrase, see what it holds, allow Screen Time access, choose the apps again, confirm. Only before protection is active, and through the usual activation checks.
+- **Dependency audit** in CI (`tool/check/dependency_audit.py`): a package with a security advisory, a retracted version or a discontinued package fails the build.
+- [docs/security-review.md](docs/security-review.md) and [docs/app-store.md](docs/app-store.md).
+- Device scenarios 53 and 54.
+
+#### Changed
+
+- The bridge has 48 calls: `exportBackup`, `pickBackup` and `openBackup` were added.
+- The privacy policy lists the partner secret, VowKey digests, the approval history, alternatives to scrolling and the backup export.
+
+#### Decided
+
+- No Safari Web Extension: it would have to read the pages a person visits, and Screen Time already shields chosen domains in Safari.
+
+### Phase 5: experience
+
+#### Added
+
+- **Today** on Home: a 24-hour strip with the protected stretches of the day and a marker for now, and in words "Protected now, until 17:00", "Free until 21:00" and the protection left today. Read out as one sentence by VoiceOver.
+- **Shortcuts and Siri**: *Start a focus session* (5 to 240 minutes on the main list) and *Check protection* (yes or no, with a sentence). Both work from automations, for example when arriving somewhere or when a Focus turns on. There is no action that weakens protection. Explained under Settings → Shortcuts and Siri.
+- **Your reason**, on onboarding's review: why this matters, in the user's words, kept as a shield message once activated.
+- An accessibility review of every screen added since Phase 2: the iOS tap target and label guidelines, and layout at text scales 1.3 and 2.0 (28 new tests).
+- Device scenarios 50 to 52.
+
+#### Not done
+
+- Widgets, Live Activities and an Apple Watch app: each is a new target that cannot be tried without a signed build.
+
 ### Phase 4: behaviour
 
 #### Added
