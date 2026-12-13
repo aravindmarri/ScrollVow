@@ -129,6 +129,7 @@ class PigeonProtectionGateway implements ProtectionGateway {
       failedAttempts: status.failedAttempts,
       lockoutSeconds: status.lockoutSeconds,
       resetPending: status.resetPending,
+      usesPartnerCodes: status.usesPartnerCodes,
       resetEffectiveAt: _date(status.resetEffectiveAtMs),
     );
   });
@@ -140,6 +141,23 @@ class PigeonProtectionGateway implements ProtectionGateway {
   @override
   Future<PinOperationResult> verifyAccountabilityPin(String pin) =>
       _call(() async => _pinResult(await _api.verifyAccountabilityPin(pin)));
+
+  @override
+  Future<PinOperationResult> setUpPartnerCodes({String? currentPin}) =>
+      _call(() async => _pinResult(await _api.setUpPartnerCodes(currentPin)));
+
+  @override
+  Future<List<PartnerApproval>> getPartnerApprovals() => _call(
+    () async => [
+      for (final approval in await _api.getPartnerApprovals())
+        PartnerApproval(
+          at: DateTime.fromMillisecondsSinceEpoch(approval.atMs),
+          result: PartnerApprovalResult.values[approval.result.index],
+          byCode: approval.byCode,
+          kind: approval.kind == null ? null : PolicyOperationKind.values[approval.kind!.index],
+        ),
+    ],
+  );
 
   // --- History ------------------------------------------------------------
   @override

@@ -64,12 +64,51 @@ extension AppEngine {
         )
     }
 
-    /// PBKDF2 is deliberately slow, so it runs off the main thread.
-    func verifyPin(_ pin: String) async -> PinVerification {
+    /// PBKDF2 is deliberately slow, so it runs off the main thread. Every
+    /// answer except "no PIN" goes into the partner's approval history.
+    func verifyPin(_ pin: String, for kind: PolicyOperation.Kind? = nil) async -> PinVerification {
         let vault = pinVault
-        return await Task.detached(priority: .userInitiated) {
+        let method = vault.status().method
+        let verification = await Task.detached(priority: .userInitiated) {
             vault.verify(pin)
         }.value
+        if let result = PartnerApprovalLog.result(of: verification) {
+            recordApproval(PartnerApproval(at: Date(), result: result, method: method, kind: kind))
+        }
+        return verification
+    }
+
+    func recordApproval(_ entry: PartnerApproval) {
+        guard let context else { return }
+        let saved = context.lock.withLock {
+            var log = StateFiles.load(PartnerApprovalLog.self, from: context.directory.partnerApprovalsURL)
+                ?? PartnerApprovalLog()
+            log.append(entry)
+            return StateFiles.save(log, to: context.directory.partnerApprovalsURL)
+        }
+        if !saved {
+            log(.error, "accountability", "could not save the approval history")
+        }
+    }
+
+    func partnerApprovals() -> [PartnerApproval] {
+        guard let context else { return [] }
+        return (StateFiles.load(PartnerApprovalLog.self, from: context.directory.partnerApprovalsURL)
+            ?? PartnerApprovalLog()).newestFirst
+    }
+
+    /// Switches the partner to authenticator codes once the native setup
+    /// sheet has seen the partner's app produce a matching code.
+    /// The caller has verified the current credential, if any, already.
+    func storePartnerSecret(_ secret: Data, confirmationCode: String) async -> PinSetResult {
+        let vault = pinVault
+        let result = await Task.detached(priority: .userInitiated) {
+            vault.storePartnerSecret(secret, confirmationCode: confirmationCode)
+        }.value
+        if result == .success {
+            log(.notice, "accountability", "partner codes set")
+        }
+        return result
     }
 
     /// Classifies a change without applying it.
@@ -137,7 +176,7 @@ extension AppEngine {
                 guard let pin, !pin.isEmpty else {
                     return ChangeResult(outcome: .pinRequired, assessment: assessment, policy: early, monitoring: nil)
                 }
-                switch await verifyPin(pin) {
+                switch await verifyPin(pin, for: operation.kind) {
                 case .success, .notSet:
                     pinVerified = true
                 case .incorrect(let attemptsBeforeLockout):
@@ -478,7 +517,7 @@ extension AppEngine {
         guard let pin, !pin.isEmpty else {
             return ChangeResult(outcome: .pinRequired, assessment: nil, policy: view, monitoring: nil)
         }
-        switch await verifyPin(pin) {
+        switch await verifyPin(pin, for: .replaceSelection) {
         case .success, .notSet:
             break
         case .incorrect(let attemptsBeforeLockout):

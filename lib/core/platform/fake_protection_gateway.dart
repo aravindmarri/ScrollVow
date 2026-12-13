@@ -586,6 +586,7 @@ class FakeProtectionGateway implements ProtectionGateway {
         if (selection != null) _setCounts(operation.listSlot, selection);
       case StrictOperationKind.removeAccountabilityPin:
         _pin = null;
+        _usesPartnerCodes = false;
         _failedAttempts = 0;
         _lockedUntil = null;
       case StrictOperationKind.deleteSelectionList:
@@ -1115,8 +1116,60 @@ class FakeProtectionGateway implements ProtectionGateway {
       failedAttempts: _failedAttempts,
       lockoutSeconds: _remainingLockout(),
       resetPending: reset.isNotEmpty,
+      usesPartnerCodes: _usesPartnerCodes,
       resetEffectiveAt: reset.isEmpty ? null : reset.first.change.effectiveAt,
     );
+  }
+
+  bool _usesPartnerCodes = false;
+  final Set<String> _usedPartnerCodes = {};
+  final List<PartnerApproval> _approvals = [];
+
+  /// The code the simulated partner's authenticator app shows during setup,
+  /// and afterwards accepts once. `null` makes setup cancel.
+  String? partnerAppCode = '135790';
+
+  void _recordApproval(PinOperationResult verification) {
+    final result = switch (verification.result) {
+      PinResult.success => PartnerApprovalResult.approved,
+      PinResult.incorrect => PartnerApprovalResult.refused,
+      PinResult.lockedOut => PartnerApprovalResult.lockedOut,
+      _ => null,
+    };
+    if (result == null) return;
+    _approvals.add(PartnerApproval(at: _now(), result: result, byCode: _usesPartnerCodes));
+  }
+
+  @override
+  Future<PinOperationResult> setUpPartnerCodes({String? currentPin}) async {
+    _maybeFail();
+    if (_pin != null) {
+      if (currentPin == null) {
+        return const PinOperationResult(
+          result: PinResult.currentPinRequired,
+          message: 'Enter the current PIN to change it.',
+        );
+      }
+      final verification = _verify(currentPin);
+      if (!verification.isSuccess) return verification;
+    }
+    final code = partnerAppCode;
+    if (code == null) return const PinOperationResult(result: PinResult.cancelled);
+    _pin = code;
+    _usesPartnerCodes = true;
+    // The confirmation code cannot be used again.
+    _usedPartnerCodes
+      ..clear()
+      ..add(code);
+    _failedAttempts = 0;
+    _lockedUntil = null;
+    return const PinOperationResult(result: PinResult.success);
+  }
+
+  @override
+  Future<List<PartnerApproval>> getPartnerApprovals() async {
+    _maybeFail();
+    return List.unmodifiable(_approvals.reversed);
   }
 
   int _remainingLockout() {
@@ -1136,25 +1189,41 @@ class FakeProtectionGateway implements ProtectionGateway {
         message: 'Too many incorrect attempts. Try again later.',
       );
     }
-    if (pin == _pin) {
+    final reused = _usesPartnerCodes && _usedPartnerCodes.contains(pin);
+    if (pin == _pin && !reused) {
       _failedAttempts = 0;
       _lockedUntil = null;
-      return const PinOperationResult(result: PinResult.success);
+      if (_usesPartnerCodes) _usedPartnerCodes.add(pin);
+      return _approved(const PinOperationResult(result: PinResult.success));
     }
     _failedAttempts++;
     if (_failedAttempts >= 3) {
       _lockedUntil = _now().add(const Duration(seconds: 60));
-      return const PinOperationResult(
-        result: PinResult.lockedOut,
-        lockoutSeconds: 60,
-        message: 'Too many incorrect attempts. Try again later.',
+      return _approved(
+        const PinOperationResult(
+          result: PinResult.lockedOut,
+          lockoutSeconds: 60,
+          message: 'Too many incorrect attempts. Try again later.',
+        ),
       );
     }
-    return PinOperationResult(
-      result: PinResult.incorrect,
-      attemptsBeforeLockout: 3 - _failedAttempts,
-      message: 'That PIN is not correct.',
+    return _approved(
+      PinOperationResult(
+        result: PinResult.incorrect,
+        attemptsBeforeLockout: 3 - _failedAttempts,
+        message: _usesPartnerCodes ? 'That code is not correct.' : 'That PIN is not correct.',
+      ),
     );
+  }
+
+  PinOperationResult _approved(PinOperationResult verification) {
+    _recordApproval(verification);
+    return verification;
+  }
+
+  /// A new code from the simulated partner's app, as after 30 seconds.
+  void nextPartnerCode(String code) {
+    _pin = code;
   }
 
   @override
@@ -1177,6 +1246,7 @@ class FakeProtectionGateway implements ProtectionGateway {
       if (!verification.isSuccess) return verification;
     }
     _pin = newPin;
+    _usesPartnerCodes = false;
     _failedAttempts = 0;
     _lockedUntil = null;
     return const PinOperationResult(result: PinResult.success);

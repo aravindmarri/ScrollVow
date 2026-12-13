@@ -838,10 +838,15 @@ class AccountabilityStatusDto {
     required this.failedAttempts,
     required this.lockoutSeconds,
     required this.resetPending,
+    required this.usesPartnerCodes,
     this.resetEffectiveAtMs,
   });
 
   bool isPinSet;
+
+  /// The partner approves with codes from their authenticator app rather
+  /// than a PIN typed on this iPhone.
+  bool usesPartnerCodes;
   int failedAttempts;
   int lockoutSeconds;
   bool resetPending;
@@ -856,6 +861,7 @@ enum PinResultDto {
   notSet,
   currentPinRequired,
   failed,
+  cancelled,
 }
 
 class PinOperationResultDto {
@@ -870,6 +876,18 @@ class PinOperationResultDto {
   int lockoutSeconds;
   int attemptsBeforeLockout;
   String? message;
+}
+
+enum PartnerApprovalResultDto { approved, refused, lockedOut }
+
+/// One time the partner's approval was asked for. No PIN, code or secret.
+class PartnerApprovalDto {
+  PartnerApprovalDto({required this.atMs, required this.result, required this.byCode, this.kind});
+
+  int atMs;
+  PartnerApprovalResultDto result;
+  bool byCode;
+  PolicyOperationKindDto? kind;
 }
 
 // ---------------------------------------------------------------------------
@@ -1218,6 +1236,16 @@ abstract class ProtectionHostApi {
 
   @async
   PinOperationResultDto verifyAccountabilityPin(String pin);
+
+  /// Shows the partner a new secret for their authenticator app (natively;
+  /// it never crosses the bridge) and switches to codes once their app's
+  /// code matches. Replacing a PIN or codes needs the current one.
+  @async
+  PinOperationResultDto setUpPartnerCodes(String? currentPin);
+
+  /// Every time the partner's approval was asked for, newest first.
+  @async
+  List<PartnerApprovalDto> getPartnerApprovals();
 
   // VowKey -------------------------------------------------------------------
   @async

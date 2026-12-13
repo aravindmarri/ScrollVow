@@ -58,6 +58,13 @@ abstract interface class ProtectionGateway {
   Future<PinOperationResult> setAccountabilityPin(String newPin, {String? currentPin});
   Future<PinOperationResult> verifyAccountabilityPin(String pin);
 
+  /// Switches the partner to codes from their own authenticator app. The
+  /// secret is shown natively and never reaches Dart.
+  Future<PinOperationResult> setUpPartnerCodes({String? currentPin});
+
+  /// Every time the partner's approval was asked for, newest first.
+  Future<List<PartnerApproval>> getPartnerApprovals();
+
   // VowKey: NFC tags and QR codes as friction. Scanning happens natively;
   // what a tag or code holds never crosses the bridge.
   Future<VowKeyStatus> getVowKeyStatus();

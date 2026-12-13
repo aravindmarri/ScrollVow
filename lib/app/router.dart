@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/vowkey/presentation/vow_keys_screen.dart';
+import '../features/accountability/presentation/approval_history_screen.dart';
 import '../features/reset/presentation/reset_screen.dart';
 import '../features/ai_assistant/presentation/assistant_screen.dart';
 import '../features/budgets/presentation/budgets_screen.dart';
@@ -158,6 +159,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(path: 'privacy', builder: (context, state) => const PrivacyScreen()),
                   GoRoute(path: 'vowkeys', builder: (context, state) => const VowKeysScreen()),
+                  GoRoute(
+                    path: 'approvals',
+                    builder: (context, state) => const ApprovalHistoryScreen(),
+                  ),
                   GoRoute(path: 'recovery', builder: (context, state) => const RecoveryScreen()),
                   GoRoute(
                     path: 'history',

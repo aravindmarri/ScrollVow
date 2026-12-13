@@ -783,3 +783,22 @@ extension VowKeyKindDto {
         }
     }
 }
+
+// MARK: - VowPartner
+
+extension PartnerApproval {
+    var dto: PartnerApprovalDto {
+        let result: PartnerApprovalResultDto
+        switch self.result {
+        case .approved: result = .approved
+        case .refused: result = .refused
+        case .lockedOut: result = .lockedOut
+        }
+        return PartnerApprovalDto(
+            atMs: epochMilliseconds(at),
+            result: result,
+            byCode: method == .code,
+            kind: kind?.dto(pinRecovery: false)
+        )
+    }
+}

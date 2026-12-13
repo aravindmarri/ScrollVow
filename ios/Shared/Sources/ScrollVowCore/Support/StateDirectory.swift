@@ -63,6 +63,7 @@ struct StateDirectory: Sendable {
     var journalURL: URL { root.appendingPathComponent("events.jsonl") }
     var lockURL: URL { root.appendingPathComponent("state.lock") }
     var settingsURL: URL { root.appendingPathComponent("settings.json") }
+    var partnerApprovalsURL: URL { root.appendingPathComponent("partner-approvals.json") }
     var shieldMessagesURL: URL { root.appendingPathComponent("shield-messages.json") }
     var diagnosticsURL: URL { root.appendingPathComponent("diagnostics.log") }
     var diagnosticsRotatedURL: URL { root.appendingPathComponent("diagnostics.1.log") }

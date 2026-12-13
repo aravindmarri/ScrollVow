@@ -690,17 +690,30 @@ class AccountabilityStatus {
     this.failedAttempts = 0,
     this.lockoutSeconds = 0,
     this.resetPending = false,
+    this.usesPartnerCodes = false,
     this.resetEffectiveAt,
   });
 
   final bool isPinSet;
+
+  /// The partner approves with codes from their authenticator app.
+  final bool usesPartnerCodes;
   final int failedAttempts;
   final int lockoutSeconds;
   final bool resetPending;
   final DateTime? resetEffectiveAt;
 }
 
-enum PinResult { success, invalidFormat, incorrect, lockedOut, notSet, currentPinRequired, failed }
+enum PinResult {
+  success,
+  invalidFormat,
+  incorrect,
+  lockedOut,
+  notSet,
+  currentPinRequired,
+  failed,
+  cancelled,
+}
 
 @immutable
 class PinOperationResult {
@@ -982,4 +995,22 @@ class VowKeyResult {
   final VowKeyOutcome outcome;
   final VowKeyStatus status;
   final String? message;
+}
+
+// ---------------------------------------------------------------------------
+// VowPartner approval history
+// ---------------------------------------------------------------------------
+enum PartnerApprovalResult { approved, refused, lockedOut }
+
+/// One time the partner's approval was asked for. Holds no PIN or code.
+@immutable
+class PartnerApproval {
+  const PartnerApproval({required this.at, required this.result, required this.byCode, this.kind});
+
+  final DateTime at;
+  final PartnerApprovalResult result;
+  final bool byCode;
+
+  /// The kind of change it was for, when there was one.
+  final PolicyOperationKind? kind;
 }

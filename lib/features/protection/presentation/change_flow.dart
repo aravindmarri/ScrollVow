@@ -71,6 +71,7 @@ Future<PolicyChangeResult?> runPolicyChange(
         context,
         reason: 'Ask your accountability partner to enter their PIN to request this change.',
         errorText: pinError,
+        partnerCodes: ref.read(accountabilityProvider).value?.usesPartnerCodes ?? false,
       );
       if (pin == null || !context.mounted) return null;
       submitted = request.withPin(pin);

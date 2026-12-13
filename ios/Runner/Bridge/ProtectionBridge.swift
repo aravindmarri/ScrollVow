@@ -16,6 +16,7 @@ import UIKit
 final class ProtectionBridge: ProtectionHostApi {
     private let engine: AppEngine
     private let calendars = CalendarReader()
+    private let partnerSetup = PartnerCodeSetupPresenter()
 
     init(engine: AppEngine) {
         self.engine = engine
@@ -196,6 +197,7 @@ final class ProtectionBridge: ProtectionHostApi {
         let reset = engine.policyView().policy.pendingChanges.first { $0.operation.kind == .removeAccountabilityPin }
         return AccountabilityStatusDto(
             isPinSet: status.isPinSet,
+            usesPartnerCodes: status.method == .code,
             failedAttempts: Int64(status.failedAttempts),
             lockoutSeconds: Int64(status.lockoutRemaining.rounded(.up)),
             resetPending: reset != nil,
@@ -209,6 +211,36 @@ final class ProtectionBridge: ProtectionHostApi {
 
     func verifyAccountabilityPin(pin: String) async throws -> PinOperationResultDto {
         await engine.verifyPin(pin).dto
+    }
+
+    func setUpPartnerCodes(currentPin: String?) async throws -> PinOperationResultDto {
+        // A credential already set must be right before anything is shown,
+        // so a wrong one never reveals a new secret.
+        if engine.pinVault.isPinSet {
+            guard let currentPin, !currentPin.isEmpty else { return PinSetResult.currentPinRequired.dto }
+            let verification = await engine.verifyPin(currentPin)
+            guard verification == .success else { return verification.dto }
+        }
+        let secret = PartnerCode.randomSecret()
+        guard let code = await partnerSetup.present(secret: secret) else {
+            return PinOperationResultDto(result: .cancelled, lockoutSeconds: 0, attemptsBeforeLockout: 0, message: nil)
+        }
+        // The current credential was checked above. The vault checks the
+        // confirmation code again; if it has gone stale, nothing changes.
+        let result = await engine.storePartnerSecret(secret, confirmationCode: code)
+        if result != .success && result != .storageFailure {
+            return PinOperationResultDto(
+                result: .invalidFormat,
+                lockoutSeconds: 0,
+                attemptsBeforeLockout: 0,
+                message: "The code expired before it was saved. Nothing was changed; try again."
+            )
+        }
+        return result.dto
+    }
+
+    func getPartnerApprovals() async throws -> [PartnerApprovalDto] {
+        engine.partnerApprovals().map(\.dto)
     }
 
     // MARK: History
