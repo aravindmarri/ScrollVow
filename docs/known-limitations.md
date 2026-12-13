@@ -164,6 +164,16 @@ Removing any token from a list that a schedule uses counts as a reduction, even 
 - **The partner PIN and a VowKey stack**: when both are set, both are asked for.
 - Whether the scanners work on a device is unverified (scenarios 43 to 46).
 
+### VowPartner codes
+
+Partner codes are standard time-based one-time passwords (RFC 6238: SHA-1, 30 seconds, six digits), so any authenticator app can produce them and the partner needs neither ScrollVow nor a network. The trade-offs:
+
+- **Setup happens on the owner's phone.** The secret is shown once, as a QR code and as text, for the partner to scan. Someone setting it up alone could scan it into their own authenticator. Partner codes are an honesty system with a witness, not proof that another person approved: the partner should set it up with the phone in their hands.
+- **The phone's clock decides.** A code is accepted for the current 30-second step and one either side. A phone clock set far wrong refuses every code until it is corrected; moving the clock to reuse an old code fails, because a step is never accepted twice.
+- **One partner.** Codes replace the PIN; there is one secret and one partner. Several partners, or approval by more than one person, are not built.
+- **The approval history is a record, not evidence.** It keeps the last 100 checks on this device (approved, wrong, locked out) with their time and kind of change. Deleting the app deletes it.
+- **Forgotten codes.** Losing the authenticator app is handled like a forgotten PIN: the reset takes at least 72 hours, and the codes stay in force meanwhile.
+
 ### VowReset
 
 - **Alternatives to scrolling are recorded only when you tap "Did it".** Nothing is inferred from the shield, Screen Time or anything else. The counts are what you said, not a measure.
@@ -183,7 +193,7 @@ App data is excluded from iCloud and computer backups, and nothing is synchronis
 
 ### The partner PIN is a speed bump
 
-Four to eight digits, rate limited, stored as a slow salted derivation in the Keychain. It prevents a reduction from being requested without the partner. It is not encryption of anything and does not protect against someone with forensic access to the device.
+Partner codes ([above](#vowpartner-codes)) share its limits. Four to eight digits, rate limited, stored as a slow salted derivation in the Keychain. It prevents a reduction from being requested without the partner. It is not encryption of anything and does not protect against someone with forensic access to the device.
 
 ### English only
 

@@ -200,13 +200,14 @@ What they did not establish:
 
 Blocker for device validation, unchanged: a signed build needs a paid Apple Developer Program membership, and the project has none.
 
-### Phase 4: behaviour (in progress)
+### Phase 4: behaviour
 
-Built on the branch `claude/project-thread-uyudyf`, from `feature/scrollvow-next-generation` at `0d8e0e6`, in these commits: `b567df8` (VowReset), `c10c437` and `38ee973` (the VowKey ring, the lost-key reset and the gate, in the core), and `53bd918` (the scanner, storage, bridge, change-flow gate and VowKeys screen). What was built:
+Built on the branch `claude/project-thread-uyudyf`, from `feature/scrollvow-next-generation` at `0d8e0e6`, in these commits: `b567df8` (VowReset), `c10c437` and `38ee973` (the VowKey ring, the lost-key reset and the gate, in the core), `53bd918` (the scanner, storage, bridge, change-flow gate and VowKeys screen), `594e0af` (documents) and `1f1f0e0` (VowPartner codes and the approval history). What was built:
 
 - **VowReset.** Alternatives to scrolling in the user's own words, recorded only when the user taps "Did it". Counts for today, 7 and 28 days, days in a row and the one done most often. Flutter database schema 5. Nothing touches enforcement.
 - **VowKey.** Up to three NFC tags or QR codes, kept as salted SHA-256 digests in the Keychain. Once one exists, a change that weakens active protection needs a key shown within two minutes, used once; the change still waits for its delay. Removing a key needs a key. Lost keys are forgotten after 72 hours on the wall clock and, until a restart, the monotonic clock. A native scanner (AVFoundation, Core NFC) behind six bridge calls (43 in all); no new runtime packages.
-- **VowPartner** is on hold: the owner chose to describe how approvals should work before signed in-person approvals are built.
+- **VowPartner.** The partner can approve with a six-digit code from their own authenticator app (RFC 6238 TOTP, SHA-1, 30 seconds), instead of typing a PIN on the owner's phone. The secret is made and shown natively, once, as a QR code and text, and is kept in the Keychain; it never crosses the bridge. Each 30-second step is accepted once. The PIN's rate limits, removal delay and 72-hour reset apply unchanged. An approval history keeps the last 100 checks (time, code or PIN, approved, wrong or locked out, kind of change) in the App Group. Two bridge calls (45 in all).
+- **Why codes, not signed in-person QR approvals.** The roadmap planned signed QR approvals with nonces. The owner first asked to describe approvals, then asked for the rest of the app to be built without waiting. Partner codes were chosen because they work with no server and no network, the partner needs no ScrollVow and no iPhone (any authenticator app will do), approval can be given remotely by reading out six digits, and expiry and replay protection come from a published standard with published test vectors. Signed in-person approvals would have needed ScrollVow on the partner's phone.
 
 #### Where each part stands
 
@@ -217,6 +218,9 @@ Built on the branch `claude/project-thread-uyudyf`, from `feature/scrollvow-next
 | The scanner, the Keychain store, the gate in `AppEngine` | Yes | Yes, in the unsigned iOS build | Nothing reaches them | No (scenarios 43 to 45) |
 | The bridge: six VowKey calls; the preview and both outcomes | Yes | Yes, on both sides | `bridge_consistency.py`, enum parity | No |
 | The change flow and the VowKeys screen | Yes | Yes | Dart widget tests against the simulated engine | No |
+| Partner codes (TOTP), replay, the vault's switch, the approval log (`ScrollVowCore`) | Yes | Yes | Swift tests (`PartnerCodeTests`, including the RFC 6238 vectors) | No (scenarios 47, 48) |
+| The setup sheet and the approval file in the app | Yes | Yes, in the unsigned iOS build | Nothing reaches them | No (scenarios 47, 49) |
+| Partner codes in the change flow, Settings and the approval history | Yes | Yes | Dart widget tests against the simulated engine | No |
 
 #### CI runs for Phase 4
 
@@ -229,7 +233,9 @@ On 11 and 12 December 2026 (UTC), on `claude/project-thread-uyudyf`, started by 
 | #45 | `38ee973`, the lost-key reset and the gate | Cancelled in the simulator job by #46 | Swift core: "Executed 246 tests, with 0 failures". The unsigned iOS build, the Dart jobs and the static checks passed |
 | #46 | `53bd918`, the scanner and the gate | **Passed, every job** | Swift core 246/246. `flutter test`: **863 passed**, on Ubuntu and on Windows. **The unsigned iOS build passed with the scanner**, with no compiler warnings. Integration test: "Simulator: iPhone 17 Pro, iOS-26-5", "1 test passed", at the first attempt. Formatting, the structure check and the bridge check (0 problems, 43 calls) passed |
 
-What these runs did not establish: anything about an iPhone. Scenarios 43 to 46 were added; all 46 scenarios read "Not executed". The scanners, the Keychain store and the gate in `AppEngine` compile; no test runs them.
+| #47 | `1f1f0e0`, VowPartner | **Passed, every job** | Swift core: "Executed 260 tests, with 0 failures". `flutter test`: **869 passed** on Ubuntu and on Windows. The unsigned iOS build passed with the partner setup sheet. Formatting, the structure check and the bridge check (0 problems, 45 calls) passed |
+
+What these runs did not establish: anything about an iPhone. Scenarios 43 to 49 were added; all 49 scenarios read "Not executed". The scanners, the Keychain store and the gate in `AppEngine` compile; no test runs them.
 
 Blocker for device validation, unchanged: a signed build needs a paid Apple Developer Program membership, and the project has none.
 
@@ -478,3 +484,4 @@ Useful at any point, and independent of the above: install the Flutter SDK local
 | 30 November 2026 | Phase 2, commitment platform (`c5cc8c8` to `50357e0`): vows with modes, their own delays and calendar days; vow decisions on the conservative clock and bounded vow days (from the automated security review of `c5cc8c8`); the Dart mirror and database schema 3; the Vows tab and focus sessions; the change history; FutureMe, milestones and the journal. CI run #28: Swift core 219/219, the unsigned iOS build and the simulator test pass, Dart 773 of 774 with a test fault corrected in `50357e0`. CI run #29 on `50357e0`: **every job passes**, Swift core 219/219, Dart 774/774 on Ubuntu and on Windows, the analyzer reports no issues, and the simulator test passed at the first attempt. Nothing was signed or run on a device. Device scenarios 29 to 35 added, all not executed |
 | 1 December 2026 | Phase 2 merged into `main` (pull request #1; CI run #32 on `main` passes every job). Phase 3, offline intelligence (`3d7de41` to `d680358`): daily limits through DeviceActivity threshold events, VowSense patterns over recorded history, calendar protection (LifeSync) through EventKit. CI run #38: Swift core 228/228, Dart 836/836 on Ubuntu and on Windows, the unsigned iOS build passes. CI run #40 on `643f512`: **every job passes**, the analyzer reports no issues, and the simulator test passed. Nothing was signed or run on a device. Device scenarios 36 to 42 added, all not executed |
 | 12 December 2026 | Phase 4, behaviour, begun on `claude/project-thread-uyudyf`: VowReset (alternatives to scrolling, recorded only when the user says so) and VowKey (NFC tags and QR codes as friction before weakening protection, with a native scanner). CI run #43: every job passes, Dart 851/851. CI run #46: **every job passes**, Swift core 246/246, Dart 863/863 on Ubuntu and on Windows, the unsigned iOS build and the simulator test pass. VowPartner on hold at the owner's request. Device scenarios 43 to 46 added, all not executed |
+| 13 December 2026 | VowPartner built without waiting, at the owner's request: partner codes from any authenticator app and an approval history (`1f1f0e0`). CI run #47: **every job passes**, Swift core 260/260, Dart 869/869 on Ubuntu and Windows, the unsigned iOS build and the simulator test pass. Scenarios 47 to 49 added, not executed. Phase 4 complete |

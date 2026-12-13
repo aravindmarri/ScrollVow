@@ -88,6 +88,18 @@ It does **not** promise that blocking cannot be bypassed. On a personal iPhone, 
 | Claim the keys are lost | Every key is forgotten after 72 hours on the wall clock and the monotonic clock | After a restart only the wall clock is left to judge by, so the date moved forward after a restart shortens the wait |
 | Delete and reinstall to drop the keys | A fresh install forgets the keys, as it forgets the PIN | Reinstalling also loses the selection and the policy, which iOS keeps only while the app is installed |
 
+### VowPartner codes
+
+| Attempt | What happens | Residual risk |
+| --- | --- | --- |
+| Weaken protection without the partner | Needs a six-digit code from the partner's authenticator app, checked like the PIN and rate limited by the same vault | — |
+| Reuse a code the partner gave earlier | A 30-second step is accepted once; a code from an older step is refused, even with the clock moved back | — |
+| Guess codes | One in a million per try, with the PIN's lock-outs after repeated failures | — |
+| Scan the secret into one's own authenticator during setup | Possible: setup shows the secret on this phone | **By design: an honesty system.** The partner should hold the phone during setup. Every check is in the approval history |
+| Switch back to a PIN without the partner | Switching needs a current code, like any weakening change | — |
+| Claim the codes are lost | The forgotten-PIN reset applies: at least 72 hours, codes in force meanwhile | As for the PIN |
+| Read the secret off the bridge or the logs | It never crosses the bridge or reaches a log; it is created and shown natively and stored in the Keychain | Forensic access to the device |
+
 ### Around the app
 
 | Attempt | What happens | Residual risk |

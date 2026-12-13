@@ -1,10 +1,10 @@
 # Physical-device acceptance tests
 
-These forty-six scenarios decide whether ScrollVow does what it says. They can only be run on a real iPhone with a signed build that carries the Family Controls entitlement; the iOS Simulator cannot enforce shields.
+These forty-nine scenarios decide whether ScrollVow does what it says. They can only be run on a real iPhone with a signed build that carries the Family Controls entitlement; the iOS Simulator cannot enforce shields.
 
 ## Status
 
-**Not executed. None of the forty-six scenarios has been run.** No signed build and no iPhone were available to the project. Every "Result" below reads *Not executed* until someone runs it and records what they saw.
+**Not executed. None of the forty-nine scenarios has been run.** No signed build and no iPhone were available to the project. Every "Result" below reads *Not executed* until someone runs it and records what they saw.
 
 Rules for filling this in:
 
@@ -738,6 +738,55 @@ For a development build, with access to the app's App Group container.
 - Step 3: the keys are gone and weakening changes no longer ask for one.
 - Step 4: adding a key withdraws the waiting reset.
 - Record what happens if the phone is restarted during the wait: the design then judges by the wall clock alone ([known-limitations.md](known-limitations.md#vowkey)).
+
+**Result.** Not executed.
+
+---
+
+## 47. Partner codes replace the PIN
+
+**Setup.** A partner PIN is set. The partner has an authenticator app (any: Apple Passwords, Google Authenticator, 1Password and the like) on their own phone.
+
+**Steps.**
+1. Settings → Partner codes. Enter the current PIN.
+2. Let the partner scan the QR code, then type the code their app shows.
+3. Try to remove a blocked list from a schedule.
+
+**Expected.**
+- Step 1 refuses a wrong PIN and shows nothing.
+- Step 2: a wrong code keeps the sheet open; the right one closes it and Settings says codes are in use. Cancelling at any point leaves the PIN in force.
+- Step 3 asks for "Code from your partner"; the partner's current code approves it, and the change still waits for its delay.
+
+**Result.** Not executed.
+
+---
+
+## 48. A partner code works once, in its own half-minute
+
+**Setup.** As 47, codes in use.
+
+**Steps.**
+1. Approve a weakening change with a code. Immediately request another with the same code.
+2. Wait two minutes and use the code the partner read out two minutes ago.
+3. Turn aeroplane mode on and use the partner's current code.
+
+**Expected.**
+- Steps 1 and 2 are refused as wrong codes.
+- Step 3 works: nothing needs a connection.
+
+**Result.** Not executed.
+
+---
+
+## 49. The approval history
+
+**Setup.** As 47, after scenarios 47 and 48.
+
+**Steps.** Settings → Approval history.
+
+**Expected.**
+- Each check appears, newest first, with its time, whether it was by code or PIN, whether it was approved, wrong or locked out, and what kind of change it was for.
+- No code or PIN is shown anywhere.
 
 **Result.** Not executed.
 
