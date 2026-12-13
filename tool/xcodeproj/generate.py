@@ -265,6 +265,9 @@ def build() -> str:
         + bridge_sources
         + swift_files("Runner/Platform")
         + swift_files("Runner/AI")
+        # The Live Activity's attributes: drawn by the widget extension,
+        # started by the app.
+        + ["ScrollVowWidget/ProtectionActivity.swift"]
         + core_sources
         + enforcement_sources
     )

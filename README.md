@@ -88,6 +88,7 @@ If you need a barrier you cannot remove yourself, have someone you trust set a S
 | Instead of scrolling | Alternatives in your own words; "Did it" records one, with counts and days in a row |
 | Shortcuts and Siri | Start a focus session or check protection, from an automation if you like. No action can weaken protection |
 | Widgets | Home Screen and Lock Screen: protected now and until when, or what comes next. Only the kind of protection is shown, never a schedule's name |
+| Live Activity | While protection is on, the Lock Screen and Dynamic Island count down to its end. Started when you open ScrollVow during a window; only the kind of protection is shown |
 | Backup | A file sealed with your passphrase (AES-256-GCM), kept wherever you choose; restored only as a first activation |
 | Shield | Custom shield with a single "Go Back" button and messages you approved |
 | Websites | Domains chosen in Apple's picker, shielded by iOS |
@@ -155,7 +156,7 @@ docs/                    Architecture, setup, signing, privacy, limits, testing
 | [CHANGELOG.md](CHANGELOG.md) | What changed |
 | [docs/architecture.md](docs/architecture.md) | Components, data flow, enforcement and strict-mode design |
 | [docs/testing.md](docs/testing.md) | Test layers and how to run them |
-| [docs/acceptance-tests.md](docs/acceptance-tests.md) | Fifty-four scenarios to run on a physical iPhone |
+| [docs/acceptance-tests.md](docs/acceptance-tests.md) | Fifty-eight scenarios to run on a physical iPhone |
 | [docs/protection-integrity.md](docs/protection-integrity.md) | Protection health: what the app can and cannot know about its own blocking |
 | [docs/known-limitations.md](docs/known-limitations.md) | What iOS does not allow, and what is unverified |
 | [docs/threat-model.md](docs/threat-model.md) | What ScrollVow defends against, and what it does not |

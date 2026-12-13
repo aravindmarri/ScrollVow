@@ -356,6 +356,7 @@ final class AppEngine {
         if let policy = outcome.policy {
             await notifications.syncPendingChangeNotifications(for: policy, now: Date())
         }
+        await LiveActivityController.sync(policy: status.isApproved ? outcome.policy : nil)
         return result
     }
 

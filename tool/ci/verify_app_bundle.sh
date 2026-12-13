@@ -54,6 +54,7 @@ echo "Minimum iOS  $minimum_os"
 [ -d "$app/Frameworks/Flutter.framework" ] || problem "Flutter.framework is not embedded"
 [ -d "$app/Frameworks/App.framework" ] || problem "App.framework (the compiled Dart code) is not embedded"
 [ -f "$app/PrivacyInfo.xcprivacy" ] || problem "the app has no privacy manifest"
+[ "$(value "$app/Info.plist" NSSupportsLiveActivities)" = "true" ] || problem "the app does not declare Live Activities"
 
 # relative path | bundle id suffix | plist key of the extension point | expected value | needs App Group
 check_extension() {

@@ -1,10 +1,10 @@
 # Physical-device acceptance tests
 
-These fifty-seven scenarios decide whether ScrollVow does what it says. They can only be run on a real iPhone with a signed build that carries the Family Controls entitlement; the iOS Simulator cannot enforce shields.
+These fifty-eight scenarios decide whether ScrollVow does what it says. They can only be run on a real iPhone with a signed build that carries the Family Controls entitlement; the iOS Simulator cannot enforce shields.
 
 ## Status
 
-**Not executed. None of the fifty-seven scenarios has been run.** No signed build and no iPhone were available to the project. Every "Result" below reads *Not executed* until someone runs it and records what they saw.
+**Not executed. None of the fifty-eight scenarios has been run.** No signed build and no iPhone were available to the project. Every "Result" below reads *Not executed* until someone runs it and records what they saw.
 
 Rules for filling this in:
 
@@ -85,6 +85,7 @@ Rules for filling this in:
 | 55 | The widgets follow the day and name no schedule | Not executed |
 | 56 | A plan made tonight holds tomorrow | Not executed |
 | 57 | The week in review matches the history, and its line reaches the shield | Not executed |
+| 58 | The Live Activity counts down to the end of a window and names no schedule | Not executed |
 
 Scenarios 21 to 28 were added with the reliability work (blocked lists, protection health, the preview), 29 to 35 with the commitment platform (vows, focus sessions, FutureMe, the change history), 36 to 42 with offline intelligence (daily limits, the calendar), 43 to 49 with behaviour (VowKey, VowPartner codes), 50 to 52 with the experience work (Shortcuts and Siri) and 53 and 54 with release preparation (encrypted backup). They are the only way to check the parts of it that automated tests cannot reach.
 
@@ -940,6 +941,28 @@ For a development build, with access to the app's App Group container.
 - Step 1 names the seven days and says, in sentences, what was recorded, with a comparison to the week before where there is one.
 - Step 2: the counts agree with the history; nothing appears that was not recorded.
 - Step 4: the shield can show "Read before bed" among its messages.
+
+**Result.** Not executed.
+
+---
+
+## 58. The Live Activity counts down to the end of a window and names no schedule
+
+**Setup.** Protection active; an office schedule named "Acme crunch" from now until two hours from now. Live Activities allowed for ScrollVow in iOS Settings.
+
+**Steps.**
+1. Open ScrollVow during the window, then lock the phone.
+2. On a phone with a Dynamic Island, unlock and go to the Home Screen.
+3. Shorten the window by an hour (it waits its delay), then lengthen it by an hour and open ScrollVow again.
+4. Wait for the window to end, then open ScrollVow.
+5. Turn Live Activities off for ScrollVow in iOS Settings and open ScrollVow during a window.
+
+**Expected.**
+- Step 1: the Lock Screen shows "Protected", "Office hours", the end time and a countdown. "Acme crunch" appears nowhere.
+- Step 2: the Dynamic Island shows the shield and the countdown.
+- Step 3: the countdown follows the new end once it applies; a change still waiting does not move it.
+- Step 4: past the end it says it ended; once ScrollVow is opened it disappears.
+- Step 5: nothing is shown.
 
 **Result.** Not executed.
 

@@ -1,3 +1,4 @@
+import ActivityKit
 import SwiftUI
 import WidgetKit
 
@@ -7,11 +8,15 @@ import WidgetKit
 // with the same evaluator that enforces (`WidgetSnapshot`). Only the kind of
 // protection is shown, never a schedule's or vow's own name: a Lock Screen is
 // visible to anyone nearby. Tapping a widget opens ScrollVow.
+//
+// The same extension draws the Live Activity the app starts while a window
+// that ends within eight hours is on (`LiveActivityController`).
 
 @main
 struct ScrollVowWidgets: WidgetBundle {
     var body: some Widget {
         ProtectionWidget()
+        ProtectionLiveActivity()
     }
 }
 
@@ -159,5 +164,93 @@ struct ProtectionWidgetView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }
+    }
+}
+
+// MARK: - Live Activity
+
+struct ProtectionLiveActivity: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: ProtectionActivityAttributes.self) { context in
+            ProtectionActivityView(state: context.state, isStale: context.isStale)
+                .activityBackgroundTint(obsidian)
+                .activitySystemActionForegroundColor(copper)
+        } dynamicIsland: { context in
+            DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    Label(context.state.kind, systemImage: "lock.shield.fill")
+                        .font(.headline)
+                        .foregroundStyle(copper)
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    Countdown(until: context.state.until)
+                        .font(.title3.monospacedDigit())
+                }
+                DynamicIslandExpandedRegion(.bottom) {
+                    Text(verbatim: context.isStale ? "Ended. Open ScrollVow to see what is next." : "Protected until \(ProtectionLiveActivity.time(context.state.until))")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            } compactLeading: {
+                Image(systemName: "lock.shield.fill").foregroundStyle(copper)
+            } compactTrailing: {
+                Countdown(until: context.state.until)
+                    .monospacedDigit()
+                    .frame(maxWidth: 56)
+            } minimal: {
+                Image(systemName: "lock.shield.fill").foregroundStyle(copper)
+            }
+        }
+    }
+
+    static func time(_ date: Date) -> String {
+        date.formatted(date: .omitted, time: .shortened)
+    }
+}
+
+/// Time left, counting down without the app running. Never given a range
+/// that ends before it starts.
+private struct Countdown: View {
+    var until: Date
+
+    var body: some View {
+        let start = min(Date(), until)
+        Text(timerInterval: start...until, countsDown: true)
+            .multilineTextAlignment(.trailing)
+    }
+}
+
+private struct ProtectionActivityView: View {
+    var state: ProtectionActivityAttributes.ContentState
+    var isStale: Bool
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: isStale ? "shield" : "lock.shield.fill")
+                .font(.title2)
+                .foregroundStyle(copper)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(isStale ? "ScrollVow" : "Protected")
+                    .font(.caption)
+                    .foregroundStyle(Color.white.opacity(0.7))
+                Text(state.kind)
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                Text(verbatim: isStale ? "Ended at \(ProtectionLiveActivity.time(state.until))" : "until \(ProtectionLiveActivity.time(state.until))")
+                    .font(.caption)
+                    .foregroundStyle(Color.white.opacity(0.7))
+            }
+            Spacer(minLength: 0)
+            if !isStale {
+                Countdown(until: state.until)
+                    .font(.title2.monospacedDigit())
+                    .foregroundStyle(.white)
+            }
+        }
+        .padding()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(isStale
+            ? "\(state.kind) ended at \(ProtectionLiveActivity.time(state.until))"
+            : "Protected, \(state.kind), until \(ProtectionLiveActivity.time(state.until))")
     }
 }

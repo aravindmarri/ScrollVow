@@ -67,7 +67,7 @@ _Written on the branch `claude/project-thread-uyudyf` and passing its automated 
 
 ### Phase 5: experience
 
-_Written on `claude/project-thread-uyudyf` and passing its automated tests ([DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md)): a Today strip on Home, Shortcuts and Siri that can only add protection, a reason written at onboarding that goes on the shield, and an accessibility review of the screens added since Phase 2. Widgets, Live Activities and a Watch app are left until a signed build exists: each is a new target that cannot be tried without one. The palette was checked for contrast in Phase 2 and is kept._
+_Written on `claude/project-thread-uyudyf` and passing its automated tests ([DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md)): a Today strip on Home, Shortcuts and Siri that can only add protection, a reason written at onboarding that goes on the shield, and an accessibility review of the screens added since Phase 2. A Watch app is left until a signed build exists. Widgets, a Live Activity, Plan tomorrow and Week in review were added after Phase 6 (see the changelog); none has been seen on a device. The palette was checked for contrast in Phase 2 and is kept._
 
 - Redesign: Today, Vows, Insights, Settings; a new palette checked for contrast; calm motion.
 - Onboarding built around a first commitment.

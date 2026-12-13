@@ -47,6 +47,7 @@ Shortcuts and Siri can start a focus session or ask whether you are protected; t
 
 - **Screen Time.** iOS, not ScrollVow, authorises and enforces blocking. Granting access may involve iOS contacting Apple.
 - **Apple Intelligence** (optional, off by default). Requests are handled by Apple's on-device model. ScrollVow does not use Private Cloud Compute or any remote model, and does not store or log what you type or what the model writes, except shield messages you choose to keep. iOS downloads the model itself.
+- **Widgets and the Live Activity.** They are drawn by iOS on the Home Screen, the Lock Screen and the Dynamic Island, where anyone holding the phone can see them. They show only the kind of protection (for example "Sleep") and its times, never a schedule's or vow's name or what is blocked. The Live Activity is local: it is started by the app and never by a push from a server. You can remove the widgets, and turn Live Activities off for ScrollVow in iOS Settings.
 - **App Store and TestFlight.** If you install through them, Apple's own terms apply, including any diagnostics you have agreed to share with developers in iOS settings.
 
 ## Deleting your data
