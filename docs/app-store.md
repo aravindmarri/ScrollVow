@@ -5,7 +5,7 @@ What has to be true, and what has to be done, before ScrollVow can reach testers
 ## Blockers, in order
 
 1. **A paid Apple Developer Program membership.** Nothing below is possible without it. A free Apple ID cannot use the Family Controls capability.
-2. **The Family Controls (Distribution) entitlement**, requested from Apple for each of the five bundle identifiers: the app, the shield configuration, the shield action, the device activity monitor and the device activity report extensions. Development builds can use the development entitlement; TestFlight and the App Store need the distribution one. See [family-controls-entitlement.md](family-controls-entitlement.md).
+2. **The Family Controls (Distribution) entitlement**, requested from Apple for each of the five bundle identifiers: the app, the shield configuration, the shield action, the device activity monitor and the device activity report extensions. The widget extension needs only the App Group. Development builds can use the development entitlement; TestFlight and the App Store need the distribution one. See [family-controls-entitlement.md](family-controls-entitlement.md).
 3. **A signed build run on an iPhone** against scenarios 1 to 54 in [acceptance-tests.md](acceptance-tests.md), at least 1 to 3 first. See [ios-signing.md](ios-signing.md).
 
 ## App Store Connect record

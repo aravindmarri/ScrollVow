@@ -32,6 +32,7 @@ Everything derives from one build setting, `SV_BUNDLE_ID`. With `SV_BUNDLE_ID = 
 | SVShieldConfigurationExtension | `com.example.scrollvow.ShieldConfigurationExtension` | Yes | Yes |
 | SVShieldActionExtension | `com.example.scrollvow.ShieldActionExtension` | Yes | Yes |
 | SVReportExtension | `com.example.scrollvow.ReportExtension` | Yes | No |
+| SVWidgetExtension | `com.example.scrollvow.WidgetExtension` | No | Yes |
 
 App Group: `group.com.example.scrollvow` (`SV_APP_GROUP`, derived as `group.$(SV_BUNDLE_ID)`).
 
@@ -94,7 +95,7 @@ Running it: Actions → **iOS signed build (manual)** → Run workflow.
 | `upload` | With `app-store-connect`, send the build to App Store Connect (TestFlight) instead of keeping an `.ipa` |
 | `build_number` | Must be higher than any build already uploaded for this version |
 
-The workflow refuses to finish if any of the five bundles is signed without the Family Controls entitlement, or if a bundle that needs the App Group lacks it. That check exists because such a build installs and runs perfectly well — and blocks nothing.
+The workflow refuses to finish if any of the five Screen Time bundles is signed without the Family Controls entitlement (the widget extension needs only the App Group), or if a bundle that needs the App Group lacks it. That check exists because such a build installs and runs perfectly well — and blocks nothing.
 
 A signed `.ipa` contains its provisioning profile, which lists your team and device identifiers. The workflow keeps the artifact for one day only. Anyone who can view the repository's workflow runs can download it during that time, so for device builds prefer a private fork.
 

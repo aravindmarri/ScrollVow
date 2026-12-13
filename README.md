@@ -11,7 +11,7 @@ ScrollVow is a free, open-source iPhone app that blocks the apps and websites yo
 Everything stays on the device. There is no account, no server, no analytics, no advertising and no subscription.
 
 > [!IMPORTANT]
-> **Project status: it builds and its automated tests pass; it is not yet proven.** The code in this repository was written on a Windows machine without Flutter, Xcode or an iPhone available. In CI the unsigned iOS app builds with its four extensions, the Swift rule engine and the Dart code pass all of their tests, and the interface runs through onboarding on an iOS simulator against a simulated engine. It has never been signed or run on an iPhone, so whether it blocks anything is still unproven. [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) says exactly what exists, what has been checked and what still has to be proven. Do not rely on ScrollVow to block anything until the acceptance tests in [docs/acceptance-tests.md](docs/acceptance-tests.md) have passed on a real iPhone.
+> **Project status: it builds and its automated tests pass; it is not yet proven.** The code in this repository was written on a Windows machine without Flutter, Xcode or an iPhone available. In CI the unsigned iOS app builds with its five extensions, the Swift rule engine and the Dart code pass all of their tests, and the interface runs through onboarding on an iOS simulator against a simulated engine. It has never been signed or run on an iPhone, so whether it blocks anything is still unproven. [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) says exactly what exists, what has been checked and what still has to be proven. Do not rely on ScrollVow to block anything until the acceptance tests in [docs/acceptance-tests.md](docs/acceptance-tests.md) have passed on a real iPhone.
 
 ## How it works
 
@@ -85,6 +85,7 @@ If you need a barrier you cannot remove yourself, have someone you trust set a S
 | VowKey | Up to three NFC tags or printed QR codes; once registered, weakening protection needs one scanned within two minutes |
 | Instead of scrolling | Alternatives in your own words; "Did it" records one, with counts and days in a row |
 | Shortcuts and Siri | Start a focus session or check protection, from an automation if you like. No action can weaken protection |
+| Widgets | Home Screen and Lock Screen: protected now and until when, or what comes next. Only the kind of protection is shown, never a schedule's name |
 | Backup | A file sealed with your passphrase (AES-256-GCM), kept wherever you choose; restored only as a first activation |
 | Shield | Custom shield with a single "Go Back" button and messages you approved |
 | Websites | Domains chosen in Apple's picker, shielded by iOS |
@@ -98,7 +99,7 @@ If you need a barrier you cannot remove yourself, have someone you trust set a S
 
 - iPhone with iOS 17 or later. The Apple Intelligence features need iOS 26 or later on a supported device and are entirely optional.
 - To build: Flutter 3.50 or later. The iOS app itself can only be built on macOS with Xcode 26; this repository's GitHub Actions workflow does that for you.
-- To install on a phone: an Apple Developer Program membership. Apple offers the Family Controls capability to paid members only, for development; distributing through TestFlight or the App Store additionally needs Apple's approval for the app and each of its four extensions. See [docs/family-controls-entitlement.md](docs/family-controls-entitlement.md).
+- To install on a phone: an Apple Developer Program membership. Apple offers the Family Controls capability to paid members only, for development; distributing through TestFlight or the App Store additionally needs Apple's approval for the app and each of its four Screen Time extensions (the widget extension does not use Family Controls). See [docs/family-controls-entitlement.md](docs/family-controls-entitlement.md).
 
 ## Getting started
 

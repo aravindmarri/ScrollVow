@@ -1,10 +1,10 @@
 # Physical-device acceptance tests
 
-These fifty-four scenarios decide whether ScrollVow does what it says. They can only be run on a real iPhone with a signed build that carries the Family Controls entitlement; the iOS Simulator cannot enforce shields.
+These fifty-five scenarios decide whether ScrollVow does what it says. They can only be run on a real iPhone with a signed build that carries the Family Controls entitlement; the iOS Simulator cannot enforce shields.
 
 ## Status
 
-**Not executed. None of the fifty-four scenarios has been run.** No signed build and no iPhone were available to the project. Every "Result" below reads *Not executed* until someone runs it and records what they saw.
+**Not executed. None of the fifty-five scenarios has been run.** No signed build and no iPhone were available to the project. Every "Result" below reads *Not executed* until someone runs it and records what they saw.
 
 Rules for filling this in:
 
@@ -82,6 +82,7 @@ Rules for filling this in:
 | 52 | Check protection answers from the rules | Not executed |
 | 53 | A backup is sealed, and a wrong passphrase opens nothing | Not executed |
 | 54 | A restore on a new install asks for the apps again | Not executed |
+| 55 | The widgets follow the day and name no schedule | Not executed |
 
 Scenarios 21 to 28 were added with the reliability work (blocked lists, protection health, the preview), 29 to 35 with the commitment platform (vows, focus sessions, FutureMe, the change history), 36 to 42 with offline intelligence (daily limits, the calendar), 43 to 49 with behaviour (VowKey, VowPartner codes), 50 to 52 with the experience work (Shortcuts and Siri) and 53 and 54 with release preparation (encrypted backup). They are the only way to check the parts of it that automated tests cannot reach.
 
@@ -882,6 +883,24 @@ For a development build, with access to the app's App Group container.
 - Step 1 lists what the backup holds.
 - Step 2: Restore and activate stays disabled.
 - Step 3: the app leaves onboarding; schedules, the vow with its days, the list names, the daily limit and the shield message are back. The partner PIN or codes and VowKeys are not, and Settings says so by offering to set them up.
+
+**Result.** Not executed.
+
+---
+
+## 55. The widgets follow the day and name no schedule
+
+**Setup.** Protection active; office hours named something personal, such as "Thesis".
+
+**Steps.**
+1. Add the small ScrollVow widget to the Home Screen and the rectangular one to the Lock Screen.
+2. Watch them across the start and end of a window without opening ScrollVow.
+3. Change a schedule in the app and go back to the Home Screen.
+
+**Expected.**
+- Step 1: "Office hours, until …" inside a window; "Free, Office hours at …" outside. "Thesis" appears nowhere.
+- Step 2: both widgets change within a minute or so of each boundary.
+- Step 3: the widgets show the new plan.
 
 **Result.** Not executed.
 

@@ -141,10 +141,10 @@ jobs:
           app="$RUNNER_TEMP/ScrollVow.xcarchive/Products/Applications/Runner.app"
           failures=0
           check() {
-            local bundle="$1" needs_group="$2" entitlements
+            local bundle="$1" needs_group="$2" needs_family_controls="${3:-yes}" entitlements
             entitlements="$(codesign -d --entitlements - --xml "$bundle" 2>/dev/null | plutil -convert xml1 -o - - || true)"
             echo "== ${bundle#"$app"/}"
-            if ! grep -q 'com.apple.developer.family-controls' <<<"$entitlements"; then
+            if [ "$needs_family_controls" = yes ] && ! grep -q 'com.apple.developer.family-controls' <<<"$entitlements"; then
               echo "::error::${bundle##*/} is signed without the Family Controls entitlement."
               failures=$((failures + 1))
             fi
@@ -158,6 +158,8 @@ jobs:
           check "$app/PlugIns/SVShieldConfigurationExtension.appex" yes
           check "$app/PlugIns/SVShieldActionExtension.appex" yes
           check "$app/Extensions/SVReportExtension.appex" no
+          # The widgets only read the shared policy: App Group, no Family Controls.
+          check "$app/PlugIns/SVWidgetExtension.appex" yes no
           exit "$failures"
 
       - name: Export

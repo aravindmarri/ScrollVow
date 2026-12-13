@@ -66,7 +66,7 @@ A barrier the owner cannot remove alone needs a second person: someone else sets
 | The shield shows iOS's default text | The shield configuration extension is not running |
 | The Insights tab's Screen Time panel is empty | The report extension is not running, or there is simply no usage data yet |
 
-`.github/workflows/ios-signed.yml` inspects the signature of all five bundles and fails if the entitlement is absent from any of them.
+`.github/workflows/ios-signed.yml` inspects the signature of all five Screen Time bundles and fails if the entitlement is absent from any of them. The widget extension (`WidgetExtension`) reads the shared policy only and needs no Family Controls entitlement, so it needs no request to Apple.
 
 ## References
 

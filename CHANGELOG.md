@@ -6,6 +6,17 @@ Entries say what changed in the code. Whether a change has been compiled, tested
 
 ## Unreleased
 
+### After Phase 6: widgets
+
+#### Added
+
+- **Widgets** for the Home Screen (small) and the Lock Screen (rectangular, circular, inline): protected now and until when, or free and what comes next. A new WidgetKit extension, `SVWidgetExtension`, reads the policy from the App Group and works it out with the evaluator that enforces (`WidgetSnapshot`); its timeline turns over at each boundary of the next day. Only the kind of protection is shown, never a schedule's or vow's own name. The app reloads the widgets after every change it saves.
+- Device scenario 55.
+
+#### Changed
+
+- Six targets: the widget extension needs the App Group and not Family Controls; the bundle check and the signed workflow know this.
+
 ### Phase 6: release preparation
 
 #### Added

@@ -193,6 +193,13 @@ class ShortcutsScreen extends StatelessWidget {
             'or when you open an app you want to use less. Point it at Start a focus session.',
       ),
       (
+        'Widgets',
+        'Add the ScrollVow widget to the Home Screen or the Lock Screen to see whether you are '
+            'protected and until when, or what comes next. It names only the kind of protection, '
+            'such as Sleep, never a schedule or vow by its own name, because a Lock Screen can be '
+            'seen by anyone nearby.',
+      ),
+      (
         'Why there is no shortcut to stop',
         'A shortcut can only add protection. Ending a session, removing a schedule and anything '
             'else that weakens protection stay in ScrollVow, behind the delay, your partner and '

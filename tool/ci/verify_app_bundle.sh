@@ -109,6 +109,8 @@ check_extension "PlugIns/SVShieldActionExtension.appex" "ShieldActionExtension" 
   "NSExtension:NSExtensionPointIdentifier" "com.apple.ManagedSettings.shield-action-service" yes
 check_extension "Extensions/SVReportExtension.appex" "ReportExtension" \
   "EXAppExtensionAttributes:EXExtensionPointIdentifier" "com.apple.deviceactivityui.report-extension" no
+check_extension "PlugIns/SVWidgetExtension.appex" "WidgetExtension" \
+  "NSExtension:NSExtensionPointIdentifier" "com.apple.widgetkit-extension" yes
 
 echo
 echo "Frameworks linked by the app executable:"

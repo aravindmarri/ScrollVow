@@ -1,6 +1,7 @@
 import FamilyControls
 import Foundation
 import UIKit
+import WidgetKit
 
 // MARK: - Result types
 
@@ -264,6 +265,8 @@ final class AppEngine {
             updated.selectionLists[index].counts = context.selectionStore.counts(slot: slot)
         }
         try context.policyStore.save(updated)
+        // Widgets read the policy; let them read the new one.
+        WidgetCenter.shared.reloadAllTimelines()
         return updated
     }
 
