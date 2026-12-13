@@ -27,4 +27,5 @@ abstract final class Routes {
   static const String history = '/settings/history';
   static const String vowKeys = '/settings/vowkeys';
   static const String approvals = '/settings/approvals';
+  static const String shortcuts = '/settings/shortcuts';
 }

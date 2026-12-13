@@ -158,6 +158,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     builder: (context, state) => const LimitationsScreen(),
                   ),
                   GoRoute(path: 'privacy', builder: (context, state) => const PrivacyScreen()),
+                  GoRoute(path: 'shortcuts', builder: (context, state) => const ShortcutsScreen()),
                   GoRoute(path: 'vowkeys', builder: (context, state) => const VowKeysScreen()),
                   GoRoute(
                     path: 'approvals',

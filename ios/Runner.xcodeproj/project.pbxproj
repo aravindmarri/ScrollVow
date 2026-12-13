@@ -114,6 +114,7 @@
 		B69435670F5C0497E8ABD163 /* Budgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB3216D4F288E4CC2565F0AB /* Budgets.swift */; };
 		BFDE4430218E9351A6CE19D5 /* PartnerCodeSetupPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC1B640AF08BAC3BA99F3943 /* PartnerCodeSetupPresenter.swift */; };
 		C18266D2A7415E47066AD152 /* ManagedSettingsShieldApplier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78FEDFA27449FFC73CFAFDC3 /* ManagedSettingsShieldApplier.swift */; };
+		C1964D012BDBE3940930DF2E /* ScrollVowShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4D80DED032746E23D9D846E /* ScrollVowShortcuts.swift */; };
 		C273DFD5B8687C2786A829D6 /* ProtectionReconciler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10D3C72F43E51827FD6AC6C8 /* ProtectionReconciler.swift */; };
 		C4B7BC362B63FBD066CCF758 /* Budgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB3216D4F288E4CC2565F0AB /* Budgets.swift */; };
 		C53806F6905A53720D5DA1C5 /* ActivityPickerPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 649955C0001315B5E3FA7A60 /* ActivityPickerPresenter.swift */; };
@@ -273,6 +274,7 @@
 		9E8C146CDEED1F65E63573C9 /* PolicyStore.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PolicyStore.swift; sourceTree = "<group>"; };
 		9F3856B0BD032689A8F98A2F /* PolicyModels.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PolicyModels.swift; sourceTree = "<group>"; };
 		A349CBB0202D573592B8296A /* MonitoringScheduler.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MonitoringScheduler.swift; sourceTree = "<group>"; };
+		A4D80DED032746E23D9D846E /* ScrollVowShortcuts.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ScrollVowShortcuts.swift; sourceTree = "<group>"; };
 		AB894F1673B159ACF7BF8A3A /* Extension.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; path = Extension.xcconfig; sourceTree = "<group>"; };
 		B5C34DF73D4EBF3DAA268173 /* ShieldCopywriter.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ShieldCopywriter.swift; sourceTree = "<group>"; };
 		BAF7D1C51A93F54BD845DCA5 /* DeviceActivityMonitor.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = DeviceActivityMonitor.entitlements; sourceTree = "<group>"; };
@@ -368,6 +370,7 @@
 				A349CBB0202D573592B8296A /* MonitoringScheduler.swift */,
 				8B85626744DF405A68CC4F5A /* NotificationService.swift */,
 				FC1B640AF08BAC3BA99F3943 /* PartnerCodeSetupPresenter.swift */,
+				A4D80DED032746E23D9D846E /* ScrollVowShortcuts.swift */,
 				4A32EAB833B559975ECF5408 /* UsageReportViewFactory.swift */,
 				1B504F8722E43BBE7290911E /* VowKeyScanner.swift */,
 				932EBB57C0042F3DCF48F832 /* VowKeyService.swift */,
@@ -923,6 +926,7 @@
 				9432E5F0C95BB1BCE0923092 /* MonitoringScheduler.swift in Sources */,
 				D64EEAB11A47C9F3B3B1AA33 /* NotificationService.swift in Sources */,
 				BFDE4430218E9351A6CE19D5 /* PartnerCodeSetupPresenter.swift in Sources */,
+				C1964D012BDBE3940930DF2E /* ScrollVowShortcuts.swift in Sources */,
 				2417B65D640159AFC991025C /* UsageReportViewFactory.swift in Sources */,
 				0BA0B792FA88872A524C29C0 /* VowKeyScanner.swift in Sources */,
 				7130E0D99D780EFAC55564D1 /* VowKeyService.swift in Sources */,

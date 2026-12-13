@@ -652,6 +652,15 @@ class _AboutSection extends ConsumerWidget {
           ),
           const Divider(indent: SvSpacing.md),
           ListTile(
+            key: const Key('shortcuts-link'),
+            leading: const Icon(SvIcons.sparkle),
+            title: const Text('Shortcuts and Siri'),
+            subtitle: const Text('Start protection from an automation, never end it'),
+            trailing: const Icon(SvIcons.chevron),
+            onTap: () => context.go(Routes.shortcuts),
+          ),
+          const Divider(indent: SvSpacing.md),
+          ListTile(
             leading: const Icon(SvIcons.privacy),
             title: const Text('Privacy'),
             trailing: const Icon(SvIcons.chevron),
