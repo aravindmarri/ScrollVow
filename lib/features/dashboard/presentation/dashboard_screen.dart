@@ -15,6 +15,7 @@ import '../../protection/presentation/change_flow.dart';
 import '../../protection/presentation/protection_controllers.dart';
 import '../../protection/presentation/recovery.dart';
 import '../domain/status_presentation.dart';
+import 'today_card.dart';
 
 /// Home: what is true right now, according to the native engine.
 class DashboardScreen extends ConsumerWidget {
@@ -175,6 +176,8 @@ class DashboardScreen extends ConsumerWidget {
           ),
         ),
       const SvSectionHeader('Today'),
+      const TodayCard(),
+      const SizedBox(height: SvSpacing.sm),
       Row(
         children: [
           Expanded(

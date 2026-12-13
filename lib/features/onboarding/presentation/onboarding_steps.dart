@@ -16,6 +16,7 @@ import '../../protection/presentation/protection_controllers.dart';
 import '../../schedules/domain/schedule_models.dart';
 import '../../schedules/domain/schedule_validator.dart';
 import '../../schedules/presentation/weekly_timeline.dart';
+import '../../settings/presentation/shield_messages_controller.dart';
 import 'onboarding_controller.dart';
 
 abstract final class OnboardingSteps {
@@ -744,6 +745,38 @@ class ReviewStep extends ConsumerWidget {
             padding: const EdgeInsets.only(bottom: SvSpacing.md),
             child: SvNotice(tone: SvNoticeTone.problem, message: draft.problem!),
           ),
+        const SvSectionHeader('Your reason'),
+        SvCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Optional. Why does this matter to you? It will be shown on the blocked-app '
+                'screen, the moment you reach for an app you chose to leave alone.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: SvSpacing.sm),
+              TextFormField(
+                key: const Key('first-reason'),
+                initialValue: draft.reason,
+                maxLength: ShieldMessagesController.maxLength,
+                maxLines: 2,
+                minLines: 1,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  labelText: 'My reason',
+                  hintText: 'More evenings with the kids',
+                ),
+                onChanged: (value) => ref
+                    .read(onboardingDraftProvider.notifier)
+                    .update((current) => current.copyWith(reason: value)),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: SvSpacing.md),
         CheckboxListTile.adaptive(
           key: const Key('confirm-activation'),
           contentPadding: EdgeInsets.zero,
