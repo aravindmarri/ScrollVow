@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -95,13 +96,11 @@ class _WeekReviewScreenState extends ConsumerState<WeekReviewScreen> {
     final theme = Theme.of(context);
     final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     final to = DateTime(review.from.year, review.from.month, review.from.day + 6);
+    final period = '${TimeFormat.dayAndMonth(review.from)} to ${TimeFormat.dayAndMonth(to)}';
     return ListView(
       padding: const EdgeInsets.all(SvSpacing.md),
       children: [
-        Text(
-          '${TimeFormat.dayAndMonth(review.from)} to ${TimeFormat.dayAndMonth(to)}',
-          style: theme.textTheme.titleMedium,
-        ),
+        Text(period, style: theme.textTheme.titleMedium),
         const SizedBox(height: SvSpacing.sm),
         SvCard(
           key: const Key('week-sentences'),
@@ -138,6 +137,18 @@ class _WeekReviewScreenState extends ConsumerState<WeekReviewScreen> {
           Text(
             'Counted from what this phone recorded. Nothing is estimated or sent.',
             style: muted,
+          ),
+          const SizedBox(height: SvSpacing.sm),
+          OutlinedButton.icon(
+            key: const Key('week-copy'),
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: review.shareText(period: period)));
+              if (context.mounted) {
+                showSvSnack(context, 'Copied. Paste it to whoever helps you keep to your plan.');
+              }
+            },
+            icon: const Icon(Icons.copy_rounded),
+            label: const Text('Copy to send to someone'),
           ),
         ],
         const SvSectionHeader('Next week'),

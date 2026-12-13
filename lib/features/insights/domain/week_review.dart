@@ -168,6 +168,11 @@ class WeekReview {
     return lines;
   }
 
+  /// The week as plain text to send to someone who helps you keep to it.
+  /// Only counts and kinds of event: no app, schedule or vow is named.
+  String shareText({required String period}) =>
+      ['My week with ScrollVow ($period)', for (final line in sentences()) '- $line'].join('\n');
+
   static String _times(int count) => switch (count) {
     1 => 'once',
     2 => 'twice',

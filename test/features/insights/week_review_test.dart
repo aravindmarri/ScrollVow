@@ -90,6 +90,22 @@ void main() {
       ]);
     });
 
+    test('copies as plain text with no names in it', () {
+      final review = WeekReview.build(
+        now: _now,
+        days: [_day(10, taps: 2)],
+        changes: const [],
+        resets: const [],
+        vows: const [],
+      );
+      expect(
+        review.shareText(period: '9 Mar to 15 Mar'),
+        'My week with ScrollVow (9 Mar to 15 Mar)\n'
+        '- Protection held on 1 of 1 protected day, for 2 h in all.\n'
+        '- You turned back from a blocked app twice. Each one is a moment you chose your plan.',
+      );
+    });
+
     test('says so plainly when nothing was recorded', () {
       final review = WeekReview.build(
         now: _now,
