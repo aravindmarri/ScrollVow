@@ -21,9 +21,13 @@ import 'simulation_screen.dart';
 /// the change, and the engine decides whether it applies now (it keeps or adds
 /// protected time) or has to wait (it removes some).
 class ScheduleEditorScreen extends ConsumerStatefulWidget {
-  const ScheduleEditorScreen({super.key, this.existing, this.vowId});
+  const ScheduleEditorScreen({super.key, this.existing, this.vowId, this.template});
 
   final FocusSchedule? existing;
+
+  /// Where a new schedule starts from, such as a ready-made routine. It is
+  /// saved as a new schedule with its own id.
+  final FocusSchedule? template;
 
   /// The vow a new schedule belongs to. An existing schedule keeps its own.
   final String? vowId;
@@ -59,20 +63,21 @@ class _ScheduleEditorScreenState extends ConsumerState<ScheduleEditorScreen> {
   void initState() {
     super.initState();
     final existing = widget.existing;
-    _kind = existing?.kind ?? ScheduleKind.custom;
-    _enabled = existing?.isEnabled ?? true;
+    final start = existing ?? widget.template;
+    _kind = start?.kind ?? ScheduleKind.custom;
+    _enabled = start?.isEnabled ?? true;
     _slot = existing?.listSlot ?? SelectionList.mainSlot;
     _windows = [
-      ...?existing?.windows,
-      if (existing == null)
+      ...?start?.windows,
+      if (start == null)
         const ScheduleWindow(
           weekdayMask: Weekdays.workdays,
           startMinute: 18 * 60,
           endMinute: 20 * 60,
         ),
     ];
-    _name = TextEditingController(text: existing?.name ?? _kind.displayName);
-    _nameEdited = existing != null;
+    _name = TextEditingController(text: start?.name ?? _kind.displayName);
+    _nameEdited = start != null;
   }
 
   @override

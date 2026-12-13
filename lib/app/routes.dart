@@ -13,6 +13,7 @@ abstract final class Routes {
   static const String blockedLists = '/schedule/lists';
   static const String dailyLimits = '/schedule/limits';
   static const String calendar = '/schedule/calendar';
+  static const String routineIdeas = '/schedule/ideas';
   static const String vows = '/vows';
   static const String vowNew = '/vows/new';
   static const String focusSession = '/vows/focus';

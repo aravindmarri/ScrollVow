@@ -16,8 +16,10 @@ import '../features/lifesync/presentation/lifesync_screen.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/protection/presentation/protection_controllers.dart';
 import '../features/protection/presentation/recovery.dart';
+import '../features/schedules/domain/routine_ideas.dart';
 import '../features/schedules/domain/schedule_models.dart';
 import '../features/schedules/presentation/blocked_lists_screen.dart';
+import '../features/schedules/presentation/routine_ideas_screen.dart';
 import '../features/schedules/presentation/schedule_editor_screen.dart';
 import '../features/schedules/presentation/schedule_screen.dart';
 import '../features/schedules/presentation/simulation_screen.dart';
@@ -100,9 +102,12 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: 'edit',
-                    builder: (context, state) =>
-                        ScheduleEditorScreen(existing: state.extra as FocusSchedule?),
+                    builder: (context, state) => switch (state.extra) {
+                      final RoutineIdea idea => ScheduleEditorScreen(template: idea.schedule),
+                      final extra => ScheduleEditorScreen(existing: extra as FocusSchedule?),
+                    },
                   ),
+                  GoRoute(path: 'ideas', builder: (context, state) => const RoutineIdeasScreen()),
                   GoRoute(path: 'preview', builder: (context, state) => const SimulationScreen()),
                   GoRoute(path: 'lists', builder: (context, state) => const BlockedListsScreen()),
                   GoRoute(path: 'limits', builder: (context, state) => const BudgetsScreen()),

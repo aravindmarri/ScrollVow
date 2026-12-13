@@ -125,7 +125,9 @@ class _ScheduleBody extends ConsumerWidget {
             ),
           ),
           if (policy.schedules.isEmpty)
-            const SvNotice(message: 'No schedules yet. Add one to start protecting time.')
+            const SvNotice(
+              message: 'No schedules yet. Add one, or start from a ready-made routine below.',
+            )
           else
             for (final schedule in policy.schedules)
               Padding(
@@ -167,6 +169,15 @@ class _ScheduleBody extends ConsumerWidget {
                   ),
                   trailing: const Icon(SvIcons.chevron),
                   onTap: () => runSelectionChange(context, ref),
+                ),
+                const Divider(indent: SvSpacing.md),
+                ListTile(
+                  key: const Key('ideas-link'),
+                  leading: const Icon(SvIcons.add),
+                  title: const Text('Ready-made routines'),
+                  subtitle: const Text('Phone-free mornings, dinner, wind-down and more'),
+                  trailing: const Icon(SvIcons.chevron),
+                  onTap: () => context.go(Routes.routineIdeas),
                 ),
                 const Divider(indent: SvSpacing.md),
                 ListTile(
