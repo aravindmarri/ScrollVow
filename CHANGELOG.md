@@ -15,7 +15,8 @@ Entries say what changed in the code. Whether a change has been compiled, tested
 - **Week in review**, from Insights: the last seven days beside the seven before, in a few plain sentences and the counts behind them (time protected, days held, times you turned back from a blocked app, things done instead of scrolling, weakening changes cancelled during their wait, planned days kept). Counted from what the phone recorded; nothing is estimated or scored. One line for next week can be put on the blocked-app screen from there, and the summary can be copied as plain text, with no names in it, to send to someone who helps.
 - **Live Activity** on the Lock Screen and in the Dynamic Island while a window that ends within eight hours is on: the kind of protection, its end, and a countdown that runs without the app. Drawn by the widget extension, started by the app the next time it is opened during the window (iOS allows no other way without a server), updated when the end moves and ended when nothing protects. Only the kind of protection is shown. It can be turned off for ScrollVow in iOS Settings.
 - **Ready-made routines**, from Schedule: six starting points (phone-free first hour, deep work mornings, screen-free dinner, wind down before bed, study evenings, quiet Sunday), each opened in the schedule editor to adjust before anything is saved. Routines whose exact hours are already protected say so.
-- Device scenarios 55 to 58.
+- **Step up gradually**, from a schedule's editor: the schedule grows by 10, 15 or 30 minutes a week, starting earlier or ending later, until each window reaches a length you choose (up to 12 hours). Each step only adds protection, so it applies at once through the engine and is recorded in the change history. Steps are taken when the app is opened, and missed weeks are caught up then. Plans are kept on the phone and are not part of the backup.
+- Device scenarios 55 to 59.
 
 #### Changed
 

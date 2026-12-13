@@ -328,6 +328,15 @@ class _ScheduleEditorScreenState extends ConsumerState<ScheduleEditorScreen> {
             onPressed: problem != null || listMissing || _saving ? null : _save,
             child: Text(_saving ? 'Working…' : 'Save'),
           ),
+          if (!_isNew && _vowId == null) ...[
+            const SizedBox(height: SvSpacing.sm),
+            OutlinedButton.icon(
+              key: const Key('step-up-link'),
+              onPressed: () => context.go(Routes.stepUp(widget.existing!.id)),
+              icon: const Icon(SvIcons.add),
+              label: const Text('Step up gradually'),
+            ),
+          ],
           if (!_isNew) ...[
             const SizedBox(height: SvSpacing.sm),
             TextButton(

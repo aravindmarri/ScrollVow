@@ -74,6 +74,7 @@ If you need a barrier you cannot remove yourself, have someone you trust set a S
 | Today | A strip of the day on Home: protected stretches, now, and what is left |
 | Schedules | Office, sleep, study, gym and custom schedules; several windows each; overnight windows; weekly timeline; overlap handling |
 | Ready-made routines | Six common ways to protect time, from a phone-free first hour to a quiet Sunday, each opened in the editor to fit your day before it is saved |
+| Step up gradually | A schedule that grows a little every week until it reaches the length you choose, for anyone who has tried going cold turkey and given up |
 | Blocked lists | The main list and up to eight named ones, so different hours can block different things. Only names and counts are kept outside Apple's picker |
 | Vows | Commitments of 1 to 365 days or open-ended, each with its own schedules, mode (Mindful, Focus or Vow) and change delay. Weakening a vow waits for its delay; strengthening applies at once. Milestones, a private journal, and lines to your future self (FutureMe) shown on the shield while that vow is blocking |
 | Focus now | A session from this minute for 25 minutes to 3 hours, held to by default |
@@ -157,7 +158,7 @@ docs/                    Architecture, setup, signing, privacy, limits, testing
 | [CHANGELOG.md](CHANGELOG.md) | What changed |
 | [docs/architecture.md](docs/architecture.md) | Components, data flow, enforcement and strict-mode design |
 | [docs/testing.md](docs/testing.md) | Test layers and how to run them |
-| [docs/acceptance-tests.md](docs/acceptance-tests.md) | Fifty-eight scenarios to run on a physical iPhone |
+| [docs/acceptance-tests.md](docs/acceptance-tests.md) | Fifty-nine scenarios to run on a physical iPhone |
 | [docs/protection-integrity.md](docs/protection-integrity.md) | Protection health: what the app can and cannot know about its own blocking |
 | [docs/known-limitations.md](docs/known-limitations.md) | What iOS does not allow, and what is unverified |
 | [docs/threat-model.md](docs/threat-model.md) | What ScrollVow defends against, and what it does not |

@@ -23,6 +23,7 @@ import '../features/schedules/presentation/routine_ideas_screen.dart';
 import '../features/schedules/presentation/schedule_editor_screen.dart';
 import '../features/schedules/presentation/schedule_screen.dart';
 import '../features/schedules/presentation/simulation_screen.dart';
+import '../features/schedules/presentation/step_up_screen.dart';
 import '../features/backup/presentation/backup_screen.dart';
 import '../features/backup/presentation/restore_screen.dart';
 import '../features/settings/presentation/about_screens.dart';
@@ -108,6 +109,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                     },
                   ),
                   GoRoute(path: 'ideas', builder: (context, state) => const RoutineIdeasScreen()),
+                  GoRoute(
+                    path: 'stepup/:scheduleId',
+                    builder: (context, state) =>
+                        StepUpScreen(scheduleId: state.pathParameters['scheduleId']!),
+                  ),
                   GoRoute(path: 'preview', builder: (context, state) => const SimulationScreen()),
                   GoRoute(path: 'lists', builder: (context, state) => const BlockedListsScreen()),
                   GoRoute(path: 'limits', builder: (context, state) => const BudgetsScreen()),

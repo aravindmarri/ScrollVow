@@ -20,6 +20,7 @@ const _screens = <(String, String)>[
   ('Plan tomorrow', Routes.planTomorrow),
   ('Week in review', Routes.weekReview),
   ('Ready-made routines', Routes.routineIdeas),
+  ('Step up gradually', '/schedule/stepup/office'),
   ('Settings', Routes.settings),
   ('VowKeys', Routes.vowKeys),
   ('Approval history', Routes.approvals),

@@ -1,10 +1,10 @@
 # Physical-device acceptance tests
 
-These fifty-eight scenarios decide whether ScrollVow does what it says. They can only be run on a real iPhone with a signed build that carries the Family Controls entitlement; the iOS Simulator cannot enforce shields.
+These fifty-nine scenarios decide whether ScrollVow does what it says. They can only be run on a real iPhone with a signed build that carries the Family Controls entitlement; the iOS Simulator cannot enforce shields.
 
 ## Status
 
-**Not executed. None of the fifty-eight scenarios has been run.** No signed build and no iPhone were available to the project. Every "Result" below reads *Not executed* until someone runs it and records what they saw.
+**Not executed. None of the fifty-nine scenarios has been run.** No signed build and no iPhone were available to the project. Every "Result" below reads *Not executed* until someone runs it and records what they saw.
 
 Rules for filling this in:
 
@@ -86,6 +86,7 @@ Rules for filling this in:
 | 56 | A plan made tonight holds tomorrow | Not executed |
 | 57 | The week in review matches the history, and its line reaches the shield | Not executed |
 | 58 | The Live Activity counts down to the end of a window and names no schedule | Not executed |
+| 59 | A schedule stepped up grows a week later, and only then | Not executed |
 
 Scenarios 21 to 28 were added with the reliability work (blocked lists, protection health, the preview), 29 to 35 with the commitment platform (vows, focus sessions, FutureMe, the change history), 36 to 42 with offline intelligence (daily limits, the calendar), 43 to 49 with behaviour (VowKey, VowPartner codes), 50 to 52 with the experience work (Shortcuts and Siri) and 53 and 54 with release preparation (encrypted backup). They are the only way to check the parts of it that automated tests cannot reach.
 
@@ -963,6 +964,27 @@ For a development build, with access to the app's App Group container.
 - Step 3: the countdown follows the new end once it applies; a change still waiting does not move it.
 - Step 4: past the end it says it ended; once ScrollVow is opened it disappears.
 - Step 5: nothing is shown.
+
+**Result.** Not executed.
+
+---
+
+## 59. A schedule stepped up grows a week later, and only then
+
+**Setup.** Protection active; strict mode on; a schedule "Evening" every day 20:00 to 21:00.
+
+**Steps.**
+1. Open Evening, Step up gradually; choose 15 minutes, Start earlier, until 2 h; start.
+2. Open ScrollVow again the same day and the next day.
+3. Set nothing on the clock. Seven days after step 1, open ScrollVow.
+4. At 19:50 that day, open a blocked app.
+5. Stop stepping up.
+
+**Expected.**
+- Step 2 changes nothing.
+- Step 3: Evening reads 19:45 to 21:00, applied without a wait, and the change history records it.
+- Step 4: the app is shielded.
+- Step 5: Evening keeps 19:45 to 21:00 and grows no further.
 
 **Result.** Not executed.
 
