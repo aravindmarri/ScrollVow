@@ -16,6 +16,7 @@ abstract final class Routes {
   static const String vows = '/vows';
   static const String vowNew = '/vows/new';
   static const String focusSession = '/vows/focus';
+  static const String planTomorrow = '/vows/tomorrow';
   static String vow(String id) => '/vows/$id';
   static String vowEdit(String id) => '/vows/$id/edit';
   static String vowSchedule(String id) => '/vows/$id/schedule';

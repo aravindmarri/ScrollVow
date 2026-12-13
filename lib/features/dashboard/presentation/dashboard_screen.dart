@@ -224,6 +224,21 @@ class DashboardScreen extends ConsumerWidget {
         ],
       ),
       const SizedBox(height: SvSpacing.sm),
+      // In the evening, an invitation to decide tomorrow before it starts.
+      if (now.hour >= 18) ...[
+        SvCard(
+          padding: EdgeInsets.zero,
+          child: ListTile(
+            key: const Key('plan-tomorrow-link'),
+            leading: const ExcludeSemantics(child: Icon(SvIcons.schedule)),
+            title: const Text('Plan tomorrow'),
+            subtitle: const Text('Choose tomorrow\'s focus blocks tonight'),
+            trailing: const Icon(SvIcons.chevron),
+            onTap: () => context.go(Routes.planTomorrow),
+          ),
+        ),
+        const SizedBox(height: SvSpacing.sm),
+      ],
       SvCard(
         padding: EdgeInsets.zero,
         child: ListTile(

@@ -1,10 +1,10 @@
 # Physical-device acceptance tests
 
-These fifty-five scenarios decide whether ScrollVow does what it says. They can only be run on a real iPhone with a signed build that carries the Family Controls entitlement; the iOS Simulator cannot enforce shields.
+These fifty-six scenarios decide whether ScrollVow does what it says. They can only be run on a real iPhone with a signed build that carries the Family Controls entitlement; the iOS Simulator cannot enforce shields.
 
 ## Status
 
-**Not executed. None of the fifty-five scenarios has been run.** No signed build and no iPhone were available to the project. Every "Result" below reads *Not executed* until someone runs it and records what they saw.
+**Not executed. None of the fifty-six scenarios has been run.** No signed build and no iPhone were available to the project. Every "Result" below reads *Not executed* until someone runs it and records what they saw.
 
 Rules for filling this in:
 
@@ -83,6 +83,7 @@ Rules for filling this in:
 | 53 | A backup is sealed, and a wrong passphrase opens nothing | Not executed |
 | 54 | A restore on a new install asks for the apps again | Not executed |
 | 55 | The widgets follow the day and name no schedule | Not executed |
+| 56 | A plan made tonight holds tomorrow | Not executed |
 
 Scenarios 21 to 28 were added with the reliability work (blocked lists, protection health, the preview), 29 to 35 with the commitment platform (vows, focus sessions, FutureMe, the change history), 36 to 42 with offline intelligence (daily limits, the calendar), 43 to 49 with behaviour (VowKey, VowPartner codes), 50 to 52 with the experience work (Shortcuts and Siri) and 53 and 54 with release preparation (encrypted backup). They are the only way to check the parts of it that automated tests cannot reach.
 
@@ -901,6 +902,24 @@ For a development build, with access to the app's App Group container.
 - Step 1: "Office hours, until …" inside a window; "Free, Office hours at …" outside. "Thesis" appears nowhere.
 - Step 2: both widgets change within a minute or so of each boundary.
 - Step 3: the widgets show the new plan.
+
+**Result.** Not executed.
+
+---
+
+## 56. A plan made tonight holds tomorrow
+
+**Setup.** Protection active; the main list holds at least one app.
+
+**Steps.**
+1. In the evening, Vows, Plan tomorrow. Keep 09:00 to 12:00, add a block, write "Finish the chapter draft", keep Hold me to it on, and protect.
+2. The next morning at 09:00, open a blocked app.
+3. Try to remove a block from the plan.
+
+**Expected.**
+- Step 1 says tomorrow is planned; the plan is listed under Vows as starting later.
+- Step 2: the app is shielded and the shield shows "Finish the chapter draft".
+- Step 3 waits an hour (and needs the partner or a VowKey where those are set up).
 
 **Result.** Not executed.
 

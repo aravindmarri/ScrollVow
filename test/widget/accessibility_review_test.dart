@@ -17,6 +17,7 @@ const _screens = <(String, String)>[
   ('Daily limits', Routes.dailyLimits),
   ('Calendar', Routes.calendar),
   ('Focus session', Routes.focusSession),
+  ('Plan tomorrow', Routes.planTomorrow),
   ('Settings', Routes.settings),
   ('VowKeys', Routes.vowKeys),
   ('Approval history', Routes.approvals),

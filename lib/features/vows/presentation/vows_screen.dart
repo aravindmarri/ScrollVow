@@ -99,6 +99,13 @@ class _VowsBody extends ConsumerWidget {
             icon: const Icon(SvIcons.focus),
             label: const Text('Focus now'),
           ),
+          const SizedBox(height: SvSpacing.sm),
+          OutlinedButton.icon(
+            key: const Key('plan-tomorrow'),
+            onPressed: () => context.go(Routes.planTomorrow),
+            icon: const Icon(SvIcons.schedule),
+            label: const Text('Plan tomorrow'),
+          ),
           if (current.isNotEmpty) section('In force', current),
           if (later.isNotEmpty) section('Starting later', later),
           if (drafts.isNotEmpty) section('Drafts', drafts),

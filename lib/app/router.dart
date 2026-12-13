@@ -25,6 +25,7 @@ import '../features/backup/presentation/restore_screen.dart';
 import '../features/settings/presentation/about_screens.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/vows/presentation/focus_session_screen.dart';
+import '../features/vows/presentation/plan_tomorrow_screen.dart';
 import '../features/vows/presentation/vow_detail_screen.dart';
 import '../features/vows/presentation/vow_editor_screen.dart';
 import '../features/vows/presentation/vows_screen.dart';
@@ -119,6 +120,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   // as a vow.
                   GoRoute(path: 'new', builder: (context, state) => const VowEditorScreen()),
                   GoRoute(path: 'focus', builder: (context, state) => const FocusSessionScreen()),
+                  GoRoute(
+                    path: 'tomorrow',
+                    builder: (context, state) => const PlanTomorrowScreen(),
+                  ),
                   GoRoute(
                     path: ':vowId',
                     builder: (context, state) =>

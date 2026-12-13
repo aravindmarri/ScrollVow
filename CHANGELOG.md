@@ -11,7 +11,8 @@ Entries say what changed in the code. Whether a change has been compiled, tested
 #### Added
 
 - **Widgets** for the Home Screen (small) and the Lock Screen (rectangular, circular, inline): protected now and until when, or free and what comes next. A new WidgetKit extension, `SVWidgetExtension`, reads the policy from the App Group and works it out with the evaluator that enforces (`WidgetSnapshot`); its timeline turns over at each boundary of the next day. Only the kind of protection is shown, never a schedule's or vow's own name. The app reloads the widgets after every change it saves.
-- Device scenario 55.
+- **Plan tomorrow**, from Vows and, after 18:00, from Home: up to four focus blocks for tomorrow and a line about what they are for. Saved as a one-day Focus vow made tonight, optionally held for an hour against weakening; the line is shown on the shield during the blocks. Adding time later applies at once; taking it away waits.
+- Device scenarios 55 and 56.
 
 #### Changed
 
