@@ -224,6 +224,21 @@ class DashboardScreen extends ConsumerWidget {
         ],
       ),
       const SizedBox(height: SvSpacing.sm),
+      // Sunday evening and Monday, the week just ended in plain words.
+      if ((now.weekday == DateTime.sunday && now.hour >= 17) || now.weekday == DateTime.monday) ...[
+        SvCard(
+          padding: EdgeInsets.zero,
+          child: ListTile(
+            key: const Key('week-review-home'),
+            leading: const ExcludeSemantics(child: Icon(SvIcons.insights)),
+            title: const Text('Your week in review'),
+            subtitle: const Text('The last seven days beside the seven before'),
+            trailing: const Icon(SvIcons.chevron),
+            onTap: () => context.go(Routes.weekReview),
+          ),
+        ),
+        const SizedBox(height: SvSpacing.sm),
+      ],
       // In the evening, an invitation to decide tomorrow before it starts.
       if (now.hour >= 18) ...[
         SvCard(

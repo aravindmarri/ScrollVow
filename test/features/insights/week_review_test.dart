@@ -31,6 +31,13 @@ ChangeRecord _change(int day, ChangeEvent event) => ChangeRecord(
 ResetEntry _reset(int id, int day) =>
     ResetEntry(id: id, label: 'Walk', doneAt: DateTime(2026, 3, day, 18));
 
+Future<void> _open(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pump();
+  await tester.tap(finder);
+  await settle(tester);
+}
+
 void main() {
   group('the review', () {
     test('counts the last seven days and the seven before apart', () {
@@ -124,6 +131,16 @@ void main() {
 
     setUp(() => harness = TestHarness());
     tearDown(() => harness.dispose());
+
+    testWidgets('is offered on Home on Monday and not midweek', (tester) async {
+      useTallSurface(tester);
+      harness.gateway.seedActivePolicy(schedules: const [Fixtures.office]);
+      // The harness starts on a Monday morning.
+      await harness.pumpApp(tester);
+      expect(find.byKey(const Key('week-review-home')), findsOneWidget);
+      await _open(tester, find.byKey(const Key('week-review-home')));
+      expect(find.text('Your week'), findsOneWidget);
+    });
 
     testWidgets('shows the week from Insights and carries a line onto the shield', (tester) async {
       useTallSurface(tester);
