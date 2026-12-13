@@ -44,6 +44,25 @@ class ResetStore {
     return [for (final row in rows) ResetAlternative(id: row.id, label: row.label)];
   }
 
+  /// Replaces the list with [labels], in order, as a restore does. Labels
+  /// the rules would not accept are skipped.
+  Future<void> replaceAlternatives(List<String> labels) async {
+    await database.transaction(() async {
+      await database.delete(database.resetAlternatives).go();
+      final kept = <String>[];
+      for (final raw in labels) {
+        if (kept.length >= VowReset.maxAlternatives) break;
+        final label = VowReset.acceptLabel(raw, kept);
+        if (label == null) continue;
+        await database
+            .into(database.resetAlternatives)
+            .insert(ResetAlternativesCompanion.insert(label: label, sortOrder: kept.length));
+        kept.add(label);
+      }
+      await database.writeConfiguration(seededKey, '1');
+    });
+  }
+
   /// Adds an alternative at the end. Returns false when the label is not
   /// accepted or the list is full.
   Future<bool> addAlternative(String raw) async {

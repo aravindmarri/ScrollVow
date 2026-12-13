@@ -20,6 +20,8 @@ import '../features/schedules/presentation/blocked_lists_screen.dart';
 import '../features/schedules/presentation/schedule_editor_screen.dart';
 import '../features/schedules/presentation/schedule_screen.dart';
 import '../features/schedules/presentation/simulation_screen.dart';
+import '../features/backup/presentation/backup_screen.dart';
+import '../features/backup/presentation/restore_screen.dart';
 import '../features/settings/presentation/about_screens.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/vows/presentation/focus_session_screen.dart';
@@ -68,7 +70,11 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       GoRoute(path: Routes.loading, builder: (context, state) => const _LoadingScreen()),
-      GoRoute(path: Routes.onboarding, builder: (context, state) => const OnboardingScreen()),
+      GoRoute(
+        path: Routes.onboarding,
+        builder: (context, state) => const OnboardingScreen(),
+        routes: [GoRoute(path: 'restore', builder: (context, state) => const RestoreScreen())],
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) => _HomeShell(navigationShell: navigationShell),
         branches: [
@@ -159,6 +165,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(path: 'privacy', builder: (context, state) => const PrivacyScreen()),
                   GoRoute(path: 'shortcuts', builder: (context, state) => const ShortcutsScreen()),
+                  GoRoute(path: 'backup', builder: (context, state) => const BackupScreen()),
                   GoRoute(path: 'vowkeys', builder: (context, state) => const VowKeysScreen()),
                   GoRoute(
                     path: 'approvals',

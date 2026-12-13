@@ -3,6 +3,7 @@
 abstract final class Routes {
   static const String loading = '/';
   static const String onboarding = '/onboarding';
+  static const String restore = '/onboarding/restore';
   static const String home = '/home';
   static const String health = '/home/health';
   static const String reset = '/home/reset';
@@ -28,4 +29,5 @@ abstract final class Routes {
   static const String vowKeys = '/settings/vowkeys';
   static const String approvals = '/settings/approvals';
   static const String shortcuts = '/settings/shortcuts';
+  static const String backup = '/settings/backup';
 }

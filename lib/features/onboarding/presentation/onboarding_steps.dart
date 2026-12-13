@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/routes.dart';
 import '../../../core/platform/protection_models.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utilities/time_format.dart';
@@ -98,6 +100,14 @@ class WelcomeStep extends StatelessWidget {
           'work, sleep, study. It happens automatically, and there is no "ignore limit" button '
           'to tap in a weak moment.',
           style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: SvSpacing.lg),
+        Center(
+          child: TextButton(
+            key: const Key('restore-link'),
+            onPressed: () => context.go(Routes.restore),
+            child: const Text('Restore from a backup'),
+          ),
         ),
       ],
     );

@@ -65,6 +65,18 @@ abstract interface class ProtectionGateway {
   /// Every time the partner's approval was asked for, newest first.
   Future<List<PartnerApproval>> getPartnerApprovals();
 
+  // Encrypted backup. Sealing, the share sheet and the Files picker are
+  // native; the passphrase is used there and never stored.
+
+  /// Seals [contents] with [passphrase] and offers the file to keep.
+  Future<bool> exportBackup(String contents, String passphrase);
+
+  /// Lets the user pick a backup file; held natively for [openBackup].
+  Future<bool> pickBackup();
+
+  /// Opens the file picked last with [passphrase].
+  Future<BackupOpenResult> openBackup(String passphrase);
+
   // VowKey: NFC tags and QR codes as friction. Scanning happens natively;
   // what a tag or code holds never crosses the bridge.
   Future<VowKeyStatus> getVowKeyStatus();

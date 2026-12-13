@@ -891,6 +891,21 @@ class PartnerApprovalDto {
 }
 
 // ---------------------------------------------------------------------------
+// Encrypted backup
+// ---------------------------------------------------------------------------
+
+enum BackupOpenOutcomeDto { opened, noFile, notABackup, cannotOpen }
+
+/// The result of opening the backup file picked last. `contents` is set only
+/// when it opened.
+class BackupOpenResultDto {
+  BackupOpenResultDto({required this.outcome, this.contents});
+
+  BackupOpenOutcomeDto outcome;
+  String? contents;
+}
+
+// ---------------------------------------------------------------------------
 // VowKey: NFC tags and QR codes as friction
 // ---------------------------------------------------------------------------
 enum VowKeyKindDto { nfc, qr }
@@ -1246,6 +1261,23 @@ abstract class ProtectionHostApi {
   /// Every time the partner's approval was asked for, newest first.
   @async
   List<PartnerApprovalDto> getPartnerApprovals();
+
+  // Encrypted backup ---------------------------------------------------------
+  /// Seals `contents` with the passphrase (AES-256-GCM, PBKDF2) and offers
+  /// the file through the share sheet. False if the passphrase is too short,
+  /// sealing failed, or the user did not keep the file.
+  @async
+  bool exportBackup(String contents, String passphrase);
+
+  /// Lets the user pick a backup file in Files and holds it in memory for
+  /// `openBackup`. False if they cancelled or the file is too large.
+  @async
+  bool pickBackup();
+
+  /// Opens the file picked last. Only reads: restoring is an activation the
+  /// Flutter side asks for separately, so it goes through the usual checks.
+  @async
+  BackupOpenResultDto openBackup(String passphrase);
 
   // VowKey -------------------------------------------------------------------
   @async

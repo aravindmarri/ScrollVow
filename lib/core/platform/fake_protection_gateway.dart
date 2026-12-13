@@ -1166,6 +1166,49 @@ class FakeProtectionGateway implements ProtectionGateway {
     return const PinOperationResult(result: PinResult.success);
   }
 
+  // --- Encrypted backup ----------------------------------------------------
+  // Sealing is only imitated: the file keeps its passphrase beside it.
+
+  /// The last file kept through the share sheet, as (contents, passphrase).
+  (String, String)? exportedBackup;
+
+  /// What the Files picker returns next: a file as (contents, passphrase),
+  /// or `null` for a file that is not a backup. Unset means cancelled.
+  (String, String)? nextPickedBackup;
+  bool pickReturnsFile = false;
+  (String, String)? _picked;
+  bool _pickedIsFile = false;
+
+  @override
+  Future<bool> exportBackup(String contents, String passphrase) async {
+    _maybeFail();
+    if (passphrase.length < 8) return false;
+    exportedBackup = (contents, passphrase);
+    return true;
+  }
+
+  @override
+  Future<bool> pickBackup() async {
+    _maybeFail();
+    _picked = nextPickedBackup;
+    _pickedIsFile = pickReturnsFile;
+    return pickReturnsFile;
+  }
+
+  @override
+  Future<BackupOpenResult> openBackup(String passphrase) async {
+    _maybeFail();
+    if (!_pickedIsFile) return const BackupOpenResult(BackupOpenOutcome.noFile);
+    final picked = _picked;
+    if (picked == null) {
+      _pickedIsFile = false;
+      return const BackupOpenResult(BackupOpenOutcome.notABackup);
+    }
+    if (picked.$2 != passphrase) return const BackupOpenResult(BackupOpenOutcome.cannotOpen);
+    _pickedIsFile = false;
+    return BackupOpenResult(BackupOpenOutcome.opened, picked.$1);
+  }
+
   @override
   Future<List<PartnerApproval>> getPartnerApprovals() async {
     _maybeFail();

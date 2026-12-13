@@ -998,6 +998,22 @@ class VowKeyResult {
 }
 
 // ---------------------------------------------------------------------------
+// Encrypted backup
+// ---------------------------------------------------------------------------
+enum BackupOpenOutcome { opened, noFile, notABackup, cannotOpen }
+
+/// The result of opening the backup file picked last.
+@immutable
+class BackupOpenResult {
+  const BackupOpenResult(this.outcome, [this.contents]);
+
+  final BackupOpenOutcome outcome;
+
+  /// The backup's JSON, only when it opened.
+  final String? contents;
+}
+
+// ---------------------------------------------------------------------------
 // VowPartner approval history
 // ---------------------------------------------------------------------------
 enum PartnerApprovalResult { approved, refused, lockedOut }

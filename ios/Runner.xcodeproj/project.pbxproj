@@ -51,6 +51,7 @@
 		524F503B769F99747017DF4A /* ReportExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = D47026F84D8FF0B698143B22 /* ReportExtension.swift */; };
 		538CA1F0B954D8BD48F438AC /* PinVault.swift in Sources */ = {isa = PBXBuildFile; fileRef = 622D5EE36218C76C997CA4D2 /* PinVault.swift */; };
 		55F2F306CA3A75E8FF1939A1 /* WeekCoverage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D4830440B1221AF0CC21228 /* WeekCoverage.swift */; };
+		57EA31B80C5C300D104EC6A0 /* BackupSeal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A109E1F2F9F643E1B72B768 /* BackupSeal.swift */; };
 		5860B4DC01C2089EBC9BAF99 /* VowEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E6C9ECD8931660A4F3F010E /* VowEngine.swift */; };
 		5A573AC2BB6131713CFE85AB /* DiagnosticsLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9844C6C47716CF4C95A15A70 /* DiagnosticsLog.swift */; };
 		5D7A03E152E83B7133DEF786 /* StrictModeEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9637E10F0812F04F7F7E064F /* StrictModeEngine.swift */; };
@@ -74,10 +75,12 @@
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		74BB88BB40EE6E341A1D47A2 /* ShieldCopywriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5C34DF73D4EBF3DAA268173 /* ShieldCopywriter.swift */; };
 		775E1128527FF3DC1411BA00 /* ChangeHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24EB38248C23A8EE1A1CC0DE /* ChangeHistory.swift */; };
+		779EFE72EC40BA45AC72F8C5 /* BackupSeal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A109E1F2F9F643E1B72B768 /* BackupSeal.swift */; };
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 		7D560B576BC98430E04AB40E /* PolicyValidator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C3AD414634DF6D8A39CD62C /* PolicyValidator.swift */; };
 		7EBEDB1DC7BF1FEE044D3064 /* AIBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C90A8F789E785DD77A5AA81 /* AIBackend.swift */; };
+		823FB2F10A69FE81A7396998 /* BackupFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = C81D9216498173A5BDBB529C /* BackupFiles.swift */; };
 		83361CEFF5412ECD09F0BF6B /* ChangeHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24EB38248C23A8EE1A1CC0DE /* ChangeHistory.swift */; };
 		85170D4CB56CA30A12BDE0E6 /* RoutineValidator.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3EC9CE7814059B78CAE7699 /* RoutineValidator.swift */; };
 		8629410E9067B7ECFF4CDC21 /* ScheduleEvaluator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 526D034C416EFAAC04CD3E2F /* ScheduleEvaluator.swift */; };
@@ -112,6 +115,7 @@
 		B351FC5AACE8D4F50CDE8FA3 /* PinVault.swift in Sources */ = {isa = PBXBuildFile; fileRef = 622D5EE36218C76C997CA4D2 /* PinVault.swift */; };
 		B544E3341F3E2180ECEED9F5 /* RuntimeState.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFD7FDB9FF82BC567D572A0A /* RuntimeState.swift */; };
 		B69435670F5C0497E8ABD163 /* Budgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB3216D4F288E4CC2565F0AB /* Budgets.swift */; };
+		B8390A73B4B872037CFD8AEB /* BackupSeal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A109E1F2F9F643E1B72B768 /* BackupSeal.swift */; };
 		BFDE4430218E9351A6CE19D5 /* PartnerCodeSetupPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC1B640AF08BAC3BA99F3943 /* PartnerCodeSetupPresenter.swift */; };
 		C18266D2A7415E47066AD152 /* ManagedSettingsShieldApplier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78FEDFA27449FFC73CFAFDC3 /* ManagedSettingsShieldApplier.swift */; };
 		C1964D012BDBE3940930DF2E /* ScrollVowShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4D80DED032746E23D9D846E /* ScrollVowShortcuts.swift */; };
@@ -126,6 +130,7 @@
 		D667AAC91E48A402BCF46DEC /* WeekCoverage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D4830440B1221AF0CC21228 /* WeekCoverage.swift */; };
 		D68FB7FCED41763C5918383B /* SelectionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F077ED83CA77E62B78F81353 /* SelectionStore.swift */; };
 		DA75D70B26CBCE93BD5FFE12 /* PolicyValidator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C3AD414634DF6D8A39CD62C /* PolicyValidator.swift */; };
+		DC6768661E9309425565548D /* BackupSeal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A109E1F2F9F643E1B72B768 /* BackupSeal.swift */; };
 		E00916624260BCFFF8CDE743 /* ProtectionReconciler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10D3C72F43E51827FD6AC6C8 /* ProtectionReconciler.swift */; };
 		E0ADE378A6A1A77F903868FA /* AuthorizationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D1F5C643599EBC4A9823EA5 /* AuthorizationService.swift */; };
 		E20FD622CD699682415F393C /* PolicyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E8C146CDEED1F65E63573C9 /* PolicyStore.swift */; };
@@ -252,6 +257,7 @@
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Release.xcconfig; path = Flutter/Release.xcconfig; sourceTree = "<group>"; };
 		7BF9BAC2E2B9D93453EE9B40 /* IntegrityMonitor.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = IntegrityMonitor.swift; sourceTree = "<group>"; };
 		7E0B64E7CDD68417DAAA2672 /* AppEngine+Changes.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "AppEngine+Changes.swift"; sourceTree = "<group>"; };
+		8A109E1F2F9F643E1B72B768 /* BackupSeal.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BackupSeal.swift; sourceTree = "<group>"; };
 		8A33A99B362ED3909B3704DE /* PolicySimulator.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PolicySimulator.swift; sourceTree = "<group>"; };
 		8B85626744DF405A68CC4F5A /* NotificationService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
 		8D1F5C643599EBC4A9823EA5 /* AuthorizationService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AuthorizationService.swift; sourceTree = "<group>"; };
@@ -280,6 +286,7 @@
 		BAF7D1C51A93F54BD845DCA5 /* DeviceActivityMonitor.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = DeviceActivityMonitor.entitlements; sourceTree = "<group>"; };
 		BB3216D4F288E4CC2565F0AB /* Budgets.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Budgets.swift; sourceTree = "<group>"; };
 		C3EC9CE7814059B78CAE7699 /* RoutineValidator.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RoutineValidator.swift; sourceTree = "<group>"; };
+		C81D9216498173A5BDBB529C /* BackupFiles.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BackupFiles.swift; sourceTree = "<group>"; };
 		D47026F84D8FF0B698143B22 /* ReportExtension.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReportExtension.swift; sourceTree = "<group>"; };
 		D8B35C4986F98569B6D313E7 /* Identity.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; path = Identity.xcconfig; sourceTree = "<group>"; };
 		D9CA7466758764C48102522B /* ShieldConfigurationExtension.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ShieldConfigurationExtension.swift; sourceTree = "<group>"; };
@@ -365,6 +372,7 @@
 				7E0B64E7CDD68417DAAA2672 /* AppEngine+Changes.swift */,
 				2A473AD070343A07921C406A /* AppEngine.swift */,
 				8D1F5C643599EBC4A9823EA5 /* AuthorizationService.swift */,
+				C81D9216498173A5BDBB529C /* BackupFiles.swift */,
 				4882D7C319ECD4A3B5F0BD40 /* CalendarReader.swift */,
 				E3548C588FE7CE3556C4FA58 /* DiagnosticsExporter.swift */,
 				A349CBB0202D573592B8296A /* MonitoringScheduler.swift */,
@@ -624,6 +632,7 @@
 		F426A1F2E7874AEF7D98257F /* Security */ = {
 			isa = PBXGroup;
 			children = (
+				8A109E1F2F9F643E1B72B768 /* BackupSeal.swift */,
 				74B468F3F605538D4FB0DC95 /* PartnerApprovals.swift */,
 				35293D8769CEB0432D0F7E65 /* PartnerCode.swift */,
 				622D5EE36218C76C997CA4D2 /* PinVault.swift */,
@@ -883,6 +892,7 @@
 				E00916624260BCFFF8CDE743 /* ProtectionReconciler.swift in Sources */,
 				6CB96256BC64E8AA1A1E8F16 /* RuntimeState.swift in Sources */,
 				0C465B829EE7E5DDF46DAF69 /* ShieldCopywriter.swift in Sources */,
+				57EA31B80C5C300D104EC6A0 /* BackupSeal.swift in Sources */,
 				23B7E4F5D831D587FB415B69 /* PartnerApprovals.swift in Sources */,
 				E4610FC0D3E5482D30EE2910 /* PartnerCode.swift in Sources */,
 				2AF4B234F5D0FC7BC9468086 /* PinVault.swift in Sources */,
@@ -921,6 +931,7 @@
 				EA35516BF2A0542CDBD7464F /* AppEngine+Changes.swift in Sources */,
 				D35B9EF7E9679CCC26F62C69 /* AppEngine.swift in Sources */,
 				E0ADE378A6A1A77F903868FA /* AuthorizationService.swift in Sources */,
+				823FB2F10A69FE81A7396998 /* BackupFiles.swift in Sources */,
 				60B84CAD009DDE6FCA274B35 /* CalendarReader.swift in Sources */,
 				FEBF6AD7D26C57915BCB8D70 /* DiagnosticsExporter.swift in Sources */,
 				9432E5F0C95BB1BCE0923092 /* MonitoringScheduler.swift in Sources */,
@@ -944,6 +955,7 @@
 				5D8EE9E5F6047325F66E7980 /* ProtectionReconciler.swift in Sources */,
 				9333E63ADCAD8DA3CF1D4258 /* RuntimeState.swift in Sources */,
 				F000C395F2D95EF5C424E406 /* ShieldCopywriter.swift in Sources */,
+				DC6768661E9309425565548D /* BackupSeal.swift in Sources */,
 				03E0C2263DD455C3FFD5FFA5 /* PartnerApprovals.swift in Sources */,
 				4C94E2C33054A1D21666A8F3 /* PartnerCode.swift in Sources */,
 				B351FC5AACE8D4F50CDE8FA3 /* PinVault.swift in Sources */,
@@ -977,6 +989,7 @@
 				62602993C860AEDA82AD8901 /* ProtectionReconciler.swift in Sources */,
 				ECD3F64AB7082CD03FDD4162 /* RuntimeState.swift in Sources */,
 				43AC359ED4B88830677352DD /* ShieldCopywriter.swift in Sources */,
+				779EFE72EC40BA45AC72F8C5 /* BackupSeal.swift in Sources */,
 				46AF18600A49DD55803EDDAA /* PartnerApprovals.swift in Sources */,
 				366945973C9CA26D94A6A807 /* PartnerCode.swift in Sources */,
 				538CA1F0B954D8BD48F438AC /* PinVault.swift in Sources */,
@@ -1008,6 +1021,7 @@
 				C273DFD5B8687C2786A829D6 /* ProtectionReconciler.swift in Sources */,
 				B544E3341F3E2180ECEED9F5 /* RuntimeState.swift in Sources */,
 				74BB88BB40EE6E341A1D47A2 /* ShieldCopywriter.swift in Sources */,
+				B8390A73B4B872037CFD8AEB /* BackupSeal.swift in Sources */,
 				710770169AD0CCD9B9FE5E3C /* PartnerApprovals.swift in Sources */,
 				A7D1A78A343AA5A8F68A5F26 /* PartnerCode.swift in Sources */,
 				90A75942EC50EC9F2142144C /* PinVault.swift in Sources */,

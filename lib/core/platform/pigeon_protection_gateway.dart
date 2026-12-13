@@ -147,6 +147,19 @@ class PigeonProtectionGateway implements ProtectionGateway {
       _call(() async => _pinResult(await _api.setUpPartnerCodes(currentPin)));
 
   @override
+  Future<bool> exportBackup(String contents, String passphrase) =>
+      _call(() => _api.exportBackup(contents, passphrase));
+
+  @override
+  Future<bool> pickBackup() => _call(_api.pickBackup);
+
+  @override
+  Future<BackupOpenResult> openBackup(String passphrase) => _call(() async {
+    final result = await _api.openBackup(passphrase);
+    return BackupOpenResult(BackupOpenOutcome.values[result.outcome.index], result.contents);
+  });
+
+  @override
   Future<List<PartnerApproval>> getPartnerApprovals() => _call(
     () async => [
       for (final approval in await _api.getPartnerApprovals())

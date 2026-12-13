@@ -17,6 +17,8 @@ final class ProtectionBridge: ProtectionHostApi {
     private let engine: AppEngine
     private let calendars = CalendarReader()
     private let partnerSetup = PartnerCodeSetupPresenter()
+    /// The backup file picked last, until it opens or another is picked.
+    private var pickedBackup: Data?
 
     init(engine: AppEngine) {
         self.engine = engine
@@ -241,6 +243,45 @@ final class ProtectionBridge: ProtectionHostApi {
 
     func getPartnerApprovals() async throws -> [PartnerApprovalDto] {
         engine.partnerApprovals().map(\.dto)
+    }
+
+    // MARK: Encrypted backup
+
+    func exportBackup(contents: String, passphrase: String) async throws -> Bool {
+        guard BackupSeal.isAcceptable(passphrase: passphrase) else { return false }
+        // Key stretching takes a moment; keep it off the main thread.
+        let plain = Data(contents.utf8)
+        let sealed = await Task.detached(priority: .userInitiated) {
+            BackupSeal.seal(plain, passphrase: passphrase)
+        }.value
+        guard let sealed else { return false }
+        let day = Date().formatted(.iso8601.year().month().day())
+        return await BackupFiles.share(sealed, named: "ScrollVow backup \(day).scrollvow")
+    }
+
+    func pickBackup() async throws -> Bool {
+        pickedBackup = await BackupFiles.pick()
+        return pickedBackup != nil
+    }
+
+    func openBackup(passphrase: String) async throws -> BackupOpenResultDto {
+        guard let file = pickedBackup else { return BackupOpenResultDto(outcome: .noFile, contents: nil) }
+        let result = await Task.detached(priority: .userInitiated) {
+            BackupSeal.open(file, passphrase: passphrase)
+        }.value
+        switch result {
+        case .success(let data):
+            pickedBackup = nil
+            guard let text = String(data: data, encoding: .utf8) else {
+                return BackupOpenResultDto(outcome: .notABackup, contents: nil)
+            }
+            return BackupOpenResultDto(outcome: .opened, contents: text)
+        case .failure(.notABackup):
+            pickedBackup = nil
+            return BackupOpenResultDto(outcome: .notABackup, contents: nil)
+        case .failure(.cannotOpen):
+            return BackupOpenResultDto(outcome: .cannotOpen, contents: nil)
+        }
     }
 
     // MARK: History

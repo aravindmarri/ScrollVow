@@ -652,6 +652,15 @@ class _AboutSection extends ConsumerWidget {
           ),
           const Divider(indent: SvSpacing.md),
           ListTile(
+            key: const Key('backup-link'),
+            leading: const Icon(SvIcons.lock),
+            title: const Text('Back up'),
+            subtitle: const Text('An encrypted file you keep, for a new phone or a reinstall'),
+            trailing: const Icon(SvIcons.chevron),
+            onTap: () => context.go(Routes.backup),
+          ),
+          const Divider(indent: SvSpacing.md),
+          ListTile(
             key: const Key('shortcuts-link'),
             leading: const Icon(SvIcons.sparkle),
             title: const Text('Shortcuts and Siri'),
