@@ -1,10 +1,10 @@
 # Physical-device acceptance tests
 
-These fifty-six scenarios decide whether ScrollVow does what it says. They can only be run on a real iPhone with a signed build that carries the Family Controls entitlement; the iOS Simulator cannot enforce shields.
+These fifty-seven scenarios decide whether ScrollVow does what it says. They can only be run on a real iPhone with a signed build that carries the Family Controls entitlement; the iOS Simulator cannot enforce shields.
 
 ## Status
 
-**Not executed. None of the fifty-six scenarios has been run.** No signed build and no iPhone were available to the project. Every "Result" below reads *Not executed* until someone runs it and records what they saw.
+**Not executed. None of the fifty-seven scenarios has been run.** No signed build and no iPhone were available to the project. Every "Result" below reads *Not executed* until someone runs it and records what they saw.
 
 Rules for filling this in:
 
@@ -84,6 +84,7 @@ Rules for filling this in:
 | 54 | A restore on a new install asks for the apps again | Not executed |
 | 55 | The widgets follow the day and name no schedule | Not executed |
 | 56 | A plan made tonight holds tomorrow | Not executed |
+| 57 | The week in review matches the history, and its line reaches the shield | Not executed |
 
 Scenarios 21 to 28 were added with the reliability work (blocked lists, protection health, the preview), 29 to 35 with the commitment platform (vows, focus sessions, FutureMe, the change history), 36 to 42 with offline intelligence (daily limits, the calendar), 43 to 49 with behaviour (VowKey, VowPartner codes), 50 to 52 with the experience work (Shortcuts and Siri) and 53 and 54 with release preparation (encrypted backup). They are the only way to check the parts of it that automated tests cannot reach.
 
@@ -920,6 +921,25 @@ For a development build, with access to the app's App Group container.
 - Step 1 says tomorrow is planned; the plan is listed under Vows as starting later.
 - Step 2: the app is shielded and the shield shows "Finish the chapter draft".
 - Step 3 waits an hour (and needs the partner or a VowKey where those are set up).
+
+**Result.** Not executed.
+
+---
+
+## 57. The week in review matches the history, and its line reaches the shield
+
+**Setup.** Protection has been active for at least a week, with at least one shield tap, one entry in Instead of scrolling, and one weakening change requested and cancelled during its wait.
+
+**Steps.**
+1. Insights, Week in review.
+2. Compare each number with Settings, Change history and Home, Instead of scrolling.
+3. Write "Read before bed" under Next week and put it on the blocked-app screen.
+4. Open a blocked app during a protected window.
+
+**Expected.**
+- Step 1 names the seven days and says, in sentences, what was recorded, with a comparison to the week before where there is one.
+- Step 2: the counts agree with the history; nothing appears that was not recorded.
+- Step 4: the shield can show "Read before bed" among its messages.
 
 **Result.** Not executed.
 

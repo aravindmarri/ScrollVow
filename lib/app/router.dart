@@ -11,6 +11,7 @@ import '../features/dashboard/presentation/dashboard_screen.dart';
 import '../features/health/presentation/health_screen.dart';
 import '../features/history/presentation/change_history_screen.dart';
 import '../features/insights/presentation/insights_screen.dart';
+import '../features/insights/presentation/week_review_screen.dart';
 import '../features/lifesync/presentation/lifesync_screen.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/protection/presentation/protection_controllers.dart';
@@ -154,6 +155,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (context, state) => const InsightsScreen(),
                 routes: [
                   GoRoute(path: 'assistant', builder: (context, state) => const AssistantScreen()),
+                  GoRoute(path: 'week', builder: (context, state) => const WeekReviewScreen()),
                 ],
               ),
             ],

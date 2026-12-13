@@ -77,6 +77,7 @@ If you need a barrier you cannot remove yourself, have someone you trust set a S
 | Vows | Commitments of 1 to 365 days or open-ended, each with its own schedules, mode (Mindful, Focus or Vow) and change delay. Weakening a vow waits for its delay; strengthening applies at once. Milestones, a private journal, and lines to your future self (FutureMe) shown on the shield while that vow is blocking |
 | Focus now | A session from this minute for 25 minutes to 3 hours, held to by default |
 | Plan tomorrow | Tonight, choose tomorrow's focus blocks and what they are for; they become a one-day vow, and your line is shown on the shield during them |
+| Week in review | The last seven days beside the seven before, in plain sentences: time protected, times you turned back, delays that changed your mind, plans kept. Then one line for next week, shown on the shield |
 | Change history | A record on the phone of every change requested, what waited, what was cancelled and what applied |
 | Preview | The next seven days, hour by hour, with waiting changes, overlaps, short gaps and clock changes, worked out by the rules that enforce. Also for an edit that has not been saved yet |
 | Enforcement | A native shield store per blocked list, daily DeviceActivity wake-ups, whole-policy reconciliation, fail-closed when configuration is unreadable |

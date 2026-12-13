@@ -183,6 +183,18 @@ class _InsightsBody extends ConsumerWidget {
             ),
           Text('Suggestions never change anything by themselves.', style: muted),
         ],
+        const SvSectionHeader('Your week'),
+        SvCard(
+          padding: EdgeInsets.zero,
+          child: ListTile(
+            key: const Key('week-review-link'),
+            leading: const Icon(SvIcons.insights),
+            title: const Text('Week in review'),
+            subtitle: const Text('The last seven days beside the seven before, in plain words.'),
+            trailing: const Icon(SvIcons.chevron),
+            onTap: () => context.go(Routes.weekReview),
+          ),
+        ),
         const SvSectionHeader('Ask'),
         SvCard(
           padding: EdgeInsets.zero,

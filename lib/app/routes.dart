@@ -22,6 +22,7 @@ abstract final class Routes {
   static String vowSchedule(String id) => '/vows/$id/schedule';
   static const String insights = '/insights';
   static const String assistant = '/insights/assistant';
+  static const String weekReview = '/insights/week';
   static const String settings = '/settings';
   static const String limitations = '/settings/limitations';
   static const String privacy = '/settings/privacy';
