@@ -131,6 +131,13 @@ jobs:
         if: ${{ !cancelled() && steps.codegen.outcome == 'success' && runner.os == 'Linux' }}
         run: dart pub deps --json | python3 tool/check/offline_guard.py --deps-json -
 
+      # Security advisories, retracted versions and discontinued packages in
+      # the resolved graph (audit finding A11). Newer versions are reported,
+      # not failed: versions are pinned and upgraded deliberately.
+      - name: Dependency audit (advisories, retractions, discontinued)
+        if: ${{ !cancelled() && steps.codegen.outcome == 'success' && runner.os == 'Linux' }}
+        run: flutter pub outdated --json --show-all | python3 tool/check/dependency_audit.py -
+
   swift-core:
     name: Swift core (swift test)
     runs-on: macos-26
