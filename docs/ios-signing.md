@@ -2,7 +2,7 @@
 
 ScrollVow blocks nothing unless it is signed with the right entitlements. This page explains what those are and how to produce a build that can actually be installed.
 
-> **Nothing on this page has been carried out by the project.** No Apple developer account was available while ScrollVow was written. The identifiers, capabilities and build settings below are what the code and project file are configured for; the procedures are written from Apple's documentation. Please correct this page from experience.
+> **Status (16 December 2026):** the project owner has an Apple Developer Program membership and App Store Connect access. The signing workflow below was rewritten for the TestFlight release on branch `release/scrollvow-testflight`; its `status` action has run, and the signing actions wait for the `ios-signing` environment to be configured. What has and has not been verified is recorded in [OVERNIGHT_RELEASE_REPORT.md](../OVERNIGHT_RELEASE_REPORT.md).
 
 ## Three kinds of build
 
@@ -63,22 +63,21 @@ Do not let Xcode's edits to `project.pbxproj` linger: that file is generated. If
 
 ## Option B — GitHub Actions, no Mac
 
-`.github/workflows/ios-signed.yml` archives and exports a signed build on a macOS runner using an App Store Connect API key and Xcode's automatic signing. It is started by hand, never by a push. **It is an untested template.**
+`.github/workflows/ios-signed.yml` signs on a GitHub macOS runner with an App Store Connect API key and Xcode's automatic signing. It is started by hand, only from `main` or a `release/*` branch, and never by a push or a pull request, so code from a pull request never sees the signing secrets.
 
 One-time setup:
 
-1. In App Store Connect → Users and Access → Integrations, create an **API key** that is allowed to manage certificates, identifiers and profiles. Download the `.p8` file once and keep it somewhere safe.
-2. In the developer portal, register your iPhone's identifier under Devices (needed for development-signed builds; no device is attached to the runner, so it cannot be registered automatically).
-3. In the GitHub repository → Settings → Environments, create an environment named `ios-signing`. Consider adding yourself as a required reviewer so that every run needs your approval.
-4. Add to that environment:
+1. App Store Connect → Users and Access → Integrations → **Team Keys**: create a key with the **Admin** role. Xcode's cloud-managed automatic signing needs it to register identifiers and create certificates and profiles. Download the `.p8` once.
+2. GitHub → Settings → **Environments** → New environment `ios-signing`. A required reviewer makes every run wait for approval; leave it out if runs must proceed unattended. Restricting deployment branches to `main` and `release/*` is a good second guard.
+3. Add to that environment (not to the repository's secrets):
 
    | Kind | Name | Value |
    | --- | --- | --- |
-   | Secret | `APPLE_TEAM_ID` | Your Team ID |
+   | Secret | `APPLE_TEAM_ID` | Your Team ID (Membership details) |
    | Secret | `ASC_KEY_ID` | The API key's Key ID |
    | Secret | `ASC_ISSUER_ID` | The Issuer ID shown above the key list |
    | Secret | `ASC_PRIVATE_KEY_BASE64` | The `.p8` file, Base64-encoded on one line |
-   | Variable | `SV_BUNDLE_ID` | Your bundle identifier |
+   | Variable | `SV_BUNDLE_ID` | Your bundle identifier, for example `com.yourname.scrollvow` |
 
    To encode the key in PowerShell:
 
@@ -86,18 +85,19 @@ One-time setup:
    [Convert]::ToBase64String([IO.File]::ReadAllBytes("AuthKey_XXXXXXXXXX.p8")) | Set-Clipboard
    ```
 
-Running it: Actions → **iOS signed build (manual)** → Run workflow.
+Running it: Actions → **iOS signed build (manual)** → Run workflow, on `main` or a `release/*` branch.
 
-| Input | Meaning |
-| --- | --- |
-| `export_method` = `debugging` | A development-signed `.ipa` for registered devices. Needs only the development capability |
-| `export_method` = `app-store-connect` | A distribution-signed build. Needs the approved distribution entitlement |
-| `upload` | With `app-store-connect`, send the build to App Store Connect (TestFlight) instead of keeping an `.ipa` |
-| `build_number` | Must be higher than any build already uploaded for this version |
+| `action` | What it does | Needs |
+| --- | --- | --- |
+| `status` | Read-only report from the App Store Connect API: which of the six bundle identifiers are registered and with which capabilities, the app record, recent builds with their processing state, and beta groups. Runs on Linux in under a minute | The environment |
+| `development` | Archives with development signing. The first run registers the six App IDs, the App Group and development profiles. Then `tool/ci/verify_signed_app.sh` checks every bundle's signature and embedded profile | At least one iPhone registered in the team (Apple will not create a development profile without one) |
+| `app-store-connect` | As above, then exports for App Store Connect and verifies the **distribution** signature of every bundle. With `upload`, it then uploads, waits for Apple's processing and adds the build to internal TestFlight groups | Family Controls (Distribution) approved for the five Screen Time identifiers, and the app record created |
 
-The workflow refuses to finish if any of the five Screen Time bundles is signed without the Family Controls entitlement (the widget extension needs only the App Group), or if a bundle that needs the App Group lacks it. That check exists because such a build installs and runs perfectly well — and blocks nothing.
+`build_number` may be left empty: the workflow then asks App Store Connect for the highest uploaded build number and uses the next one.
 
-A signed `.ipa` contains its provisioning profile, which lists your team and device identifiers. The workflow keeps the artifact for one day only. Anyone who can view the repository's workflow runs can download it during that time, so for device builds prefer a private fork.
+The verification refuses a build in which any of the five Screen Time bundles lacks the Family Controls entitlement, in its signature or in its provisioning profile; in which a bundle that shares state lacks the App Group; in which the app lacks NFC tag reading; or whose profiles belong to another team, have expired, or are of the wrong kind. Such a build installs and launches perfectly well — and blocks nothing. A missing distribution approval surfaces exactly here, with an error naming the identifier.
+
+Nothing signed is kept as an artifact: this is a public repository, and a signed `.ipa` embeds its provisioning profile. Logs print identifiers and entitlement names only.
 
 ## Checking a signed build yourself
 
@@ -124,8 +124,8 @@ The first row relies on recognising a particular system error and is itself unve
 
 1. Obtain the distribution entitlement ([family-controls-entitlement.md](family-controls-entitlement.md)).
 2. Create the app record in App Store Connect with your bundle identifier.
-3. Run the signing workflow with `export_method = app-store-connect` and `upload = true`, or archive in Xcode and upload from the Organizer.
-4. Export compliance: the app declares `ITSAppUsesNonExemptEncryption = false`, on the basis that it uses only the operating system's own hashing and Keychain facilities and performs no encrypted communication. That is the project's reading, not legal advice; whoever distributes a build is responsible for the answer.
+3. Run the signing workflow with `action = app-store-connect` and `upload = true`, or archive in Xcode and upload from the Organizer.
+4. Export compliance: the app declares `ITSAppUsesNonExemptEncryption = false`. All of its cryptography comes from the operating system: CryptoKit (AES-256-GCM for encrypted backup files, HMAC for partner codes, SHA-256 fingerprints), CommonCrypto PBKDF2 and the Keychain. It makes no network connections at all. Apple treats encryption that is limited to what the operating system provides as exempt. That is the project's reading, not legal advice; whoever distributes a build is responsible for the answer.
 5. Add testers and install through the TestFlight app.
 
 Before any wider release, work through [release-checklist.md](release-checklist.md).
