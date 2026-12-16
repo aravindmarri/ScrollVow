@@ -57,6 +57,21 @@ struct PinRecord: Codable, Equatable, Sendable {
     var salt: Data
     var hash: Data
     var createdAt: Date
+    /// Set when the partner approves with codes from an authenticator app
+    /// instead of a PIN. Records saved before VowPartner have neither.
+    var partnerSecret: Data?
+    /// The last time step whose code was accepted, so no code works twice.
+    var lastCounter: Int64?
+
+    var usesPartnerCodes: Bool { partnerSecret != nil }
+}
+
+/// How the accountability partner approves a change.
+enum PartnerMethod: String, Codable, Sendable {
+    /// The partner types their PIN on this iPhone.
+    case pin
+    /// The partner reads a code from their own authenticator app.
+    case code
 }
 
 enum PinHasher {
@@ -150,6 +165,7 @@ enum PinSetResult: Equatable, Sendable {
 
 struct PinStatus: Equatable, Sendable {
     var isPinSet: Bool
+    var method: PartnerMethod = .pin
     var failedAttempts: Int
     var lockoutRemaining: Double
 }
@@ -193,6 +209,7 @@ final class PinVault {
         let attempts = refreshedAttempts(persist: true)
         return PinStatus(
             isPinSet: isPinSet,
+            method: loadRecord()?.usesPartnerCodes == true ? .code : .pin,
             failedAttempts: attempts.failedAttempts,
             lockoutRemaining: attempts.lockoutRemaining
         )
@@ -207,8 +224,18 @@ final class PinVault {
             return .lockedOut(seconds: attempts.lockoutRemaining)
         }
 
-        let derived = PinHasher.derive(pin: pin, salt: record.salt, iterations: record.iterations)
-        if let derived, PinHasher.constantTimeEquals(derived, record.hash) {
+        if let secret = record.partnerSecret {
+            if let step = PartnerCode.matchingCounter(pin, secret: secret, at: clock.read().wall, after: record.lastCounter) {
+                var updated = record
+                updated.lastCounter = step
+                guard saveRecord(updated) else { return .storageFailure }
+                attempts.failedAttempts = 0
+                attempts.lockoutRemaining = 0
+                guard save(attempts) else { return .storageFailure }
+                return .success
+            }
+        } else if let derived = PinHasher.derive(pin: pin, salt: record.salt, iterations: record.iterations),
+                  PinHasher.constantTimeEquals(derived, record.hash) {
             attempts.failedAttempts = 0
             attempts.lockoutRemaining = 0
             guard save(attempts) else { return .storageFailure }
@@ -247,6 +274,46 @@ final class PinVault {
         return .success
     }
 
+    /// Switches the partner to codes from an authenticator app, once they
+    /// have added [secret] and read back its current code. Replacing a PIN
+    /// or an earlier secret needs the current one, as changing a PIN does.
+    func setPartnerSecret(_ secret: Data, confirmationCode: String, current: String?) -> PinSetResult {
+        guard secret.count == PartnerCode.secretLength,
+              PartnerCode.matchingCounter(confirmationCode, secret: secret, at: clock.read().wall, after: nil) != nil else {
+            return .invalidFormat(.notDigits)
+        }
+        if isPinSet {
+            guard let current else { return .currentPinRequired }
+            let verification = verify(current)
+            guard verification == .success else { return .currentPinRejected(verification) }
+        }
+        return storePartnerSecret(secret, confirmationCode: confirmationCode)
+    }
+
+    /// Stores the secret without asking for the current credential. Only for
+    /// a caller that has just verified it itself.
+    func storePartnerSecret(_ secret: Data, confirmationCode: String) -> PinSetResult {
+        let now = clock.read().wall
+        guard secret.count == PartnerCode.secretLength,
+              let step = PartnerCode.matchingCounter(confirmationCode, secret: secret, at: now, after: nil) else {
+            return .invalidFormat(.notDigits)
+        }
+        // The hash fields are kept for the record's shape; they protect a
+        // random value nobody knows, so no PIN can ever match.
+        guard var record = PinHasher.makeRecord(
+            pin: PartnerCode.base32(PartnerCode.randomSecret()),
+            iterations: 1,
+            now: now
+        ) else {
+            return .storageFailure
+        }
+        record.partnerSecret = secret
+        record.lastCounter = step
+        guard saveRecord(record) else { return .storageFailure }
+        _ = save(.clear)
+        return .success
+    }
+
     /// Removes the PIN. Only called by the engine once the corresponding
     /// policy change has actually been applied.
     @discardableResult
@@ -261,6 +328,16 @@ final class PinVault {
     }
 
     // MARK: Private
+
+    private func saveRecord(_ record: PinRecord) -> Bool {
+        guard let data = try? SVCoding.encoder().encode(record) else { return false }
+        do {
+            try store.write(data, for: PinVault.recordKey)
+            return true
+        } catch {
+            return false
+        }
+    }
 
     private func loadRecord() -> PinRecord? {
         guard let data = try? store.read(PinVault.recordKey) else { return nil }

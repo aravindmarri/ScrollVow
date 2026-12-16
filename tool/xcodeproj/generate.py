@@ -4,7 +4,7 @@
 Why this exists
 ---------------
 ScrollVow is developed on Windows, where there is no Xcode to maintain the
-project file, yet the iOS project is far from the Flutter default: it has four
+project file, yet the iOS project is far from the Flutter default: it has five
 extension targets, shared native sources that belong to several targets, App
 Group entitlements and two different extension embedding styles. Rather than
 hand-editing an opaque file, the project is described here and written out
@@ -220,6 +220,10 @@ EXTENSIONS = [
               extension_kit=False, uses_core=True, uses_enforcement=False, privacy_manifest=True),
     Extension("SVReportExtension", "DeviceActivityReport", "ReportExtension",
               extension_kit=True, uses_core=False, uses_enforcement=False, privacy_manifest=False),
+    # Home Screen and Lock Screen widgets. Reads the policy; needs the App
+    # Group but not Family Controls.
+    Extension("SVWidgetExtension", "ScrollVowWidget", "WidgetExtension",
+              extension_kit=False, uses_core=True, uses_enforcement=False, privacy_manifest=True),
 ]
 
 
@@ -261,6 +265,9 @@ def build() -> str:
         + bridge_sources
         + swift_files("Runner/Platform")
         + swift_files("Runner/AI")
+        # The Live Activity's attributes: drawn by the widget extension,
+        # started by the app.
+        + ["ScrollVowWidget/ProtectionActivity.swift"]
         + core_sources
         + enforcement_sources
     )

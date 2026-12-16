@@ -410,6 +410,9 @@ class FakeProtectionGateway implements ProtectionGateway {
       today: _today(),
       selectionReduces: true,
     );
+    if (_requiresVowKey(assessment) && !_consumeVowKey()) {
+      return _summary(slot: slot, outcome: SelectionOutcome.vowKeyRequired);
+    }
     _pending.removeWhere((change) => _isSelectionChangeFor(change, slot));
     if (!assessment.willBeDelayed) {
       _setCounts(slot, proposed);
@@ -583,6 +586,7 @@ class FakeProtectionGateway implements ProtectionGateway {
         if (selection != null) _setCounts(operation.listSlot, selection);
       case StrictOperationKind.removeAccountabilityPin:
         _pin = null;
+        _usesPartnerCodes = false;
         _failedAttempts = 0;
         _lockedUntil = null;
       case StrictOperationKind.deleteSelectionList:
@@ -884,6 +888,18 @@ class FakeProtectionGateway implements ProtectionGateway {
     return _rules.activated && assessment.isReduction;
   }
 
+  bool _requiresVowKey(ChangeAssessment assessment) =>
+      _vowKeys.isNotEmpty && _rules.activated && assessment.isReduction;
+
+  /// Uses up a presented key; true when one was there and still fresh.
+  bool _consumeVowKey() {
+    final at = _vowKeyPresentedAt;
+    _vowKeyPresentedAt = null;
+    if (at == null) return false;
+    final elapsed = _now().difference(at);
+    return !elapsed.isNegative && elapsed <= vowKeyWindow;
+  }
+
   @override
   Future<PolicyChangePreview> previewPolicyChange(PolicyChangeRequest request) async {
     _maybeFail();
@@ -901,6 +917,7 @@ class FakeProtectionGateway implements ProtectionGateway {
         isReduction: assessment.isReduction,
         willBeDelayed: assessment.willBeDelayed,
         requiresPin: _requiresPin(operation, assessment),
+        requiresVowKey: _requiresVowKey(assessment),
         delaySeconds: assessment.delaySeconds,
         reasons: assessment.reasons,
         removedMinutesPerWeek: assessment.removedMinutesPerWeek,
@@ -976,6 +993,15 @@ class FakeProtectionGateway implements ProtectionGateway {
           message: verification.message,
         );
       }
+    }
+
+    if (_requiresVowKey(assessment) && !_consumeVowKey()) {
+      return PolicyChangeResult(
+        outcome: PolicyChangeOutcome.vowKeyRequired,
+        policy: _snapshot(),
+        reasons: assessment.reasons,
+        message: 'Show one of your VowKeys to make this change.',
+      );
     }
 
     _pending.removeWhere((pending) => pending.operation.targetKey == operation.targetKey);
@@ -1090,8 +1116,103 @@ class FakeProtectionGateway implements ProtectionGateway {
       failedAttempts: _failedAttempts,
       lockoutSeconds: _remainingLockout(),
       resetPending: reset.isNotEmpty,
+      usesPartnerCodes: _usesPartnerCodes,
       resetEffectiveAt: reset.isEmpty ? null : reset.first.change.effectiveAt,
     );
+  }
+
+  bool _usesPartnerCodes = false;
+  final Set<String> _usedPartnerCodes = {};
+  final List<PartnerApproval> _approvals = [];
+
+  /// The code the simulated partner's authenticator app shows during setup,
+  /// and afterwards accepts once. `null` makes setup cancel.
+  String? partnerAppCode = '135790';
+
+  void _recordApproval(PinOperationResult verification) {
+    final result = switch (verification.result) {
+      PinResult.success => PartnerApprovalResult.approved,
+      PinResult.incorrect => PartnerApprovalResult.refused,
+      PinResult.lockedOut => PartnerApprovalResult.lockedOut,
+      _ => null,
+    };
+    if (result == null) return;
+    _approvals.add(PartnerApproval(at: _now(), result: result, byCode: _usesPartnerCodes));
+  }
+
+  @override
+  Future<PinOperationResult> setUpPartnerCodes({String? currentPin}) async {
+    _maybeFail();
+    if (_pin != null) {
+      if (currentPin == null) {
+        return const PinOperationResult(
+          result: PinResult.currentPinRequired,
+          message: 'Enter the current PIN to change it.',
+        );
+      }
+      final verification = _verify(currentPin);
+      if (!verification.isSuccess) return verification;
+    }
+    final code = partnerAppCode;
+    if (code == null) return const PinOperationResult(result: PinResult.cancelled);
+    _pin = code;
+    _usesPartnerCodes = true;
+    // The confirmation code cannot be used again.
+    _usedPartnerCodes
+      ..clear()
+      ..add(code);
+    _failedAttempts = 0;
+    _lockedUntil = null;
+    return const PinOperationResult(result: PinResult.success);
+  }
+
+  // --- Encrypted backup ----------------------------------------------------
+  // Sealing is only imitated: the file keeps its passphrase beside it.
+
+  /// The last file kept through the share sheet, as (contents, passphrase).
+  (String, String)? exportedBackup;
+
+  /// What the Files picker returns next: a file as (contents, passphrase),
+  /// or `null` for a file that is not a backup. Unset means cancelled.
+  (String, String)? nextPickedBackup;
+  bool pickReturnsFile = false;
+  (String, String)? _picked;
+  bool _pickedIsFile = false;
+
+  @override
+  Future<bool> exportBackup(String contents, String passphrase) async {
+    _maybeFail();
+    if (passphrase.length < 8) return false;
+    exportedBackup = (contents, passphrase);
+    return true;
+  }
+
+  @override
+  Future<bool> pickBackup() async {
+    _maybeFail();
+    _picked = nextPickedBackup;
+    _pickedIsFile = pickReturnsFile;
+    return pickReturnsFile;
+  }
+
+  @override
+  Future<BackupOpenResult> openBackup(String passphrase) async {
+    _maybeFail();
+    if (!_pickedIsFile) return const BackupOpenResult(BackupOpenOutcome.noFile);
+    final picked = _picked;
+    if (picked == null) {
+      _pickedIsFile = false;
+      return const BackupOpenResult(BackupOpenOutcome.notABackup);
+    }
+    if (picked.$2 != passphrase) return const BackupOpenResult(BackupOpenOutcome.cannotOpen);
+    _pickedIsFile = false;
+    return BackupOpenResult(BackupOpenOutcome.opened, picked.$1);
+  }
+
+  @override
+  Future<List<PartnerApproval>> getPartnerApprovals() async {
+    _maybeFail();
+    return List.unmodifiable(_approvals.reversed);
   }
 
   int _remainingLockout() {
@@ -1111,25 +1232,41 @@ class FakeProtectionGateway implements ProtectionGateway {
         message: 'Too many incorrect attempts. Try again later.',
       );
     }
-    if (pin == _pin) {
+    final reused = _usesPartnerCodes && _usedPartnerCodes.contains(pin);
+    if (pin == _pin && !reused) {
       _failedAttempts = 0;
       _lockedUntil = null;
-      return const PinOperationResult(result: PinResult.success);
+      if (_usesPartnerCodes) _usedPartnerCodes.add(pin);
+      return _approved(const PinOperationResult(result: PinResult.success));
     }
     _failedAttempts++;
     if (_failedAttempts >= 3) {
       _lockedUntil = _now().add(const Duration(seconds: 60));
-      return const PinOperationResult(
-        result: PinResult.lockedOut,
-        lockoutSeconds: 60,
-        message: 'Too many incorrect attempts. Try again later.',
+      return _approved(
+        const PinOperationResult(
+          result: PinResult.lockedOut,
+          lockoutSeconds: 60,
+          message: 'Too many incorrect attempts. Try again later.',
+        ),
       );
     }
-    return PinOperationResult(
-      result: PinResult.incorrect,
-      attemptsBeforeLockout: 3 - _failedAttempts,
-      message: 'That PIN is not correct.',
+    return _approved(
+      PinOperationResult(
+        result: PinResult.incorrect,
+        attemptsBeforeLockout: 3 - _failedAttempts,
+        message: _usesPartnerCodes ? 'That code is not correct.' : 'That PIN is not correct.',
+      ),
     );
+  }
+
+  PinOperationResult _approved(PinOperationResult verification) {
+    _recordApproval(verification);
+    return verification;
+  }
+
+  /// A new code from the simulated partner's app, as after 30 seconds.
+  void nextPartnerCode(String code) {
+    _pin = code;
   }
 
   @override
@@ -1152,6 +1289,7 @@ class FakeProtectionGateway implements ProtectionGateway {
       if (!verification.isSuccess) return verification;
     }
     _pin = newPin;
+    _usesPartnerCodes = false;
     _failedAttempts = 0;
     _lockedUntil = null;
     return const PinOperationResult(result: PinResult.success);
@@ -1239,6 +1377,121 @@ class FakeProtectionGateway implements ProtectionGateway {
   }
 
   // --- LifeSync ---------------------------------------------------------------
+  // --- VowKey ---------------------------------------------------------------
+
+  /// How long a presented key counts for, as in the native engine.
+  static const Duration vowKeyWindow = Duration(minutes: 2);
+  static const Duration vowKeyResetDelay = Duration(hours: 72);
+
+  final List<VowKey> _vowKeys = [];
+  DateTime? _vowKeyPresentedAt;
+  DateTime? _vowKeyResetDueAt;
+  int _nextVowKey = 1;
+
+  /// What the next simulated scan reads: the id of a registered key, or a
+  /// new payload. `null` means the user cancels.
+  String? nextScan = 'payload-1';
+
+  /// Which payload each key was registered with.
+  final Map<String, String> _vowKeyPayloads = {};
+
+  bool nfcAvailable = true;
+  bool cameraAvailable = true;
+
+  VowKeyStatus _vowKeyStatus() {
+    final due = _vowKeyResetDueAt;
+    if (due != null && !_now().isBefore(due)) {
+      _vowKeys.clear();
+      _vowKeyPayloads.clear();
+      _vowKeyResetDueAt = null;
+      _vowKeyPresentedAt = null;
+    }
+    return VowKeyStatus(
+      keys: List.unmodifiable(_vowKeys),
+      nfcAvailable: nfcAvailable,
+      cameraAvailable: cameraAvailable,
+      resetDueAt: _vowKeyResetDueAt,
+    );
+  }
+
+  VowKeyResult _vowKeyResult(VowKeyOutcome outcome, [String? message]) =>
+      VowKeyResult(outcome: outcome, status: _vowKeyStatus(), message: message);
+
+  @override
+  Future<VowKeyStatus> getVowKeyStatus() async {
+    _maybeFail();
+    return _vowKeyStatus();
+  }
+
+  @override
+  Future<VowKeyResult> registerVowKey(VowKeyKind kind, String name) async {
+    _maybeFail();
+    final trimmed = name.trim();
+    if (trimmed.isEmpty || trimmed.length > 40) {
+      return _vowKeyResult(VowKeyOutcome.rejected, 'Give the key a name of 1 to 40 characters.');
+    }
+    if (_vowKeys.length >= 3) {
+      return _vowKeyResult(VowKeyOutcome.rejected, 'There can be at most 3 VowKeys.');
+    }
+    final payload = nextScan;
+    if (payload == null) return _vowKeyResult(VowKeyOutcome.cancelled);
+    if (_vowKeyPayloads.containsValue(payload)) {
+      return _vowKeyResult(VowKeyOutcome.rejected, 'That tag or code is already a VowKey.');
+    }
+    final id = 'key-${_nextVowKey++}';
+    _vowKeys.add(VowKey(id: id, name: trimmed, kind: kind, addedAt: _now()));
+    _vowKeyPayloads[id] = payload;
+    _vowKeyResetDueAt = null;
+    return _vowKeyResult(VowKeyOutcome.done);
+  }
+
+  @override
+  Future<VowKeyResult> presentVowKey(VowKeyKind kind) async {
+    _maybeFail();
+    if (_vowKeyStatus().keys.isEmpty) {
+      return _vowKeyResult(VowKeyOutcome.rejected, 'There is no VowKey to show.');
+    }
+    final payload = nextScan;
+    if (payload == null) return _vowKeyResult(VowKeyOutcome.cancelled);
+    if (!_vowKeyPayloads.containsValue(payload)) {
+      _vowKeyPresentedAt = null;
+      return _vowKeyResult(VowKeyOutcome.notRecognised, 'That is not one of your VowKeys.');
+    }
+    _vowKeyPresentedAt = _now();
+    return _vowKeyResult(VowKeyOutcome.done);
+  }
+
+  @override
+  Future<VowKeyResult> removeVowKey(String id) async {
+    _maybeFail();
+    if (!_consumeVowKey()) {
+      return _vowKeyResult(VowKeyOutcome.rejected, 'Show one of your VowKeys first.');
+    }
+    if (!_vowKeys.any((key) => key.id == id)) {
+      return _vowKeyResult(VowKeyOutcome.rejected, 'That VowKey no longer exists.');
+    }
+    _vowKeys.removeWhere((key) => key.id == id);
+    _vowKeyPayloads.remove(id);
+    return _vowKeyResult(VowKeyOutcome.done);
+  }
+
+  @override
+  Future<VowKeyResult> requestVowKeyReset() async {
+    _maybeFail();
+    if (_vowKeys.isEmpty) {
+      return _vowKeyResult(VowKeyOutcome.rejected, 'There is no VowKey to forget.');
+    }
+    _vowKeyResetDueAt ??= _now().add(vowKeyResetDelay);
+    return _vowKeyResult(VowKeyOutcome.done);
+  }
+
+  @override
+  Future<VowKeyResult> cancelVowKeyReset() async {
+    _maybeFail();
+    _vowKeyResetDueAt = null;
+    return _vowKeyResult(VowKeyOutcome.done);
+  }
+
   /// Calendar access as iOS would report it.
   CalendarAccess calendarAccess = CalendarAccess.notDetermined;
 

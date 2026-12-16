@@ -76,6 +76,40 @@ It does **not** promise that blocking cannot be bypassed. On a personal iPhone, 
 | Edit or delete a calendar event to drop protection | Nothing happens to the policy. The Calendar screen shows the difference next time; updating the day to less time or ending it is a change the engine judges | A day protected without the lock can be ended at once, as a focus session without "Hold me to it" can |
 | Turn calendar access off | Nothing already set up changes. LifeSync stops offering new protection | — |
 
+### VowKey
+
+| Attempt | What happens | Residual risk |
+| --- | --- | --- |
+| Weaken protection without the key | Refused with "Show one of your VowKeys"; nothing is scheduled | — |
+| Scan once, make several changes | A showing is used up by the first change; a second asks again | — |
+| Scan, then wait to make the change later | A showing counts for two minutes, held in memory only | — |
+| Copy the tag or photograph the code | A copy works like the original | **By design: a VowKey is friction, not authentication.** The delay still applies |
+| Remove the key without having it | Needs a key shown, like any weakening change | — |
+| Claim the keys are lost | Every key is forgotten after 72 hours on the wall clock and the monotonic clock | After a restart only the wall clock is left to judge by, so the date moved forward after a restart shortens the wait |
+| Delete and reinstall to drop the keys | A fresh install forgets the keys, as it forgets the PIN | Reinstalling also loses the selection and the policy, which iOS keeps only while the app is installed |
+
+### VowPartner codes
+
+| Attempt | What happens | Residual risk |
+| --- | --- | --- |
+| Weaken protection without the partner | Needs a six-digit code from the partner's authenticator app, checked like the PIN and rate limited by the same vault | — |
+| Reuse a code the partner gave earlier | A 30-second step is accepted once; a code from an older step is refused, even with the clock moved back | — |
+| Guess codes | One in a million per try, with the PIN's lock-outs after repeated failures | — |
+| Scan the secret into one's own authenticator during setup | Possible: setup shows the secret on this phone | **By design: an honesty system.** The partner should hold the phone during setup. Every check is in the approval history |
+| Switch back to a PIN without the partner | Switching needs a current code, like any weakening change | — |
+| Claim the codes are lost | The forgotten-PIN reset applies: at least 72 hours, codes in force meanwhile | As for the PIN |
+| Read the secret off the bridge or the logs | It never crosses the bridge or reaches a log; it is created and shown natively and stored in the Keychain | Forensic access to the device |
+
+### Shortcuts and backups
+
+| Attempt | What happens | Residual risk |
+| --- | --- | --- |
+| Use a shortcut or Siri to end a session | There is no such action. Shortcuts can only start a focus session or ask for status | — |
+| Run Start a focus session many times | Each run adds protection; once the vow or window limits are reached, further runs are refused with the engine's message | Real vows cannot be added the same day until sessions finish |
+| Restore a looser backup over a strict setup | Restore is offered only before protection is active, and is an activation with the usual checks | Deleting the app first removes protection anyway (see below) |
+| Read a backup file found elsewhere | Sealed with AES-256-GCM under a key stretched from the passphrase (PBKDF2, 600,000 rounds); a changed file does not open | A weak passphrase can be guessed offline |
+| Make the phone work for minutes on a crafted file | Files over 2 MB and round counts outside 100,000 to 2,000,000 are refused before any work | — |
+
 ### Around the app
 
 | Attempt | What happens | Residual risk |

@@ -21,6 +21,7 @@ class OnboardingDraft {
     this.strictMode = true,
     this.cooldownMinutes = PolicyLimits.defaultCooldownMinutes,
     this.denyAppRemoval = false,
+    this.reason = '',
   });
 
   static const String officeId = 'office';
@@ -41,6 +42,11 @@ class OnboardingDraft {
   final int cooldownMinutes;
   final bool denyAppRemoval;
 
+  /// Why the user is doing this, in their words. Kept, once activated, as a
+  /// line for the shield: the moment they reach for a blocked app is the
+  /// moment the reason is worth reading again. Empty means none.
+  final String reason;
+
   bool get hasWeekendSleep => sleepWindows.length > 1;
 
   OnboardingDraft copyWith({
@@ -52,6 +58,7 @@ class OnboardingDraft {
     bool? strictMode,
     int? cooldownMinutes,
     bool? denyAppRemoval,
+    String? reason,
   }) => OnboardingDraft(
     officeEnabled: officeEnabled ?? this.officeEnabled,
     officeWindows: officeWindows ?? this.officeWindows,
@@ -61,6 +68,7 @@ class OnboardingDraft {
     strictMode: strictMode ?? this.strictMode,
     cooldownMinutes: cooldownMinutes ?? this.cooldownMinutes,
     denyAppRemoval: denyAppRemoval ?? this.denyAppRemoval,
+    reason: reason ?? this.reason,
   );
 
   /// Splits or merges the sleep schedule for "different hours at weekends".

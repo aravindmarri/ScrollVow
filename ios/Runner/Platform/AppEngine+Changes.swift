@@ -9,6 +9,8 @@ enum SelectionOutcome {
     case reductionScheduled
     case pinRequired
     case cancelled
+    /// A VowKey must be shown before items can be taken off this list.
+    case vowKeyRequired
     case limitExceeded
     case unauthorized
     case failed
@@ -53,16 +55,64 @@ extension AppEngine {
         return policy.isActivated && assessment.isReduction
     }
 
-    /// PBKDF2 is deliberately slow, so it runs off the main thread.
-    func verifyPin(_ pin: String) async -> PinVerification {
+    /// Whether a VowKey must be shown for this change.
+    func requiresVowKey(assessment: ChangeAssessment, policy: PolicyDocument) -> Bool {
+        VowKeyGate.isRequired(
+            ringIsEmpty: !vowKeys.hasKeys,
+            isActivated: policy.isActivated,
+            isReduction: assessment.isReduction
+        )
+    }
+
+    /// PBKDF2 is deliberately slow, so it runs off the main thread. Every
+    /// answer except "no PIN" goes into the partner's approval history.
+    func verifyPin(_ pin: String, for kind: PolicyOperation.Kind? = nil) async -> PinVerification {
         let vault = pinVault
-        return await Task.detached(priority: .userInitiated) {
+        let method = vault.status().method
+        let verification = await Task.detached(priority: .userInitiated) {
             vault.verify(pin)
         }.value
+        if let result = PartnerApprovalLog.result(of: verification) {
+            recordApproval(PartnerApproval(at: Date(), result: result, method: method, kind: kind))
+        }
+        return verification
+    }
+
+    func recordApproval(_ entry: PartnerApproval) {
+        guard let context else { return }
+        let saved = context.lock.withLock {
+            var log = StateFiles.load(PartnerApprovalLog.self, from: context.directory.partnerApprovalsURL)
+                ?? PartnerApprovalLog()
+            log.append(entry)
+            return StateFiles.save(log, to: context.directory.partnerApprovalsURL)
+        }
+        if !saved {
+            log(.error, "accountability", "could not save the approval history")
+        }
+    }
+
+    func partnerApprovals() -> [PartnerApproval] {
+        guard let context else { return [] }
+        return (StateFiles.load(PartnerApprovalLog.self, from: context.directory.partnerApprovalsURL)
+            ?? PartnerApprovalLog()).newestFirst
+    }
+
+    /// Switches the partner to authenticator codes once the native setup
+    /// sheet has seen the partner's app produce a matching code.
+    /// The caller has verified the current credential, if any, already.
+    func storePartnerSecret(_ secret: Data, confirmationCode: String) async -> PinSetResult {
+        let vault = pinVault
+        let result = await Task.detached(priority: .userInitiated) {
+            vault.storePartnerSecret(secret, confirmationCode: confirmationCode)
+        }.value
+        if result == .success {
+            log(.notice, "accountability", "partner codes set")
+        }
+        return result
     }
 
     /// Classifies a change without applying it.
-    func preview(_ operation: PolicyOperation, selectionReduces: Bool = false) -> (assessment: ChangeAssessment?, requiresPin: Bool, error: PolicyValidationError?) {
+    func preview(_ operation: PolicyOperation, selectionReduces: Bool = false) -> (assessment: ChangeAssessment?, requiresPin: Bool, requiresVowKey: Bool, error: PolicyValidationError?) {
         let view = policyView()
         do {
             let assessment = try StrictModeEngine.assess(
@@ -72,11 +122,16 @@ extension AppEngine {
                 selectionReduces: selectionReduces,
                 relations: listRelations(for: view.policy)
             )
-            return (assessment, requiresPin(for: operation, assessment: assessment, policy: view.policy), nil)
+            return (
+                assessment,
+                requiresPin(for: operation, assessment: assessment, policy: view.policy),
+                requiresVowKey(assessment: assessment, policy: view.policy),
+                nil
+            )
         } catch let error as PolicyValidationError {
-            return (nil, false, error)
+            return (nil, false, false, error)
         } catch {
-            return (nil, false, .missingPayload)
+            return (nil, false, false, .missingPayload)
         }
     }
 
@@ -121,7 +176,7 @@ extension AppEngine {
                 guard let pin, !pin.isEmpty else {
                     return ChangeResult(outcome: .pinRequired, assessment: assessment, policy: early, monitoring: nil)
                 }
-                switch await verifyPin(pin) {
+                switch await verifyPin(pin, for: operation.kind) {
                 case .success, .notSet:
                     pinVerified = true
                 case .incorrect(let attemptsBeforeLockout):
@@ -162,6 +217,11 @@ extension AppEngine {
             // If this change needs the PIN after all, it is not let through.
             if !pinVerified && requiresPin(for: operation, assessment: result.assessment, policy: view.policy) {
                 return ChangeResult(outcome: .pinRequired, assessment: result.assessment, policy: view, monitoring: nil)
+            }
+            // A VowKey shown for this change is used up here, whatever the
+            // outcome, so one showing never counts for two changes.
+            if requiresVowKey(assessment: result.assessment, policy: view.policy) && !vowKeys.consumePresentation() {
+                return ChangeResult(outcome: .vowKeyRequired, assessment: result.assessment, policy: view, monitoring: nil)
             }
             if case .applied = result.outcome {
                 performSideEffects(of: operation)
@@ -457,7 +517,7 @@ extension AppEngine {
         guard let pin, !pin.isEmpty else {
             return ChangeResult(outcome: .pinRequired, assessment: nil, policy: view, monitoring: nil)
         }
-        switch await verifyPin(pin) {
+        switch await verifyPin(pin, for: .replaceSelection) {
         case .success, .notSet:
             break
         case .incorrect(let attemptsBeforeLockout):
@@ -508,6 +568,10 @@ extension AppEngine {
             return selectionSummary(slot: slot, outcome: .reductionScheduled)
         case .applied:
             return selectionSummary(slot: slot, outcome: .applied)
+        case .vowKeyRequired:
+            // Nothing is parked: the user shows a key and chooses again.
+            context.selectionStore.remove(slot: slot, .pending)
+            return selectionSummary(slot: slot, outcome: .vowKeyRequired)
         default:
             context.selectionStore.remove(slot: slot, .pending)
             return selectionSummary(slot: slot, outcome: .failed, message: "The selection change could not be scheduled.")

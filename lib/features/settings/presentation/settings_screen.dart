@@ -132,6 +132,15 @@ class _ProtectionSection extends ConsumerWidget {
           ),
           const Divider(indent: SvSpacing.md),
           ListTile(
+            key: const Key('vowkeys-link'),
+            leading: const Icon(SvIcons.vowKey),
+            title: const Text('VowKeys'),
+            subtitle: const Text('An NFC tag or QR code to scan before weakening protection'),
+            trailing: const Icon(SvIcons.chevron),
+            onTap: () => context.go(Routes.vowKeys),
+          ),
+          const Divider(indent: SvSpacing.md),
+          ListTile(
             key: const Key('history-link'),
             leading: const Icon(SvIcons.clock),
             title: const Text('Change history'),
@@ -188,16 +197,45 @@ class _AccountabilitySection extends ConsumerWidget {
       child: Column(
         children: [
           ListTile(
+            key: const Key('partner-pin'),
             leading: const Icon(SvIcons.partner),
-            title: const Text('Partner PIN'),
+            title: Text(status.usesPartnerCodes ? 'Partner PIN instead of codes' : 'Partner PIN'),
             subtitle: Text(
-              status.isPinSet
+              status.usesPartnerCodes
+                  ? 'Your partner would type a PIN on this iPhone instead of reading you a code.'
+                  : status.isPinSet
                   ? 'Set. Weakening changes need this PIN before they can be requested.'
-                  : 'Not set. A trusted person can set one.',
+                  : 'Not set. A trusted person types a PIN here when you want to weaken protection.',
             ),
             trailing: const Icon(SvIcons.chevron),
             onTap: () => showPinSetupSheet(context, isChange: status.isPinSet),
           ),
+          const Divider(indent: SvSpacing.md),
+          ListTile(
+            key: const Key('partner-codes'),
+            leading: const Icon(SvIcons.pin),
+            title: const Text('Partner codes'),
+            subtitle: Text(
+              status.usesPartnerCodes
+                  ? 'Set. Weakening changes need the code your partner\'s authenticator app '
+                        'shows. Tap to move to a new phone or a new partner.'
+                  : 'Your partner adds ScrollVow to their own authenticator app once, in person, '
+                        'then approves changes by reading you a code, from anywhere.',
+            ),
+            trailing: const Icon(SvIcons.chevron),
+            onTap: () => _setUpPartnerCodes(context, ref, status),
+          ),
+          if (status.isPinSet) ...[
+            const Divider(indent: SvSpacing.md),
+            ListTile(
+              key: const Key('approvals-link'),
+              leading: const Icon(SvIcons.clock),
+              title: const Text('Approval history'),
+              subtitle: const Text('Every time your partner\'s approval was asked for'),
+              trailing: const Icon(SvIcons.chevron),
+              onTap: () => context.go(Routes.approvals),
+            ),
+          ],
           if (status.lockoutSeconds > 0)
             Padding(
               padding: const EdgeInsets.fromLTRB(SvSpacing.md, 0, SvSpacing.md, SvSpacing.sm),
@@ -212,8 +250,12 @@ class _AccountabilitySection extends ConsumerWidget {
             const Divider(indent: SvSpacing.md),
             ListTile(
               leading: const Icon(SvIcons.delete),
-              title: const Text('Remove the PIN'),
-              subtitle: const Text('Needs the current PIN, then follows the change delay.'),
+              title: Text(status.usesPartnerCodes ? 'Remove partner codes' : 'Remove the PIN'),
+              subtitle: Text(
+                status.usesPartnerCodes
+                    ? 'Needs a code from your partner, then follows the change delay.'
+                    : 'Needs the current PIN, then follows the change delay.',
+              ),
               onTap: () => runPolicyChange(
                 context,
                 ref,
@@ -224,12 +266,16 @@ class _AccountabilitySection extends ConsumerWidget {
             const Divider(indent: SvSpacing.md),
             ListTile(
               leading: const Icon(SvIcons.pin),
-              title: const Text('Forgotten PIN'),
+              title: Text(
+                status.usesPartnerCodes ? 'No way to reach your partner' : 'Forgotten PIN',
+              ),
               subtitle: Text(
                 status.resetPending && resetAt != null
                     ? 'A reset is under way and completes '
                           '${TimeFormat.moment(resetAt, now, use24Hour: use24HourTime(context))}. '
                           'The PIN stays in force until then.'
+                    : status.usesPartnerCodes
+                    ? 'Start a reset. It needs no code but always waits at least 72 hours.'
                     : 'Start a reset. It needs no PIN but always waits at least 72 hours.',
               ),
               onTap: status.resetPending
@@ -245,6 +291,39 @@ class _AccountabilitySection extends ConsumerWidget {
         ],
       ),
     );
+  }
+}
+
+Future<void> _setUpPartnerCodes(
+  BuildContext context,
+  WidgetRef ref,
+  AccountabilityStatus status,
+) async {
+  String? current;
+  if (status.isPinSet) {
+    current = await showPinEntrySheet(
+      context,
+      reason: 'Your partner enters their current PIN to switch to codes.',
+      partnerCodes: status.usesPartnerCodes,
+    );
+    if (current == null || !context.mounted) return;
+  }
+  final PinOperationResult result;
+  try {
+    result = await ref.read(gatewayProvider).setUpPartnerCodes(currentPin: current);
+  } on Object catch (error) {
+    if (context.mounted) showSvSnack(context, SvFailure.describe(error));
+    return;
+  }
+  ref.invalidate(accountabilityProvider);
+  if (!context.mounted) return;
+  switch (result.result) {
+    case PinResult.success:
+      showSvSnack(context, 'Partner codes are set up.');
+    case PinResult.cancelled:
+      break;
+    default:
+      showSvSnack(context, result.message ?? 'Nothing was changed.');
   }
 }
 
@@ -570,6 +649,24 @@ class _AboutSection extends ConsumerWidget {
             subtitle: const Text('Honest limits of blocking on iOS'),
             trailing: const Icon(SvIcons.chevron),
             onTap: () => context.go(Routes.limitations),
+          ),
+          const Divider(indent: SvSpacing.md),
+          ListTile(
+            key: const Key('backup-link'),
+            leading: const Icon(SvIcons.lock),
+            title: const Text('Back up'),
+            subtitle: const Text('An encrypted file you keep, for a new phone or a reinstall'),
+            trailing: const Icon(SvIcons.chevron),
+            onTap: () => context.go(Routes.backup),
+          ),
+          const Divider(indent: SvSpacing.md),
+          ListTile(
+            key: const Key('shortcuts-link'),
+            leading: const Icon(SvIcons.sparkle),
+            title: const Text('Shortcuts and Siri'),
+            subtitle: const Text('Start protection from an automation, never end it'),
+            trailing: const Icon(SvIcons.chevron),
+            onTap: () => context.go(Routes.shortcuts),
           ),
           const Divider(indent: SvSpacing.md),
           ListTile(

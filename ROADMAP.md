@@ -59,11 +59,15 @@ _Written, compiled and passing its automated tests on 1 December 2026 (CI run #4
 
 ### Phase 4: behaviour
 
+_Written on the branch `claude/project-thread-uyudyf` and passing its automated tests in CI ([DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md)); scenarios 43 to 49 in [docs/acceptance-tests.md](docs/acceptance-tests.md) wait for a signed build. VowPartner's signed in-person approvals became partner codes from any authenticator app: the same expiry and replay protection, and the partner needs nothing installed._
+
 - **VowReset**: alternatives to scrolling, recorded only when the user says so.
-- **VowPartner**: approval history, configurable requirements, signed in-person QR approvals with nonces, expiry and replay protection.
+- **VowPartner**: approval history; partner codes (RFC 6238) from the partner's own authenticator app, each accepted once.
 - **VowKey**: commodity NFC tags and QR codes as optional physical friction.
 
 ### Phase 5: experience
+
+_Written on `claude/project-thread-uyudyf` and passing its automated tests ([DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md)): a Today strip on Home, Shortcuts and Siri that can only add protection, a reason written at onboarding that goes on the shield, and an accessibility review of the screens added since Phase 2. A Watch app is left until a signed build exists. Widgets, a Live Activity, Plan tomorrow and Week in review were added after Phase 6 (see the changelog); none has been seen on a device. The palette was checked for contrast in Phase 2 and is kept._
 
 - Redesign: Today, Vows, Insights, Settings; a new palette checked for contrast; calm motion.
 - Onboarding built around a first commitment.
@@ -71,6 +75,8 @@ _Written, compiled and passing its automated tests on 1 December 2026 (CI run #4
 - Accessibility review; localization readiness.
 
 ### Phase 6: release preparation
+
+_Written on `claude/project-thread-uyudyf`: encrypted backup and restore, a dependency audit in CI, a security and performance review ([docs/security-review.md](docs/security-review.md)), App Store and TestFlight preparation ([docs/app-store.md](docs/app-store.md)), and the Safari decision (not built: see [docs/feature-matrix.md](docs/feature-matrix.md), row 21). Contribution guidelines were already in [CONTRIBUTING.md](CONTRIBUTING.md)._
 
 - Security and performance review; dependency audit; encrypted local backup and restore.
 - App Store and TestFlight preparation; contribution guidelines.
@@ -102,7 +108,7 @@ Made on 29 November 2026 at commit `93a0b3b`, by reading every Swift file, the b
 | A8 | **The real bridge has never carried a call.** The integration test replaces it with the simulated engine | Medium | `integration_test/` | Needs a signed build or an XCTest host; recorded as open |
 | A9 | **Status logic lives in the app target.** `makeStatus` decides between active, scheduled and degraded next to UIKit, where no test can reach it | Medium | `AppEngine.swift` | Phase 1. **Done**: replaced by the integrity monitor in the core |
 | A10 | **Repeated coverage allocation.** A 10,080-entry array is rebuilt for each schedule on every evaluation | Low | `WeekCoverage` | Measure on a device before changing; the extension's memory limit is the concern |
-| A11 | **No dependency advisory check in CI** | Low | Workflows | Phase 6 |
+| A11 | **No dependency advisory check in CI** | Low | Workflows | Phase 6. **Done**: `tool/check/dependency_audit.py` fails on advisories, retractions and discontinued packages |
 | A12 | **English only; iPhone only** | Product | Everywhere | Phase 5 |
 
 Not found: networking code, secrets in the repository, a path that removes a shield outside the reconciler, a log statement carrying a PIN, token or schedule name.

@@ -2,24 +2,34 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/vowkey/presentation/vow_keys_screen.dart';
+import '../features/accountability/presentation/approval_history_screen.dart';
+import '../features/reset/presentation/reset_screen.dart';
 import '../features/ai_assistant/presentation/assistant_screen.dart';
 import '../features/budgets/presentation/budgets_screen.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
 import '../features/health/presentation/health_screen.dart';
 import '../features/history/presentation/change_history_screen.dart';
 import '../features/insights/presentation/insights_screen.dart';
+import '../features/insights/presentation/week_review_screen.dart';
 import '../features/lifesync/presentation/lifesync_screen.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/protection/presentation/protection_controllers.dart';
 import '../features/protection/presentation/recovery.dart';
+import '../features/schedules/domain/routine_ideas.dart';
 import '../features/schedules/domain/schedule_models.dart';
 import '../features/schedules/presentation/blocked_lists_screen.dart';
+import '../features/schedules/presentation/routine_ideas_screen.dart';
 import '../features/schedules/presentation/schedule_editor_screen.dart';
 import '../features/schedules/presentation/schedule_screen.dart';
 import '../features/schedules/presentation/simulation_screen.dart';
+import '../features/schedules/presentation/step_up_screen.dart';
+import '../features/backup/presentation/backup_screen.dart';
+import '../features/backup/presentation/restore_screen.dart';
 import '../features/settings/presentation/about_screens.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/vows/presentation/focus_session_screen.dart';
+import '../features/vows/presentation/plan_tomorrow_screen.dart';
 import '../features/vows/presentation/vow_detail_screen.dart';
 import '../features/vows/presentation/vow_editor_screen.dart';
 import '../features/vows/presentation/vows_screen.dart';
@@ -65,7 +75,11 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       GoRoute(path: Routes.loading, builder: (context, state) => const _LoadingScreen()),
-      GoRoute(path: Routes.onboarding, builder: (context, state) => const OnboardingScreen()),
+      GoRoute(
+        path: Routes.onboarding,
+        builder: (context, state) => const OnboardingScreen(),
+        routes: [GoRoute(path: 'restore', builder: (context, state) => const RestoreScreen())],
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) => _HomeShell(navigationShell: navigationShell),
         branches: [
@@ -76,6 +90,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (context, state) => const DashboardScreen(),
                 routes: [
                   GoRoute(path: 'health', builder: (context, state) => const HealthScreen()),
+                  GoRoute(path: 'reset', builder: (context, state) => const ResetScreen()),
                 ],
               ),
             ],
@@ -88,8 +103,16 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: 'edit',
+                    builder: (context, state) => switch (state.extra) {
+                      final RoutineIdea idea => ScheduleEditorScreen(template: idea.schedule),
+                      final extra => ScheduleEditorScreen(existing: extra as FocusSchedule?),
+                    },
+                  ),
+                  GoRoute(path: 'ideas', builder: (context, state) => const RoutineIdeasScreen()),
+                  GoRoute(
+                    path: 'stepup/:scheduleId',
                     builder: (context, state) =>
-                        ScheduleEditorScreen(existing: state.extra as FocusSchedule?),
+                        StepUpScreen(scheduleId: state.pathParameters['scheduleId']!),
                   ),
                   GoRoute(path: 'preview', builder: (context, state) => const SimulationScreen()),
                   GoRoute(path: 'lists', builder: (context, state) => const BlockedListsScreen()),
@@ -109,6 +132,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   // as a vow.
                   GoRoute(path: 'new', builder: (context, state) => const VowEditorScreen()),
                   GoRoute(path: 'focus', builder: (context, state) => const FocusSessionScreen()),
+                  GoRoute(
+                    path: 'tomorrow',
+                    builder: (context, state) => const PlanTomorrowScreen(),
+                  ),
                   GoRoute(
                     path: ':vowId',
                     builder: (context, state) =>
@@ -139,6 +166,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (context, state) => const InsightsScreen(),
                 routes: [
                   GoRoute(path: 'assistant', builder: (context, state) => const AssistantScreen()),
+                  GoRoute(path: 'week', builder: (context, state) => const WeekReviewScreen()),
                 ],
               ),
             ],
@@ -154,6 +182,13 @@ final routerProvider = Provider<GoRouter>((ref) {
                     builder: (context, state) => const LimitationsScreen(),
                   ),
                   GoRoute(path: 'privacy', builder: (context, state) => const PrivacyScreen()),
+                  GoRoute(path: 'shortcuts', builder: (context, state) => const ShortcutsScreen()),
+                  GoRoute(path: 'backup', builder: (context, state) => const BackupScreen()),
+                  GoRoute(path: 'vowkeys', builder: (context, state) => const VowKeysScreen()),
+                  GoRoute(
+                    path: 'approvals',
+                    builder: (context, state) => const ApprovalHistoryScreen(),
+                  ),
                   GoRoute(path: 'recovery', builder: (context, state) => const RecoveryScreen()),
                   GoRoute(
                     path: 'history',

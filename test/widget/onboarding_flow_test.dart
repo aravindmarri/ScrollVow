@@ -188,6 +188,38 @@ void main() {
     expect(find.text('Active'), findsOneWidget);
   });
 
+  testWidgets('a reason written at the review goes on the shield once activated', (tester) async {
+    usePhoneSurface(tester);
+    await harness.pumpApp(tester);
+    await _toAuthorization(tester);
+    await _tapKey(tester, 'authorize-button');
+    await _next(tester); // office
+    await _next(tester); // sleep
+    await _next(tester); // selection
+    await _tapKey(tester, 'choose-apps-button');
+    await letSnackBarsExpire(tester);
+    await _next(tester); // strict mode
+    await _next(tester); // review
+
+    final field = find.byKey(const Key('first-reason'));
+    await tester.ensureVisible(field);
+    await tester.enterText(field, 'More evenings with the kids');
+    await settle(tester);
+    expect(
+      harness.gateway.approvedShieldMessages,
+      isEmpty,
+      reason: 'nothing is kept before activation',
+    );
+
+    await _tapKey(tester, 'confirm-activation');
+    await _next(tester);
+
+    expect((await harness.gateway.getPolicy()).isActivated, isTrue);
+    expect(harness.gateway.approvedShieldMessages.map((message) => message.text), [
+      'More evenings with the kids',
+    ]);
+  });
+
   testWidgets('back returns to the previous step without losing answers', (tester) async {
     usePhoneSurface(tester);
     await harness.pumpApp(tester);

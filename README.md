@@ -11,7 +11,7 @@ ScrollVow is a free, open-source iPhone app that blocks the apps and websites yo
 Everything stays on the device. There is no account, no server, no analytics, no advertising and no subscription.
 
 > [!IMPORTANT]
-> **Project status: it builds and its automated tests pass; it is not yet proven.** The code in this repository was written on a Windows machine without Flutter, Xcode or an iPhone available. In CI the unsigned iOS app builds with its four extensions, the Swift rule engine and the Dart code pass all of their tests, and the interface runs through onboarding on an iOS simulator against a simulated engine. It has never been signed or run on an iPhone, so whether it blocks anything is still unproven. [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) says exactly what exists, what has been checked and what still has to be proven. Do not rely on ScrollVow to block anything until the acceptance tests in [docs/acceptance-tests.md](docs/acceptance-tests.md) have passed on a real iPhone.
+> **Project status: it builds and its automated tests pass; it is not yet proven.** The code in this repository was written on a Windows machine without Flutter, Xcode or an iPhone available. In CI the unsigned iOS app builds with its five extensions, the Swift rule engine and the Dart code pass all of their tests, and the interface runs through onboarding on an iOS simulator against a simulated engine. It has never been signed or run on an iPhone, so whether it blocks anything is still unproven. [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) says exactly what exists, what has been checked and what still has to be proven. Do not rely on ScrollVow to block anything until the acceptance tests in [docs/acceptance-tests.md](docs/acceptance-tests.md) have passed on a real iPhone.
 
 ## How it works
 
@@ -70,17 +70,28 @@ If you need a barrier you cannot remove yourself, have someone you trust set a S
 
 | Area | What is implemented in code |
 | --- | --- |
-| Onboarding | Eight steps: welcome, privacy, Screen Time access, office hours, sleeping hours, what to block, strict mode, review and activate |
+| Onboarding | Eight steps: welcome, privacy, Screen Time access, office hours, sleeping hours, what to block, strict mode, review and activate, with your reason kept for the shield. Or restore from an encrypted backup |
+| Today | A strip of the day on Home: protected stretches, now, and what is left |
 | Schedules | Office, sleep, study, gym and custom schedules; several windows each; overnight windows; weekly timeline; overlap handling |
+| Ready-made routines | Six common ways to protect time, from a phone-free first hour to a quiet Sunday, each opened in the editor to fit your day before it is saved |
+| Step up gradually | A schedule that grows a little every week until it reaches the length you choose, for anyone who has tried going cold turkey and given up |
 | Blocked lists | The main list and up to eight named ones, so different hours can block different things. Only names and counts are kept outside Apple's picker |
 | Vows | Commitments of 1 to 365 days or open-ended, each with its own schedules, mode (Mindful, Focus or Vow) and change delay. Weakening a vow waits for its delay; strengthening applies at once. Milestones, a private journal, and lines to your future self (FutureMe) shown on the shield while that vow is blocking |
 | Focus now | A session from this minute for 25 minutes to 3 hours, held to by default |
+| Plan tomorrow | Tonight, choose tomorrow's focus blocks and what they are for; they become a one-day vow, and your line is shown on the shield during them |
+| Week in review | The last seven days beside the seven before, in plain sentences: time protected, times you turned back, delays that changed your mind, plans kept. Then one line for next week, shown on the shield |
 | Change history | A record on the phone of every change requested, what waited, what was cancelled and what applied |
 | Preview | The next seven days, hour by hour, with waiting changes, overlaps, short gaps and clock changes, worked out by the rules that enforce. Also for an edit that has not been saved yet |
 | Enforcement | A native shield store per blocked list, daily DeviceActivity wake-ups, whole-policy reconciliation, fail-closed when configuration is unreadable |
 | Protection health | One report that keeps apart what the plan intends, what the app's own settings read back, and whether iOS has been seen to draw a shield, with a remedy wherever the app can offer one |
 | Strict mode | Delayed reductions measured with a monotonic clock, one pending change per target, cancel at any time, conservative handling of clock and time-zone changes |
-| Partner PIN | Optional accountability PIN held by someone else: PBKDF2 in the Keychain, rate limiting, delayed recovery. It gates requests; it never unlocks anything |
+| Partner PIN or codes | Optional accountability held by someone else: a PIN typed on this phone, or six-digit codes from the partner's own authenticator app (RFC 6238, offline, each accepted once), so they can approve from anywhere without installing ScrollVow. Rate limiting, delayed recovery, and an approval history. It gates requests; it never unlocks anything |
+| VowKey | Up to three NFC tags or printed QR codes; once registered, weakening protection needs one scanned within two minutes |
+| Instead of scrolling | Alternatives in your own words; "Did it" records one, with counts and days in a row |
+| Shortcuts and Siri | Start a focus session or check protection, from an automation if you like. No action can weaken protection |
+| Widgets | Home Screen and Lock Screen: protected now and until when, or what comes next. Only the kind of protection is shown, never a schedule's name |
+| Live Activity | While protection is on, the Lock Screen and Dynamic Island count down to its end. Started when you open ScrollVow during a window; only the kind of protection is shown |
+| Backup | A file sealed with your passphrase (AES-256-GCM), kept wherever you choose; restored only as a first activation |
 | Shield | Custom shield with a single "Go Back" button and messages you approved |
 | Websites | Domains chosen in Apple's picker, shielded by iOS |
 | Insights | Local statistics from ScrollVow's own records, charts, Apple's Screen Time report panel |
@@ -93,7 +104,7 @@ If you need a barrier you cannot remove yourself, have someone you trust set a S
 
 - iPhone with iOS 17 or later. The Apple Intelligence features need iOS 26 or later on a supported device and are entirely optional.
 - To build: Flutter 3.50 or later. The iOS app itself can only be built on macOS with Xcode 26; this repository's GitHub Actions workflow does that for you.
-- To install on a phone: an Apple Developer Program membership. Apple offers the Family Controls capability to paid members only, for development; distributing through TestFlight or the App Store additionally needs Apple's approval for the app and each of its four extensions. See [docs/family-controls-entitlement.md](docs/family-controls-entitlement.md).
+- To install on a phone: an Apple Developer Program membership. Apple offers the Family Controls capability to paid members only, for development; distributing through TestFlight or the App Store additionally needs Apple's approval for the app and each of its four Screen Time extensions (the widget extension does not use Family Controls). See [docs/family-controls-entitlement.md](docs/family-controls-entitlement.md).
 
 ## Getting started
 
@@ -147,7 +158,7 @@ docs/                    Architecture, setup, signing, privacy, limits, testing
 | [CHANGELOG.md](CHANGELOG.md) | What changed |
 | [docs/architecture.md](docs/architecture.md) | Components, data flow, enforcement and strict-mode design |
 | [docs/testing.md](docs/testing.md) | Test layers and how to run them |
-| [docs/acceptance-tests.md](docs/acceptance-tests.md) | Twenty-eight scenarios to run on a physical iPhone |
+| [docs/acceptance-tests.md](docs/acceptance-tests.md) | Fifty-nine scenarios to run on a physical iPhone |
 | [docs/protection-integrity.md](docs/protection-integrity.md) | Protection health: what the app can and cannot know about its own blocking |
 | [docs/known-limitations.md](docs/known-limitations.md) | What iOS does not allow, and what is unverified |
 | [docs/threat-model.md](docs/threat-model.md) | What ScrollVow defends against, and what it does not |
@@ -155,6 +166,8 @@ docs/                    Architecture, setup, signing, privacy, limits, testing
 | [docs/apple-intelligence.md](docs/apple-intelligence.md) | The optional on-device AI features and their guard rails |
 | [docs/recovery.md](docs/recovery.md) | Getting out of every stuck state |
 | [docs/release-checklist.md](docs/release-checklist.md) | What must be true before a release |
+| [docs/app-store.md](docs/app-store.md) | App Store and TestFlight preparation |
+| [docs/security-review.md](docs/security-review.md) | The Phase 6 security and performance review |
 | [PRIVACY.md](PRIVACY.md) · [SECURITY.md](SECURITY.md) · [CONTRIBUTING.md](CONTRIBUTING.md) | Policies |
 
 ## Privacy

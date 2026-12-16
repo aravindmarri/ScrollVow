@@ -6,6 +6,76 @@ Entries say what changed in the code. Whether a change has been compiled, tested
 
 ## Unreleased
 
+### After Phase 6: widgets
+
+#### Added
+
+- **Widgets** for the Home Screen (small) and the Lock Screen (rectangular, circular, inline): protected now and until when, or free and what comes next. A new WidgetKit extension, `SVWidgetExtension`, reads the policy from the App Group and works it out with the evaluator that enforces (`WidgetSnapshot`); its timeline turns over at each boundary of the next day. Only the kind of protection is shown, never a schedule's or vow's own name. The app reloads the widgets after every change it saves.
+- **Plan tomorrow**, from Vows and, after 18:00, from Home: up to four focus blocks for tomorrow and a line about what they are for. Saved as a one-day Focus vow made tonight, optionally held for an hour against weakening; the line is shown on the shield during the blocks. Adding time later applies at once; taking it away waits.
+- **Week in review**, from Insights: the last seven days beside the seven before, in a few plain sentences and the counts behind them (time protected, days held, times you turned back from a blocked app, things done instead of scrolling, weakening changes cancelled during their wait, planned days kept). Counted from what the phone recorded; nothing is estimated or scored. Offered on Home on Sunday evening and Monday. One line for next week can be put on the blocked-app screen from there, and the summary can be copied as plain text, with no names in it, to send to someone who helps.
+- **Live Activity** on the Lock Screen and in the Dynamic Island while a window that ends within eight hours is on: the kind of protection, its end, and a countdown that runs without the app. Drawn by the widget extension, started by the app the next time it is opened during the window (iOS allows no other way without a server), updated when the end moves and ended when nothing protects. Only the kind of protection is shown. It can be turned off for ScrollVow in iOS Settings.
+- **Ready-made routines**, from Schedule: six starting points (phone-free first hour, deep work mornings, screen-free dinner, wind down before bed, study evenings, quiet Sunday), each opened in the schedule editor to adjust before anything is saved. Routines whose exact hours are already protected say so.
+- **Step up gradually**, from a schedule's editor: the schedule grows by 10, 15 or 30 minutes a week, starting earlier or ending later, until each window reaches a length you choose (up to 12 hours). Each step only adds protection, so it applies at once through the engine and is recorded in the change history. Steps are taken when the app is opened, and missed weeks are caught up then. Plans are kept on the phone and are not part of the backup.
+- Device scenarios 55 to 59.
+
+#### Changed
+
+- Six targets: the widget extension needs the App Group and not Family Controls; the bundle check and the signed workflow know this.
+
+### Phase 6: release preparation
+
+#### Added
+
+- **Encrypted backup**, under Settings → Back up: the configuration sealed with a passphrase given twice (AES-256-GCM, key from PBKDF2-HMAC-SHA256 with 600,000 rounds), offered through the share sheet. It holds schedules, vows, list names, daily limits, settings, shield messages and alternatives to scrolling; never which apps are blocked, the partner PIN or codes, VowKeys or history.
+- **Restore from a backup**, on the welcome screen: pick the file, enter the passphrase, see what it holds, allow Screen Time access, choose the apps again, confirm. Only before protection is active, and through the usual activation checks.
+- **Dependency audit** in CI (`tool/check/dependency_audit.py`): a package with a security advisory, a retracted version or a discontinued package fails the build.
+- [docs/security-review.md](docs/security-review.md) and [docs/app-store.md](docs/app-store.md).
+- Device scenarios 53 and 54.
+
+#### Changed
+
+- The bridge has 48 calls: `exportBackup`, `pickBackup` and `openBackup` were added.
+- The privacy policy lists the partner secret, VowKey digests, the approval history, alternatives to scrolling and the backup export.
+
+#### Decided
+
+- No Safari Web Extension: it would have to read the pages a person visits, and Screen Time already shields chosen domains in Safari.
+
+### Phase 5: experience
+
+#### Added
+
+- **Today** on Home: a 24-hour strip with the protected stretches of the day and a marker for now, and in words "Protected now, until 17:00", "Free until 21:00" and the protection left today. Read out as one sentence by VoiceOver.
+- **Shortcuts and Siri**: *Start a focus session* (5 to 240 minutes on the main list) and *Check protection* (yes or no, with a sentence). Both work from automations, for example when arriving somewhere or when a Focus turns on. There is no action that weakens protection. Explained under Settings → Shortcuts and Siri.
+- **Your reason**, on onboarding's review: why this matters, in the user's words, kept as a shield message once activated.
+- An accessibility review of every screen added since Phase 2: the iOS tap target and label guidelines, and layout at text scales 1.3 and 2.0 (28 new tests).
+- Device scenarios 50 to 52.
+
+#### Not done
+
+- Widgets, Live Activities and an Apple Watch app: each is a new target that cannot be tried without a signed build.
+
+### Phase 4: behaviour
+
+#### Added
+
+- **VowReset**, from Home → Instead of scrolling: a list of things to do instead, in the user's own words, with six starters offered once and up to 12 in all. "Did it" records an entry, with an undo; nothing is recorded by itself. The screen counts today, the last 7 and 28 days, days in a row and the alternative done most often. Entries keep the label they were recorded with and are kept for 90 days.
+- **VowKey**, under Settings → VowKeys: up to three NFC tags or printed QR codes as physical friction. Once one is registered, every change that weakens active protection, taking items off a list in use included, asks for a key to be scanned within two minutes; a showing counts for one change, and the change still waits for its delay. Removing a key needs a key. "I lost my VowKeys" forgets every key after 72 hours. Only a salted SHA-256 digest of what a tag or code holds is kept, in the Keychain.
+- A native scanner: AVFoundation for QR codes, Core NFC (`NFCNDEFReaderSession`) for tags. No new runtime packages.
+- **VowPartner codes**, under Settings → Partner codes: instead of a PIN, the partner can approve with the six-digit code from their own authenticator app (standard RFC 6238 TOTP). Set up offline: the secret is created and shown natively, once, as a QR code and text, and is kept only in the Keychain; setup finishes only when the partner types a matching code. Each 30-second code is accepted once. The PIN's rate limits, removal delay and 72-hour forgotten-credential reset all apply.
+- **Approval history**, under Settings: the last 100 partner checks with their time, method, result and kind of change. No code or PIN is kept.
+- Device scenarios 43 to 49 in [docs/acceptance-tests.md](docs/acceptance-tests.md).
+
+#### Changed
+
+- The bridge has 45 calls: six VowKey calls and two VowPartner calls were added; the accountability status says whether codes are in use. A change preview says whether a VowKey is needed, and change and selection outcomes include "VowKey required".
+- The Flutter database is at schema version 5 (alternatives and resets) and upgrades in place.
+- The Info.plist carries `NSCameraUsageDescription` and `NFCReaderUsageDescription`; the app's entitlements name the NDEF reader format.
+
+#### Not done
+
+- Signed in-person QR approvals with nonces, as first planned, were replaced by partner codes: they need the partner to have ScrollVow, and codes from any authenticator app give the same expiry and replay protection with nothing to install. Several partners and per-vow partners are not built.
+
 ### Phase 3: offline intelligence
 
 #### Added

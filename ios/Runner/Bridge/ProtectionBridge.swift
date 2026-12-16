@@ -16,6 +16,9 @@ import UIKit
 final class ProtectionBridge: ProtectionHostApi {
     private let engine: AppEngine
     private let calendars = CalendarReader()
+    private let partnerSetup = PartnerCodeSetupPresenter()
+    /// The backup file picked last, until it opens or another is picked.
+    private var pickedBackup: Data?
 
     init(engine: AppEngine) {
         self.engine = engine
@@ -114,6 +117,7 @@ final class ProtectionBridge: ProtectionHostApi {
                 isReduction: false,
                 willBeDelayed: false,
                 requiresPin: false,
+                requiresVowKey: false,
                 delaySeconds: 0,
                 reasons: [],
                 removedMinutesPerWeek: 0,
@@ -129,6 +133,7 @@ final class ProtectionBridge: ProtectionHostApi {
                 isReduction: false,
                 willBeDelayed: false,
                 requiresPin: false,
+                requiresVowKey: false,
                 delaySeconds: 0,
                 reasons: [],
                 removedMinutesPerWeek: 0,
@@ -141,6 +146,7 @@ final class ProtectionBridge: ProtectionHostApi {
             isReduction: assessment.isReduction,
             willBeDelayed: assessment.willBeDelayed,
             requiresPin: preview.requiresPin,
+            requiresVowKey: preview.requiresVowKey,
             delaySeconds: Int64(assessment.delaySeconds.rounded()),
             reasons: assessment.reasons.map(\.dto),
             removedMinutesPerWeek: Int64(assessment.removedMinutesPerWeek),
@@ -193,6 +199,7 @@ final class ProtectionBridge: ProtectionHostApi {
         let reset = engine.policyView().policy.pendingChanges.first { $0.operation.kind == .removeAccountabilityPin }
         return AccountabilityStatusDto(
             isPinSet: status.isPinSet,
+            usesPartnerCodes: status.method == .code,
             failedAttempts: Int64(status.failedAttempts),
             lockoutSeconds: Int64(status.lockoutRemaining.rounded(.up)),
             resetPending: reset != nil,
@@ -206,6 +213,75 @@ final class ProtectionBridge: ProtectionHostApi {
 
     func verifyAccountabilityPin(pin: String) async throws -> PinOperationResultDto {
         await engine.verifyPin(pin).dto
+    }
+
+    func setUpPartnerCodes(currentPin: String?) async throws -> PinOperationResultDto {
+        // A credential already set must be right before anything is shown,
+        // so a wrong one never reveals a new secret.
+        if engine.pinVault.isPinSet {
+            guard let currentPin, !currentPin.isEmpty else { return PinSetResult.currentPinRequired.dto }
+            let verification = await engine.verifyPin(currentPin)
+            guard verification == .success else { return verification.dto }
+        }
+        let secret = PartnerCode.randomSecret()
+        guard let code = await partnerSetup.present(secret: secret) else {
+            return PinOperationResultDto(result: .cancelled, lockoutSeconds: 0, attemptsBeforeLockout: 0, message: nil)
+        }
+        // The current credential was checked above. The vault checks the
+        // confirmation code again; if it has gone stale, nothing changes.
+        let result = await engine.storePartnerSecret(secret, confirmationCode: code)
+        if result != .success && result != .storageFailure {
+            return PinOperationResultDto(
+                result: .invalidFormat,
+                lockoutSeconds: 0,
+                attemptsBeforeLockout: 0,
+                message: "The code expired before it was saved. Nothing was changed; try again."
+            )
+        }
+        return result.dto
+    }
+
+    func getPartnerApprovals() async throws -> [PartnerApprovalDto] {
+        engine.partnerApprovals().map(\.dto)
+    }
+
+    // MARK: Encrypted backup
+
+    func exportBackup(contents: String, passphrase: String) async throws -> Bool {
+        guard BackupSeal.isAcceptable(passphrase: passphrase) else { return false }
+        // Key stretching takes a moment; keep it off the main thread.
+        let plain = Data(contents.utf8)
+        let sealed = await Task.detached(priority: .userInitiated) {
+            BackupSeal.seal(plain, passphrase: passphrase)
+        }.value
+        guard let sealed else { return false }
+        let day = Date().formatted(.iso8601.year().month().day())
+        return await BackupFiles.share(sealed, named: "ScrollVow backup \(day).scrollvow")
+    }
+
+    func pickBackup() async throws -> Bool {
+        pickedBackup = await BackupFiles.pick()
+        return pickedBackup != nil
+    }
+
+    func openBackup(passphrase: String) async throws -> BackupOpenResultDto {
+        guard let file = pickedBackup else { return BackupOpenResultDto(outcome: .noFile, contents: nil) }
+        let result = await Task.detached(priority: .userInitiated) {
+            BackupSeal.open(file, passphrase: passphrase)
+        }.value
+        switch result {
+        case .success(let data):
+            pickedBackup = nil
+            guard let text = String(data: data, encoding: .utf8) else {
+                return BackupOpenResultDto(outcome: .notABackup, contents: nil)
+            }
+            return BackupOpenResultDto(outcome: .opened, contents: text)
+        case .failure(.notABackup):
+            pickedBackup = nil
+            return BackupOpenResultDto(outcome: .notABackup, contents: nil)
+        case .failure(.cannotOpen):
+            return BackupOpenResultDto(outcome: .cannotOpen, contents: nil)
+        }
     }
 
     // MARK: History
@@ -308,6 +384,71 @@ final class ProtectionBridge: ProtectionHostApi {
 
     // Read only. What is read goes straight back to Flutter and is not kept,
     // logged or exported here.
+
+    // MARK: VowKey
+
+    private func vowKeyStatus() -> VowKeyStatusDto {
+        let service = engine.vowKeys
+        service.applyDueReset()
+        let ring = service.ring()
+        return VowKeyStatusDto(
+            keys: ring.keys.map(\.dto),
+            nfcAvailable: VowKeyScanner.isNFCAvailable,
+            cameraAvailable: VowKeyScanner.isCameraAvailable,
+            resetDueAtMs: ring.resetDueAt.map(epochMilliseconds)
+        )
+    }
+
+    private func vowKeyResult(_ outcome: VowKeyService.Outcome) -> VowKeyResultDto {
+        var dto = VowKeyOutcomeDto.done
+        var message: String?
+        switch outcome {
+        case .done:
+            dto = .done
+        case .cancelled:
+            dto = .cancelled
+        case .unavailable(let text):
+            dto = .unavailable
+            message = text
+        case .notRecognised:
+            dto = .notRecognised
+            message = "That is not one of your VowKeys."
+        case .rejected(let text):
+            dto = .rejected
+            message = text
+        }
+        return VowKeyResultDto(outcome: dto, status: vowKeyStatus(), message: message)
+    }
+
+    func getVowKeyStatus() async throws -> VowKeyStatusDto {
+        vowKeyStatus()
+    }
+
+    func registerVowKey(kind: VowKeyKindDto, name: String) async throws -> VowKeyResultDto {
+        let outcome = await engine.vowKeys.register(kind: kind.model, name: name)
+        if case .done = outcome { engine.log(.notice, "vowkey", "registered") }
+        return vowKeyResult(outcome)
+    }
+
+    func presentVowKey(kind: VowKeyKindDto) async throws -> VowKeyResultDto {
+        vowKeyResult(await engine.vowKeys.present(kind: kind.model))
+    }
+
+    func removeVowKey(id: String) async throws -> VowKeyResultDto {
+        let outcome = engine.vowKeys.remove(id: id)
+        if case .done = outcome { engine.log(.notice, "vowkey", "removed") }
+        return vowKeyResult(outcome)
+    }
+
+    func requestVowKeyReset() async throws -> VowKeyResultDto {
+        let outcome = engine.vowKeys.requestReset()
+        if case .done = outcome { engine.log(.notice, "vowkey", "reset requested") }
+        return vowKeyResult(outcome)
+    }
+
+    func cancelVowKeyReset() async throws -> VowKeyResultDto {
+        vowKeyResult(engine.vowKeys.cancelReset())
+    }
 
     func getCalendarAccess() async throws -> CalendarAccessDto {
         calendars.access().dto

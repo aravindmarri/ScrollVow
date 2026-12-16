@@ -7,6 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/sv_logo.dart';
 import '../../../shared/widgets/sv_widgets.dart';
 import '../../protection/presentation/protection_controllers.dart';
+import '../../settings/presentation/shield_messages_controller.dart';
 import '../domain/onboarding_draft.dart';
 import 'onboarding_controller.dart';
 import 'onboarding_steps.dart';
@@ -40,6 +41,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final draft = ref.read(onboardingDraftProvider);
     final controller = ref.read(policyProvider.notifier);
     final logger = ref.read(loggerProvider);
+    // Read now: once activation succeeds the router leaves this screen.
+    final messages = ref.read(shieldMessagesProvider.notifier);
     setState(() {
       _activating = true;
       _activationError = null;
@@ -49,6 +52,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       if (!mounted) return;
       if (result.outcome == PolicyChangeOutcome.applied) {
         logger.notice('onboarding', 'protection activated');
+        if (draft.reason.trim().isNotEmpty) {
+          // A line the user wrote is theirs to have on the shield; a failure
+          // here leaves protection as it is and the reason can be added later
+          // in Settings.
+          try {
+            await messages.approve(draft.reason, fromModel: false);
+          } on Object catch (error) {
+            logger.failure('onboarding', 'reason', error);
+          }
+        }
         // The router reacts to the activated policy and leaves onboarding.
         return;
       }

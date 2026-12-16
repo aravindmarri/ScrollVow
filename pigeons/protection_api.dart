@@ -86,6 +86,9 @@ enum SelectionOutcomeDto {
   limitExceeded,
   unauthorized,
   failed,
+
+  /// A VowKey must be shown before items can be taken off a list in use.
+  vowKeyRequired,
 }
 
 class SelectionSummaryDto {
@@ -447,6 +450,9 @@ enum PolicyChangeOutcomeDto {
   pinInvalid,
   pinLockedOut,
   unauthorized,
+
+  /// A VowKey must be shown before this change.
+  vowKeyRequired,
 }
 
 class PolicyChangeResultDto {
@@ -479,6 +485,7 @@ class PolicyChangePreviewDto {
     required this.isReduction,
     required this.willBeDelayed,
     required this.requiresPin,
+    required this.requiresVowKey,
     required this.delaySeconds,
     required this.reasons,
     required this.removedMinutesPerWeek,
@@ -490,6 +497,7 @@ class PolicyChangePreviewDto {
   bool isReduction;
   bool willBeDelayed;
   bool requiresPin;
+  bool requiresVowKey;
   int delaySeconds;
   List<ReductionReasonDto> reasons;
   int removedMinutesPerWeek;
@@ -830,10 +838,15 @@ class AccountabilityStatusDto {
     required this.failedAttempts,
     required this.lockoutSeconds,
     required this.resetPending,
+    required this.usesPartnerCodes,
     this.resetEffectiveAtMs,
   });
 
   bool isPinSet;
+
+  /// The partner approves with codes from their authenticator app rather
+  /// than a PIN typed on this iPhone.
+  bool usesPartnerCodes;
   int failedAttempts;
   int lockoutSeconds;
   bool resetPending;
@@ -848,6 +861,7 @@ enum PinResultDto {
   notSet,
   currentPinRequired,
   failed,
+  cancelled,
 }
 
 class PinOperationResultDto {
@@ -861,6 +875,74 @@ class PinOperationResultDto {
   PinResultDto result;
   int lockoutSeconds;
   int attemptsBeforeLockout;
+  String? message;
+}
+
+enum PartnerApprovalResultDto { approved, refused, lockedOut }
+
+/// One time the partner's approval was asked for. No PIN, code or secret.
+class PartnerApprovalDto {
+  PartnerApprovalDto({required this.atMs, required this.result, required this.byCode, this.kind});
+
+  int atMs;
+  PartnerApprovalResultDto result;
+  bool byCode;
+  PolicyOperationKindDto? kind;
+}
+
+// ---------------------------------------------------------------------------
+// Encrypted backup
+// ---------------------------------------------------------------------------
+
+enum BackupOpenOutcomeDto { opened, noFile, notABackup, cannotOpen }
+
+/// The result of opening the backup file picked last. `contents` is set only
+/// when it opened.
+class BackupOpenResultDto {
+  BackupOpenResultDto({required this.outcome, this.contents});
+
+  BackupOpenOutcomeDto outcome;
+  String? contents;
+}
+
+// ---------------------------------------------------------------------------
+// VowKey: NFC tags and QR codes as friction
+// ---------------------------------------------------------------------------
+enum VowKeyKindDto { nfc, qr }
+
+class VowKeyDto {
+  VowKeyDto({required this.id, required this.name, required this.kind, required this.addedAtMs});
+
+  String id;
+  String name;
+  VowKeyKindDto kind;
+  int addedAtMs;
+}
+
+class VowKeyStatusDto {
+  VowKeyStatusDto({
+    required this.keys,
+    required this.nfcAvailable,
+    required this.cameraAvailable,
+    this.resetDueAtMs,
+  });
+
+  /// Names and kinds only: what a tag or code holds never crosses the bridge.
+  List<VowKeyDto> keys;
+  bool nfcAvailable;
+  bool cameraAvailable;
+
+  /// When "I lost my VowKeys" forgets every key. `null` without a request.
+  int? resetDueAtMs;
+}
+
+enum VowKeyOutcomeDto { done, cancelled, unavailable, notRecognised, rejected }
+
+class VowKeyResultDto {
+  VowKeyResultDto({required this.outcome, required this.status, this.message});
+
+  VowKeyOutcomeDto outcome;
+  VowKeyStatusDto status;
   String? message;
 }
 
@@ -1169,6 +1251,57 @@ abstract class ProtectionHostApi {
 
   @async
   PinOperationResultDto verifyAccountabilityPin(String pin);
+
+  /// Shows the partner a new secret for their authenticator app (natively;
+  /// it never crosses the bridge) and switches to codes once their app's
+  /// code matches. Replacing a PIN or codes needs the current one.
+  @async
+  PinOperationResultDto setUpPartnerCodes(String? currentPin);
+
+  /// Every time the partner's approval was asked for, newest first.
+  @async
+  List<PartnerApprovalDto> getPartnerApprovals();
+
+  // Encrypted backup ---------------------------------------------------------
+  /// Seals `contents` with the passphrase (AES-256-GCM, PBKDF2) and offers
+  /// the file through the share sheet. False if the passphrase is too short,
+  /// sealing failed, or the user did not keep the file.
+  @async
+  bool exportBackup(String contents, String passphrase);
+
+  /// Lets the user pick a backup file in Files and holds it in memory for
+  /// `openBackup`. False if they cancelled or the file is too large.
+  @async
+  bool pickBackup();
+
+  /// Opens the file picked last. Only reads: restoring is an activation the
+  /// Flutter side asks for separately, so it goes through the usual checks.
+  @async
+  BackupOpenResultDto openBackup(String passphrase);
+
+  // VowKey -------------------------------------------------------------------
+  @async
+  VowKeyStatusDto getVowKeyStatus();
+
+  /// Scans a new key and registers it. Adding friction never waits.
+  @async
+  VowKeyResultDto registerVowKey(VowKeyKindDto kind, String name);
+
+  /// Scans a key; a registered one counts for the next weakening change,
+  /// once, within two minutes.
+  @async
+  VowKeyResultDto presentVowKey(VowKeyKindDto kind);
+
+  /// Needs a key shown first, like any weakening change.
+  @async
+  VowKeyResultDto removeVowKey(String id);
+
+  /// "I lost my VowKeys": every key is forgotten after 72 hours.
+  @async
+  VowKeyResultDto requestVowKeyReset();
+
+  @async
+  VowKeyResultDto cancelVowKeyReset();
 
   // History ------------------------------------------------------------------
   @async

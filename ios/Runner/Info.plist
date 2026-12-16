@@ -30,8 +30,14 @@
 	<string>public.app-category.productivity</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>The camera reads the QR code you chose as a VowKey. Nothing it sees is recorded or leaves this iPhone.</string>
+	<key>NFCReaderUsageDescription</key>
+	<string>ScrollVow reads the NFC tag you chose as a VowKey. Only a scrambled fingerprint of it is kept, on this iPhone.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>LifeSync reads the calendars you choose, on this iPhone only, so you can protect time around your events. ScrollVow never changes your calendar.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>SVAppGroupIdentifier</key>
 	<string>$(SV_APP_GROUP)</string>
 	<key>UIApplicationSceneManifest</key>

@@ -80,6 +80,9 @@ enum SelectionOutcome {
   limitExceeded,
   unauthorized,
   failed,
+
+  /// A VowKey must be shown before items can be taken off a list in use.
+  vowKeyRequired,
 }
 
 @immutable
@@ -513,6 +516,9 @@ enum PolicyChangeOutcome {
   pinInvalid,
   pinLockedOut,
   unauthorized,
+
+  /// A VowKey must be shown before this change.
+  vowKeyRequired,
 }
 
 @immutable
@@ -550,6 +556,7 @@ class PolicyChangePreview {
     required this.isReduction,
     required this.willBeDelayed,
     required this.requiresPin,
+    this.requiresVowKey = false,
     required this.delaySeconds,
     required this.reasons,
     required this.removedMinutesPerWeek,
@@ -561,6 +568,9 @@ class PolicyChangePreview {
   final bool isReduction;
   final bool willBeDelayed;
   final bool requiresPin;
+
+  /// A VowKey must be shown before this change is submitted.
+  final bool requiresVowKey;
   final int delaySeconds;
   final List<ReductionReason> reasons;
   final int removedMinutesPerWeek;
@@ -680,17 +690,30 @@ class AccountabilityStatus {
     this.failedAttempts = 0,
     this.lockoutSeconds = 0,
     this.resetPending = false,
+    this.usesPartnerCodes = false,
     this.resetEffectiveAt,
   });
 
   final bool isPinSet;
+
+  /// The partner approves with codes from their authenticator app.
+  final bool usesPartnerCodes;
   final int failedAttempts;
   final int lockoutSeconds;
   final bool resetPending;
   final DateTime? resetEffectiveAt;
 }
 
-enum PinResult { success, invalidFormat, incorrect, lockedOut, notSet, currentPinRequired, failed }
+enum PinResult {
+  success,
+  invalidFormat,
+  incorrect,
+  lockedOut,
+  notSet,
+  currentPinRequired,
+  failed,
+  cancelled,
+}
 
 @immutable
 class PinOperationResult {
@@ -920,3 +943,90 @@ class EnvironmentInfo {
 }
 
 enum DiagnosticLevel { debug, info, notice, warning, error }
+
+// ---------------------------------------------------------------------------
+// VowKey
+// ---------------------------------------------------------------------------
+enum VowKeyKind { nfc, qr }
+
+/// A registered NFC tag or QR code. What it holds never leaves the native
+/// side: only a salted digest is kept there.
+@immutable
+class VowKey {
+  const VowKey({required this.id, required this.name, required this.kind, required this.addedAt});
+
+  final String id;
+  final String name;
+  final VowKeyKind kind;
+  final DateTime addedAt;
+}
+
+@immutable
+class VowKeyStatus {
+  const VowKeyStatus({
+    required this.keys,
+    required this.nfcAvailable,
+    required this.cameraAvailable,
+    this.resetDueAt,
+  });
+
+  static const VowKeyStatus none = VowKeyStatus(
+    keys: [],
+    nfcAvailable: false,
+    cameraAvailable: false,
+  );
+
+  final List<VowKey> keys;
+  final bool nfcAvailable;
+  final bool cameraAvailable;
+
+  /// When "I lost my VowKeys" forgets every key.
+  final DateTime? resetDueAt;
+
+  bool get hasKeys => keys.isNotEmpty;
+}
+
+enum VowKeyOutcome { done, cancelled, unavailable, notRecognised, rejected }
+
+@immutable
+class VowKeyResult {
+  const VowKeyResult({required this.outcome, required this.status, this.message});
+
+  final VowKeyOutcome outcome;
+  final VowKeyStatus status;
+  final String? message;
+}
+
+// ---------------------------------------------------------------------------
+// Encrypted backup
+// ---------------------------------------------------------------------------
+enum BackupOpenOutcome { opened, noFile, notABackup, cannotOpen }
+
+/// The result of opening the backup file picked last.
+@immutable
+class BackupOpenResult {
+  const BackupOpenResult(this.outcome, [this.contents]);
+
+  final BackupOpenOutcome outcome;
+
+  /// The backup's JSON, only when it opened.
+  final String? contents;
+}
+
+// ---------------------------------------------------------------------------
+// VowPartner approval history
+// ---------------------------------------------------------------------------
+enum PartnerApprovalResult { approved, refused, lockedOut }
+
+/// One time the partner's approval was asked for. Holds no PIN or code.
+@immutable
+class PartnerApproval {
+  const PartnerApproval({required this.at, required this.result, required this.byCode, this.kind});
+
+  final DateTime at;
+  final PartnerApprovalResult result;
+  final bool byCode;
+
+  /// The kind of change it was for, when there was one.
+  final PolicyOperationKind? kind;
+}

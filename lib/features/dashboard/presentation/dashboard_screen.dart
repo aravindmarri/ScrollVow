@@ -15,6 +15,7 @@ import '../../protection/presentation/change_flow.dart';
 import '../../protection/presentation/protection_controllers.dart';
 import '../../protection/presentation/recovery.dart';
 import '../domain/status_presentation.dart';
+import 'today_card.dart';
 
 /// Home: what is true right now, according to the native engine.
 class DashboardScreen extends ConsumerWidget {
@@ -175,6 +176,8 @@ class DashboardScreen extends ConsumerWidget {
           ),
         ),
       const SvSectionHeader('Today'),
+      const TodayCard(),
+      const SizedBox(height: SvSpacing.sm),
       Row(
         children: [
           Expanded(
@@ -219,6 +222,48 @@ class DashboardScreen extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+      const SizedBox(height: SvSpacing.sm),
+      // Sunday evening and Monday, the week just ended in plain words.
+      if ((now.weekday == DateTime.sunday && now.hour >= 17) || now.weekday == DateTime.monday) ...[
+        SvCard(
+          padding: EdgeInsets.zero,
+          child: ListTile(
+            key: const Key('week-review-home'),
+            leading: const ExcludeSemantics(child: Icon(SvIcons.insights)),
+            title: const Text('Your week in review'),
+            subtitle: const Text('The last seven days beside the seven before'),
+            trailing: const Icon(SvIcons.chevron),
+            onTap: () => context.go(Routes.weekReview),
+          ),
+        ),
+        const SizedBox(height: SvSpacing.sm),
+      ],
+      // In the evening, an invitation to decide tomorrow before it starts.
+      if (now.hour >= 18) ...[
+        SvCard(
+          padding: EdgeInsets.zero,
+          child: ListTile(
+            key: const Key('plan-tomorrow-link'),
+            leading: const ExcludeSemantics(child: Icon(SvIcons.schedule)),
+            title: const Text('Plan tomorrow'),
+            subtitle: const Text('Choose tomorrow\'s focus blocks tonight'),
+            trailing: const Icon(SvIcons.chevron),
+            onTap: () => context.go(Routes.planTomorrow),
+          ),
+        ),
+        const SizedBox(height: SvSpacing.sm),
+      ],
+      SvCard(
+        padding: EdgeInsets.zero,
+        child: ListTile(
+          key: const Key('reset-link'),
+          leading: const ExcludeSemantics(child: Icon(SvIcons.mindful)),
+          title: const Text('Instead of scrolling'),
+          subtitle: const Text('Pick something else to do, and note it when you have'),
+          trailing: const Icon(SvIcons.chevron),
+          onTap: () => context.go(Routes.reset),
+        ),
       ),
       const SvSectionHeader('Setup'),
       SvCard(

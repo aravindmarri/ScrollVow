@@ -57,24 +57,30 @@ class PinField extends StatelessWidget {
 ///
 /// The value is returned to the caller for a single bridge call. If the engine
 /// rejects it, the caller shows this sheet again with [errorText].
+///
+/// With [partnerCodes] it asks instead for the six-digit code the partner's
+/// authenticator app shows, which they can read out from anywhere.
 Future<String?> showPinEntrySheet(
   BuildContext context, {
   required String reason,
   String? errorText,
+  bool partnerCodes = false,
 }) {
   return showModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (sheetContext) => _PinEntrySheet(reason: reason, errorText: errorText),
+    builder: (sheetContext) =>
+        _PinEntrySheet(reason: reason, errorText: errorText, partnerCodes: partnerCodes),
   );
 }
 
 class _PinEntrySheet extends StatefulWidget {
-  const _PinEntrySheet({required this.reason, this.errorText});
+  const _PinEntrySheet({required this.reason, this.errorText, this.partnerCodes = false});
 
   final String reason;
   final String? errorText;
+  final bool partnerCodes;
 
   @override
   State<_PinEntrySheet> createState() => _PinEntrySheetState();
@@ -108,16 +114,22 @@ class _PinEntrySheetState extends State<_PinEntrySheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Accountability PIN', style: theme.textTheme.titleLarge),
+          Text(
+            widget.partnerCodes ? 'Code from your partner' : 'Accountability PIN',
+            style: theme.textTheme.titleLarge,
+          ),
           const SizedBox(height: SvSpacing.xs),
           Text(
-            widget.reason,
+            widget.partnerCodes
+                ? 'Ask your accountability partner for the six-digit ScrollVow code their '
+                      'authenticator app shows now. They can read it to you from anywhere.'
+                : widget.reason,
             style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
           const SizedBox(height: SvSpacing.md),
           PinField(
             controller: _controller,
-            label: 'PIN',
+            label: widget.partnerCodes ? 'Code' : 'PIN',
             errorText: widget.errorText,
             autofocus: true,
             onSubmitted: (_) => _submit(),
@@ -225,6 +237,7 @@ class _PinSetupSheetState extends ConsumerState<_PinSetupSheet> {
         case PinResult.success:
         case PinResult.notSet:
         case PinResult.failed:
+        case PinResult.cancelled:
           _secondError = result.message ?? 'The PIN could not be saved.';
       }
     });

@@ -63,3 +63,8 @@ Building ScrollVow does use the network, on the developer's or CI machine: `flut
 - Read `tool/check/offline_guard.py` and run it.
 - Search the Swift sources for `URLSession` and the Dart sources for `http`.
 - On a device: put the phone in aeroplane mode after onboarding and use every feature. Or run the app behind a proxy that logs connections and confirm that ScrollVow's processes open none. If you do, please record the result in [acceptance-tests.md](acceptance-tests.md).
+
+
+## Exports the user starts
+
+Two files can leave the app, each only through the iOS share sheet and only when the user chooses a destination: **Share diagnostics** and **Back up** (sealed with the user's passphrase). Restoring reads a file the user picks in Files. ScrollVow itself opens no connection for either.

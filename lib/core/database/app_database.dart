@@ -241,6 +241,25 @@ class JournalEntries extends Table {
   TextColumn get body => text()();
 }
 
+/// Things to do instead of scrolling (VowReset), in the user's own words.
+@DataClassName('ResetAlternativeRow')
+class ResetAlternatives extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get label => text()();
+  IntColumn get sortOrder => integer()();
+}
+
+/// Times the user said they did an alternative. Recorded only when the user
+/// says so; never inferred, never in the diagnostics file.
+@DataClassName('ResetEntryRow')
+class ResetEntries extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// The alternative's label when it was recorded.
+  TextColumn get label => text()();
+  DateTimeColumn get doneAt => dateTime()();
+}
+
 /// Events observed by the native engine and its extensions, imported once.
 /// The primary key makes the import idempotent.
 @DataClassName('EventRow')
@@ -284,6 +303,8 @@ class SchemaStep {
     Vows,
     JournalEntries,
     Budgets,
+    ResetAlternatives,
+    ResetEntries,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -297,6 +318,7 @@ class AppDatabase extends _$AppDatabase {
     SchemaStep(2, 'Blocked lists', _addBlockedLists),
     SchemaStep(3, 'Vows', _addVows),
     SchemaStep(4, 'Daily budgets', _addBudgets),
+    SchemaStep(5, 'Resets', _addResets),
   ];
 
   /// Version 2: a schedule can shield a named list of its own.
@@ -316,6 +338,12 @@ class AppDatabase extends _$AppDatabase {
   /// Version 4: daily usage budgets.
   static Future<void> _addBudgets(Migrator migrator, AppDatabase database) async {
     await migrator.createTable(database.budgets);
+  }
+
+  /// Version 5: alternatives to scrolling and the times they were done.
+  static Future<void> _addResets(Migrator migrator, AppDatabase database) async {
+    await migrator.createTable(database.resetAlternatives);
+    await migrator.createTable(database.resetEntries);
   }
 
   @override

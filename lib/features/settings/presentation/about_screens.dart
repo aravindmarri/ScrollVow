@@ -130,7 +130,10 @@ class PrivacyScreen extends StatelessWidget {
         'What is stored on the device',
         'Your schedules and settings, a record of when shields were applied, any shield messages '
             'you approved, and - if you set one - a one-way derivation of the partner PIN in the '
-            'iOS Keychain. The app’s database is excluded from iCloud and computer backups.',
+            'iOS Keychain. If your partner uses codes instead, the shared secret their '
+            'authenticator app needs is kept in the Keychain; it is shown once, on this screen '
+            'only, and never sent anywhere. VowKeys are kept as salted digests, never as the '
+            'tag or code itself. The app’s database is excluded from iCloud and computer backups.',
       ),
       (
         'What ScrollVow cannot see',
@@ -161,6 +164,46 @@ class PrivacyScreen extends StatelessWidget {
         'Diagnostics',
         'Off unless you turn them on. The log stays on the device, is limited in size, and is '
             'only shared if you choose Share diagnostics and pick where it goes.',
+      ),
+    ],
+  );
+}
+
+class ShortcutsScreen extends StatelessWidget {
+  const ShortcutsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => const _Article(
+    title: 'Shortcuts and Siri',
+    sections: [
+      (
+        'Start a focus session',
+        'Blocks your main list from now, for 5 to 240 minutes, like Vows, Focus session. Say '
+            '"Start a focus session in ScrollVow", or add it to a shortcut from the Shortcuts app.',
+      ),
+      (
+        'Check protection',
+        'Says whether a ScrollVow schedule is protecting you this minute, and gives the answer to '
+            'a shortcut as yes or no. It reads the rules; it cannot see what iOS is showing.',
+      ),
+      (
+        'Let your day start it',
+        'In the Shortcuts app, Automation, a shortcut can run by itself: when you arrive at the '
+            'library or the office, at a time of day, when a Focus such as Work or Sleep turns on, '
+            'or when you open an app you want to use less. Point it at Start a focus session.',
+      ),
+      (
+        'Widgets',
+        'Add the ScrollVow widget to the Home Screen or the Lock Screen to see whether you are '
+            'protected and until when, or what comes next. It names only the kind of protection, '
+            'such as Sleep, never a schedule or vow by its own name, because a Lock Screen can be '
+            'seen by anyone nearby.',
+      ),
+      (
+        'Why there is no shortcut to stop',
+        'A shortcut can only add protection. Ending a session, removing a schedule and anything '
+            'else that weakens protection stay in ScrollVow, behind the delay, your partner and '
+            'your VowKeys, so an automation can never be used as a way round them.',
       ),
     ],
   );

@@ -1,10 +1,10 @@
 # Physical-device acceptance tests
 
-These forty-two scenarios decide whether ScrollVow does what it says. They can only be run on a real iPhone with a signed build that carries the Family Controls entitlement; the iOS Simulator cannot enforce shields.
+These fifty-nine scenarios decide whether ScrollVow does what it says. They can only be run on a real iPhone with a signed build that carries the Family Controls entitlement; the iOS Simulator cannot enforce shields.
 
 ## Status
 
-**Not executed. None of the forty-two scenarios has been run.** No signed build and no iPhone were available to the project. Every "Result" below reads *Not executed* until someone runs it and records what they saw.
+**Not executed. None of the fifty-nine scenarios has been run.** No signed build and no iPhone were available to the project. Every "Result" below reads *Not executed* until someone runs it and records what they saw.
 
 Rules for filling this in:
 
@@ -70,8 +70,25 @@ Rules for filling this in:
 | 40 | Protecting a day shields its events | Not executed |
 | 41 | A calendar change never removes protection by itself | Not executed |
 | 42 | Calendar windows across a time-zone change | Not executed |
+| 43 | A VowKey tag is needed to weaken protection | Not executed |
+| 44 | A VowKey QR code, and a code that is not one | Not executed |
+| 45 | One showing counts for one change, within two minutes | Not executed |
+| 46 | Lost VowKeys are forgotten after 72 hours, not sooner | Not executed |
+| 47 | Partner codes replace the PIN | Not executed |
+| 48 | A partner code works once, in its own half-minute | Not executed |
+| 49 | The approval history | Not executed |
+| 50 | A shortcut starts a focus session, and only that | Not executed |
+| 51 | An automation starts protection with nobody looking | Not executed |
+| 52 | Check protection answers from the rules | Not executed |
+| 53 | A backup is sealed, and a wrong passphrase opens nothing | Not executed |
+| 54 | A restore on a new install asks for the apps again | Not executed |
+| 55 | The widgets follow the day and name no schedule | Not executed |
+| 56 | A plan made tonight holds tomorrow | Not executed |
+| 57 | The week in review matches the history, and its line reaches the shield | Not executed |
+| 58 | The Live Activity counts down to the end of a window and names no schedule | Not executed |
+| 59 | A schedule stepped up grows a week later, and only then | Not executed |
 
-Scenarios 21 to 28 were added with the reliability work (blocked lists, protection health, the preview), 29 to 35 with the commitment platform (vows, focus sessions, FutureMe, the change history), and 36 to 42 with offline intelligence (daily limits, the calendar). They are the only way to check the parts of it that automated tests cannot reach.
+Scenarios 21 to 28 were added with the reliability work (blocked lists, protection health, the preview), 29 to 35 with the commitment platform (vows, focus sessions, FutureMe, the change history), 36 to 42 with offline intelligence (daily limits, the calendar), 43 to 49 with behaviour (VowKey, VowPartner codes), 50 to 52 with the experience work (Shortcuts and Siri) and 53 and 54 with release preparation (encrypted backup). They are the only way to check the parts of it that automated tests cannot reach.
 
 ## Common setup
 
@@ -664,12 +681,321 @@ For a development build, with access to the app's App Group container.
 
 ---
 
+## 43. A VowKey tag is needed to weaken protection
+
+**Setup.** Protection active with office hours. An NFC tag that holds an NDEF record (any text or link written with another app). Settings → VowKeys → Add, NFC tag, named "Fridge tag", scanned.
+
+**Steps.**
+1. Delete office hours.
+2. When asked, choose Cancel instead of scanning.
+3. Delete office hours again and scan the tag.
+
+**Expected.**
+- Step 1 explains the delay, then asks for the VowKey.
+- After step 2 nothing is scheduled and office hours are unchanged.
+- After step 3 the deletion is scheduled for after the change delay, exactly as without a VowKey. The shield stays up until then.
+- Adding a schedule or a longer window asks for no key.
+
+**Result.** Not executed.
+
+---
+
+## 44. A VowKey QR code, and a code that is not one
+
+**Setup.** As 43, with a printed QR code added as a second VowKey. Any other QR code to hand.
+
+**Steps.**
+1. Request a weakening change and scan the other QR code.
+2. Request it again and scan the registered QR code.
+3. Deny ScrollVow camera access in Settings, then request a weakening change and choose the QR code.
+
+**Expected.**
+- Step 1: "That is not one of your VowKeys."; nothing is scheduled.
+- Step 2: the change is scheduled, with its delay.
+- Step 3: ScrollVow says camera access is off, and nothing is scheduled. The NFC tag still works.
+
+**Result.** Not executed.
+
+---
+
+## 45. One showing counts for one change, within two minutes
+
+**Setup.** As 43.
+
+**Steps.**
+1. Settings → VowKeys → remove a key: scan the tag when asked, then wait three minutes before anything else.
+2. Separately, request a weakening change, scan the tag, and in the same minute request a second one.
+
+**Expected.**
+- Step 1 removes the key at once after the scan.
+- In step 2 the first change is scheduled; the second asks for the VowKey again.
+- A scan left unused for more than two minutes is asked for again.
+
+**Result.** Not executed.
+
+---
+
+## 46. Lost VowKeys are forgotten after 72 hours, not sooner
+
+**Setup.** As 43.
+
+**Steps.**
+1. Settings → VowKeys → I lost my VowKeys → Forget in 72 hours.
+2. Move the date forward three days in Settings → General → Date & Time, then open VowKeys.
+3. Put the date back. After 72 real hours, open VowKeys again.
+4. Separately: request a reset, then scan the tag to add another key.
+
+**Expected.**
+- Step 1 shows when the keys will be forgotten; until then a weakening change still asks for a key.
+- Step 2: the keys are still there, because the monotonic clock has not moved three days.
+- Step 3: the keys are gone and weakening changes no longer ask for one.
+- Step 4: adding a key withdraws the waiting reset.
+- Record what happens if the phone is restarted during the wait: the design then judges by the wall clock alone ([known-limitations.md](known-limitations.md#vowkey)).
+
+**Result.** Not executed.
+
+---
+
+## 47. Partner codes replace the PIN
+
+**Setup.** A partner PIN is set. The partner has an authenticator app (any: Apple Passwords, Google Authenticator, 1Password and the like) on their own phone.
+
+**Steps.**
+1. Settings → Partner codes. Enter the current PIN.
+2. Let the partner scan the QR code, then type the code their app shows.
+3. Try to remove a blocked list from a schedule.
+
+**Expected.**
+- Step 1 refuses a wrong PIN and shows nothing.
+- Step 2: a wrong code keeps the sheet open; the right one closes it and Settings says codes are in use. Cancelling at any point leaves the PIN in force.
+- Step 3 asks for "Code from your partner"; the partner's current code approves it, and the change still waits for its delay.
+
+**Result.** Not executed.
+
+---
+
+## 48. A partner code works once, in its own half-minute
+
+**Setup.** As 47, codes in use.
+
+**Steps.**
+1. Approve a weakening change with a code. Immediately request another with the same code.
+2. Wait two minutes and use the code the partner read out two minutes ago.
+3. Turn aeroplane mode on and use the partner's current code.
+
+**Expected.**
+- Steps 1 and 2 are refused as wrong codes.
+- Step 3 works: nothing needs a connection.
+
+**Result.** Not executed.
+
+---
+
+## 49. The approval history
+
+**Setup.** As 47, after scenarios 47 and 48.
+
+**Steps.** Settings → Approval history.
+
+**Expected.**
+- Each check appears, newest first, with its time, whether it was by code or PIN, whether it was approved, wrong or locked out, and what kind of change it was for.
+- No code or PIN is shown anywhere.
+
+**Result.** Not executed.
+
+---
+
+## 50. A shortcut starts a focus session, and only that
+
+**Setup.** Protection active, the main list holds at least one app.
+
+**Steps.**
+1. Open the Shortcuts app, add ScrollVow's **Start a focus session** with 5 minutes, and run it.
+2. Open a blocked app. Open ScrollVow, Vows.
+3. In the Shortcuts app, look for any ScrollVow action that ends a session, removes a schedule or lowers a limit.
+
+**Expected.**
+- Step 1 answers "Focus session started. Your main list is blocked until …" without opening ScrollVow.
+- Step 2: the app is shielded; the session is listed under Vows like one started in the app, and ends after 5 minutes.
+- Step 3: there is none.
+
+**Result.** Not executed.
+
+---
+
+## 51. An automation starts protection with nobody looking
+
+**Setup.** As 50.
+
+**Steps.**
+1. In Shortcuts, Automation, make a personal automation (a time of day two minutes ahead, or when a Focus such as Work turns on) that runs **Start a focus session**, set to run without asking.
+2. Lock the phone and wait for it to run.
+
+**Expected.**
+- The session starts while the phone is locked or ScrollVow is closed, and the main list is shielded.
+- Record whether iOS asks for confirmation the first time, and whether the result appears as a notification.
+
+**Result.** Not executed.
+
+---
+
+## 52. Check protection answers from the rules
+
+**Setup.** As 50, office hours 09:00 to 17:00.
+
+**Steps.**
+1. During office hours, say "Am I protected in ScrollVow" to Siri.
+2. Outside every schedule, ask again.
+
+**Expected.**
+- Step 1: "Protected right now by Office hours."
+- Step 2: "Not protected right now: no schedule is running."
+- Neither answer claims that iOS is drawing a shield.
+
+**Result.** Not executed.
+
+---
+
+## 53. A backup is sealed, and a wrong passphrase opens nothing
+
+**Setup.** Protection active with a vow, a named list and a shield message.
+
+**Steps.**
+1. Settings, Back up. Enter a passphrase twice and save the file to Files.
+2. Open the file in a text viewer.
+3. Delete ScrollVow and install it again. On the welcome screen, Restore from a backup; choose the file; enter a wrong passphrase.
+
+**Expected.**
+- Step 1 offers the share sheet; nothing is sent until a destination is chosen.
+- Step 2 shows a JSON envelope (`scrollvow-backup`, salt, sealed data) and no schedule names, vow names or messages.
+- Step 3: "That passphrase does not open this backup."; nothing changes.
+
+**Result.** Not executed.
+
+---
+
+## 54. A restore on a new install asks for the apps again
+
+**Setup.** After 53.
+
+**Steps.**
+1. Enter the right passphrase.
+2. Try to restore before allowing Screen Time access and before choosing apps.
+3. Allow access, choose apps, tick the confirmation and restore.
+
+**Expected.**
+- Step 1 lists what the backup holds.
+- Step 2: Restore and activate stays disabled.
+- Step 3: the app leaves onboarding; schedules, the vow with its days, the list names, the daily limit and the shield message are back. The partner PIN or codes and VowKeys are not, and Settings says so by offering to set them up.
+
+**Result.** Not executed.
+
+---
+
+## 55. The widgets follow the day and name no schedule
+
+**Setup.** Protection active; office hours named something personal, such as "Thesis".
+
+**Steps.**
+1. Add the small ScrollVow widget to the Home Screen and the rectangular one to the Lock Screen.
+2. Watch them across the start and end of a window without opening ScrollVow.
+3. Change a schedule in the app and go back to the Home Screen.
+
+**Expected.**
+- Step 1: "Office hours, until …" inside a window; "Free, Office hours at …" outside. "Thesis" appears nowhere.
+- Step 2: both widgets change within a minute or so of each boundary.
+- Step 3: the widgets show the new plan.
+
+**Result.** Not executed.
+
+---
+
+## 56. A plan made tonight holds tomorrow
+
+**Setup.** Protection active; the main list holds at least one app.
+
+**Steps.**
+1. In the evening, Vows, Plan tomorrow. Keep 09:00 to 12:00, add a block, write "Finish the chapter draft", keep Hold me to it on, and protect.
+2. The next morning at 09:00, open a blocked app.
+3. Try to remove a block from the plan.
+
+**Expected.**
+- Step 1 says tomorrow is planned; the plan is listed under Vows as starting later.
+- Step 2: the app is shielded and the shield shows "Finish the chapter draft".
+- Step 3 waits an hour (and needs the partner or a VowKey where those are set up).
+
+**Result.** Not executed.
+
+---
+
+## 57. The week in review matches the history, and its line reaches the shield
+
+**Setup.** Protection has been active for at least a week, with at least one shield tap, one entry in Instead of scrolling, and one weakening change requested and cancelled during its wait.
+
+**Steps.**
+1. Insights, Week in review.
+2. Compare each number with Settings, Change history and Home, Instead of scrolling.
+3. Write "Read before bed" under Next week and put it on the blocked-app screen.
+4. Open a blocked app during a protected window.
+
+**Expected.**
+- Step 1 names the seven days and says, in sentences, what was recorded, with a comparison to the week before where there is one.
+- Step 2: the counts agree with the history; nothing appears that was not recorded.
+- Step 4: the shield can show "Read before bed" among its messages.
+
+**Result.** Not executed.
+
+---
+
+## 58. The Live Activity counts down to the end of a window and names no schedule
+
+**Setup.** Protection active; an office schedule named "Acme crunch" from now until two hours from now. Live Activities allowed for ScrollVow in iOS Settings.
+
+**Steps.**
+1. Open ScrollVow during the window, then lock the phone.
+2. On a phone with a Dynamic Island, unlock and go to the Home Screen.
+3. Shorten the window by an hour (it waits its delay), then lengthen it by an hour and open ScrollVow again.
+4. Wait for the window to end, then open ScrollVow.
+5. Turn Live Activities off for ScrollVow in iOS Settings and open ScrollVow during a window.
+
+**Expected.**
+- Step 1: the Lock Screen shows "Protected", "Office hours", the end time and a countdown. "Acme crunch" appears nowhere.
+- Step 2: the Dynamic Island shows the shield and the countdown.
+- Step 3: the countdown follows the new end once it applies; a change still waiting does not move it.
+- Step 4: past the end it says it ended; once ScrollVow is opened it disappears.
+- Step 5: nothing is shown.
+
+**Result.** Not executed.
+
+---
+
+## 59. A schedule stepped up grows a week later, and only then
+
+**Setup.** Protection active; strict mode on; a schedule "Evening" every day 20:00 to 21:00.
+
+**Steps.**
+1. Open Evening, Step up gradually; choose 15 minutes, Start earlier, until 2 h; start.
+2. Open ScrollVow again the same day and the next day.
+3. Set nothing on the clock. Seven days after step 1, open ScrollVow.
+4. At 19:50 that day, open a blocked app.
+5. Stop stepping up.
+
+**Expected.**
+- Step 2 changes nothing.
+- Step 3: Evening reads 19:45 to 21:00, applied without a wait, and the change history records it.
+- Step 4: the app is shielded.
+- Step 5: Evening keeps 19:45 to 21:00 and grows no further.
+
+**Result.** Not executed.
+
+---
+
 ## Additional checks worth recording
 
 | Check | Expected | Result |
 | --- | --- | --- |
 | Launch on iOS 17 and on iOS 18 | Launches; AI reported as needing iOS 26 | Not executed |
-| Delete and reinstall | Starts at onboarding; no partner PIN carried over | Not executed |
+| Delete and reinstall | Starts at onboarding; no partner PIN and no VowKey carried over | Not executed |
 | Delete ScrollVow while a shield is up, then reinstall | Record what iOS does with the shields when the app is deleted, and whether any shield is up after reinstalling and before onboarding. If one is, ScrollVow must show a configuration problem, not a fresh install | Not executed |
 | VoiceOver on Protection health, the preview and Blocked lists | Each evidence line, each finding with its button and each day of the preview is read as one item | Not executed |
 | Five wrong partner PINs | Locked out; the wait is shown; restarting the phone does not clear it | Not executed |

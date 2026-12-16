@@ -58,6 +58,39 @@ abstract interface class ProtectionGateway {
   Future<PinOperationResult> setAccountabilityPin(String newPin, {String? currentPin});
   Future<PinOperationResult> verifyAccountabilityPin(String pin);
 
+  /// Switches the partner to codes from their own authenticator app. The
+  /// secret is shown natively and never reaches Dart.
+  Future<PinOperationResult> setUpPartnerCodes({String? currentPin});
+
+  /// Every time the partner's approval was asked for, newest first.
+  Future<List<PartnerApproval>> getPartnerApprovals();
+
+  // Encrypted backup. Sealing, the share sheet and the Files picker are
+  // native; the passphrase is used there and never stored.
+
+  /// Seals [contents] with [passphrase] and offers the file to keep.
+  Future<bool> exportBackup(String contents, String passphrase);
+
+  /// Lets the user pick a backup file; held natively for [openBackup].
+  Future<bool> pickBackup();
+
+  /// Opens the file picked last with [passphrase].
+  Future<BackupOpenResult> openBackup(String passphrase);
+
+  // VowKey: NFC tags and QR codes as friction. Scanning happens natively;
+  // what a tag or code holds never crosses the bridge.
+  Future<VowKeyStatus> getVowKeyStatus();
+  Future<VowKeyResult> registerVowKey(VowKeyKind kind, String name);
+
+  /// A registered key counts for the next weakening change, once, within
+  /// two minutes.
+  Future<VowKeyResult> presentVowKey(VowKeyKind kind);
+
+  /// Needs a key shown first.
+  Future<VowKeyResult> removeVowKey(String id);
+  Future<VowKeyResult> requestVowKeyReset();
+  Future<VowKeyResult> cancelVowKeyReset();
+
   // History
   Future<List<ProtectionEvent>> getProtectionEvents();
   Future<void> acknowledgeProtectionEvents(List<String> eventIds);
