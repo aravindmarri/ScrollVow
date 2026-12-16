@@ -140,6 +140,14 @@ class DashboardScreen extends ConsumerWidget {
             },
           ),
         ),
+      if (status.budgetSlots.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: SvSpacing.sm),
+          child: SvNotice(
+            key: const Key('budget-notice'),
+            message: _budgetNotice(status.budgetSlots, policy),
+          ),
+        ),
       if (databaseRecovered)
         const Padding(
           padding: EdgeInsets.only(top: SvSpacing.sm),
@@ -406,4 +414,15 @@ class _SetupRow extends StatelessWidget {
       trailing: Text(value, style: theme.textTheme.bodyMedium?.copyWith(color: color)),
     );
   }
+}
+
+/// Names the lists whose daily limit iOS reported as reached today. It says
+/// what ScrollVow did with the report, not that anything is proven blocked.
+String _budgetNotice(List<int> slots, PolicySnapshot? policy) {
+  final names = [for (final slot in slots) '“${policy?.listName(slot) ?? 'List $slot'}”'];
+  final listed = names.length == 1
+      ? names.single
+      : '${names.sublist(0, names.length - 1).join(', ')} and ${names.last}';
+  return 'Daily limit reached: iOS reported that the time on $listed was used, so ScrollVow '
+      'is shielding ${names.length == 1 ? 'it' : 'them'} until midnight.';
 }

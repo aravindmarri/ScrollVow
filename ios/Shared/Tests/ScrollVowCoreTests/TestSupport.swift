@@ -16,6 +16,7 @@ enum Vectors {
         var selectionLists: [SelectionList]
         var selectionCounts: SelectionCounts
         var vows: [Vow]?
+        var budgets: [UsageBudget]?
 
         var document: PolicyDocument {
             var policy = PolicyDocument.initial(now: Fixtures.referenceDate)
@@ -27,6 +28,7 @@ enum Vectors {
             policy.selectionLists = selectionLists
             policy.selectionCounts = selectionCounts
             policy.vows = vows ?? []
+            policy.budgets = budgets ?? []
             return policy
         }
     }

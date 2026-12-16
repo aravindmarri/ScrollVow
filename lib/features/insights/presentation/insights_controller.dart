@@ -8,6 +8,7 @@ import '../../settings/presentation/preferences_controller.dart';
 import '../domain/deterministic_insights.dart';
 import '../domain/insights_data.dart';
 import '../domain/statistics.dart';
+import '../domain/vow_sense.dart';
 
 /// Everything the Insights tab shows, assembled from the mirrored policy and
 /// recorded history.
@@ -29,6 +30,30 @@ final insightsProvider = FutureProvider<InsightsData>((ref) async {
     // A draft's schedules are planned for nothing.
     configuredMinutesPerWeekday: Statistics.configuredMinutesPerWeekday(policy.rules.liveSchedules),
     recentDays: days,
+  );
+});
+
+/// VowSense: patterns in the last four weeks of what this phone recorded.
+/// Plain counting; no model is involved and nothing leaves the device.
+final vowSenseProvider = FutureProvider<VowSenseReport>((ref) async {
+  final data = await ref.watch(insightsProvider.future);
+  final policy = await ref.watch(policyProvider.future);
+  final repository = ref.watch(repositoryProvider);
+  final gateway = ref.watch(gatewayProvider);
+
+  final since = DateTime(data.now.year, data.now.month, data.now.day - VowSense.windowDays);
+  final taps = await repository.shieldDismissalsSince(since);
+  final changes = await gateway.getChangeHistory();
+  return VowSense.analyse(
+    VowSenseInput(
+      now: data.now,
+      shieldDismissals: taps,
+      changes: changes,
+      recentDays: data.recentDays,
+      liveSchedules: policy.rules.liveSchedules,
+      strictMode: policy.strictMode,
+      cooldownMinutes: policy.cooldownMinutes,
+    ),
   );
 });
 

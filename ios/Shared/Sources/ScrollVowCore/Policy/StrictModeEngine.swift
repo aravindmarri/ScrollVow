@@ -92,6 +92,8 @@ enum StrictModeEngine {
             return "list:" + (operation.intValue.map { String($0) } ?? "new")
         case .upsertVow, .commitVow, .endVow, .deleteVow:
             return "vow:" + (operation.targetVowId ?? "")
+        case .upsertBudget, .deleteBudget:
+            return "budget:" + (operation.budgetSlot.map { String($0) } ?? "")
         }
     }
 
@@ -181,8 +183,9 @@ enum StrictModeEngine {
             guard next.selectionLists.contains(where: { $0.slot == slot }) else {
                 throw PolicyValidationError.unknownSelectionList
             }
-            // A paused schedule counts: it could be switched back on.
-            guard !next.schedules.contains(where: { $0.listSlot == slot }) else {
+            // A paused schedule counts: it could be switched back on. So does
+            // a daily budget.
+            guard !next.schedules.contains(where: { $0.listSlot == slot }), next.budget(forSlot: slot) == nil else {
                 throw PolicyValidationError.listInUse
             }
             next.selectionLists.removeAll { $0.slot == slot }
@@ -247,6 +250,17 @@ enum StrictModeEngine {
             }
             next.vows.remove(at: index)
             next.schedules.removeAll { $0.vowId == vow.id }
+        case .upsertBudget:
+            guard let budget = operation.budget else { throw PolicyValidationError.missingPayload }
+            if let index = next.budgets.firstIndex(where: { $0.slot == budget.slot }) {
+                next.budgets[index].minutesPerDay = budget.minutesPerDay
+            } else {
+                next.budgets.append(budget)
+            }
+        case .deleteBudget:
+            guard let slot = operation.intValue else { throw PolicyValidationError.missingPayload }
+            guard next.budget(forSlot: slot) != nil else { throw PolicyValidationError.budgetNotFound }
+            next.budgets.removeAll { $0.slot == slot }
         }
         try PolicyValidator.validate(next)
         return next
@@ -395,11 +409,16 @@ enum StrictModeEngine {
         case .replaceSelection:
             // Taking items off a list only weakens anything if a schedule
             // that still has days to come uses the list.
-            let users = Set(policy.enabledSchedules.filter { schedule in
+            var users = Set(policy.enabledSchedules.filter { schedule in
                 guard schedule.listSlot == operation.listSlot else { return false }
                 guard let vowId = schedule.vowId else { return true }
                 return policy.vow(withId: vowId).map { !$0.isFinished(today: today) } ?? false
             }.map(\.owner))
+            if policy.budget(forSlot: operation.listSlot) != nil {
+                // A budget limits everything on its list; taking items off the
+                // list frees them from it.
+                users.insert("")
+            }
             if selectionReduces && !users.isEmpty {
                 reasons.append(.selectionReduced)
                 cooldowns += users.map { cooldownMinutes(of: $0, in: policy) }
@@ -411,6 +430,16 @@ enum StrictModeEngine {
             // Naming a list shields nothing, and a list can only be deleted
             // when no schedule uses it.
             break
+        case .upsertBudget:
+            // A new or lower budget only adds shielding.
+            if let budget = operation.budget, let before = policy.budget(forSlot: budget.slot),
+               budget.minutesPerDay > before.minutesPerDay {
+                reasons.append(.budgetLoosened)
+                cooldowns.append(cooldownMinutes(of: "", in: policy))
+            }
+        case .deleteBudget:
+            reasons.append(.budgetLoosened)
+            cooldowns.append(cooldownMinutes(of: "", in: policy))
         }
 
         return ChangeAssessment(
@@ -548,12 +577,17 @@ enum StrictModeEngine {
         denyAppRemoval: Bool,
         selectionLists: [SelectionList]? = nil,
         vows: [Vow]? = nil,
+        budgets: [UsageBudget]? = nil,
         now: Date
     ) throws -> PolicyDocument {
         guard !policy.isActivated else { throw StrictModeError.alreadyActivated }
         guard !schedules.isEmpty else { throw PolicyValidationError.noSchedules }
 
         var next = policy
+        if let budgets {
+            // Restoring a configuration brings its daily budgets back too.
+            next.budgets = budgets
+        }
         if let vows {
             // Restoring a configuration brings its vows back as they were.
             // Nothing is enforced before activation, so this loosens nothing.
@@ -636,6 +670,14 @@ enum StrictModeEngine {
             return "End the vow \u{201C}\(vowName(operation, in: policy))\u{201D} early"
         case .deleteVow:
             return "Delete the vow \u{201C}\(vowName(operation, in: policy))\u{201D}"
+        case .upsertBudget:
+            let slot = operation.budgetSlot ?? SelectionList.mainSlot
+            let minutes = operation.budget?.minutesPerDay ?? 0
+            let verb = policy.budget(forSlot: slot) == nil ? "Limit" : "Change the daily limit of"
+            return "\(verb) \u{201C}\(policy.listName(inSlot: slot))\u{201D} to \(minutes) minutes a day"
+        case .deleteBudget:
+            let slot = operation.budgetSlot ?? SelectionList.mainSlot
+            return "Remove the daily limit of \u{201C}\(policy.listName(inSlot: slot))\u{201D}"
         }
     }
 

@@ -53,8 +53,8 @@ void main() {
       expect(await upgraded.select(upgraded.selectionLists).get(), isEmpty);
       expect(await upgraded.select(upgraded.vows).get(), isEmpty);
       final steps = await upgraded.select(upgraded.schemaMigrations).get();
-      expect(steps.map((step) => step.version), [2, 3]);
-      expect(steps.map((step) => step.note), ['Blocked lists', 'Vows']);
+      expect(steps.map((step) => step.version), [2, 3, 4]);
+      expect(steps.map((step) => step.note), ['Blocked lists', 'Vows', 'Daily budgets']);
     });
 
     test('a version 2 database is upgraded in place', () async {
@@ -86,9 +86,10 @@ void main() {
       expect(schedule.vowId, isNull);
       expect(await upgraded.select(upgraded.vows).get(), isEmpty);
       expect(await upgraded.select(upgraded.journalEntries).get(), isEmpty);
+      expect(await upgraded.select(upgraded.budgets).get(), isEmpty);
       final steps = await upgraded.select(upgraded.schemaMigrations).get();
-      expect(steps.map((step) => step.version), [3]);
-      expect(steps.single.note, 'Vows');
+      expect(steps.map((step) => step.version), [3, 4]);
+      expect(steps.map((step) => step.note), ['Vows', 'Daily budgets']);
     });
 
     test('the migration ledger is contiguous and ends at the current version', () {

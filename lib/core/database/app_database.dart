@@ -218,6 +218,17 @@ class Vows extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+/// Daily usage budgets, mirrored so that a configuration can be restored
+/// with them.
+@DataClassName('BudgetRow')
+class Budgets extends Table {
+  IntColumn get slot => integer()();
+  IntColumn get minutesPerDay => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {slot};
+}
+
 /// Private notes written about a vow. They never leave the device and never
 /// go into the diagnostics file.
 @DataClassName('JournalEntryRow')
@@ -272,6 +283,7 @@ class SchemaStep {
     SelectionLists,
     Vows,
     JournalEntries,
+    Budgets,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -284,6 +296,7 @@ class AppDatabase extends _$AppDatabase {
     SchemaStep(1, 'Initial schema', null),
     SchemaStep(2, 'Blocked lists', _addBlockedLists),
     SchemaStep(3, 'Vows', _addVows),
+    SchemaStep(4, 'Daily budgets', _addBudgets),
   ];
 
   /// Version 2: a schedule can shield a named list of its own.
@@ -298,6 +311,11 @@ class AppDatabase extends _$AppDatabase {
     await migrator.addColumn(database.focusSchedules, database.focusSchedules.vowId);
     await migrator.createTable(database.vows);
     await migrator.createTable(database.journalEntries);
+  }
+
+  /// Version 4: daily usage budgets.
+  static Future<void> _addBudgets(Migrator migrator, AppDatabase database) async {
+    await migrator.createTable(database.budgets);
   }
 
   @override

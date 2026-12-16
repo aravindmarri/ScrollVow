@@ -8403,6 +8403,819 @@
    },
    "selectionReduces": false,
    "today": 20514
+  },
+  {
+   "expect": {
+    "delaySeconds": 0,
+    "error": null,
+    "reasons": [],
+    "removedMinutesPerWeek": 0
+   },
+   "listSupersets": [],
+   "name": "add a daily budget",
+   "operation": {
+    "budget": {
+     "minutesPerDay": 30,
+     "slot": 1
+    },
+    "kind": "upsertBudget"
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [
+     {
+      "counts": {
+       "applications": 2,
+       "categories": 0,
+       "webDomains": 0
+      },
+      "name": "Social",
+      "slot": 1
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false,
+   "today": 20514
+  },
+  {
+   "expect": {
+    "delaySeconds": 0,
+    "error": null,
+    "reasons": [],
+    "removedMinutesPerWeek": 0
+   },
+   "listSupersets": [],
+   "name": "lower a daily budget",
+   "operation": {
+    "budget": {
+     "minutesPerDay": 15,
+     "slot": 1
+    },
+    "kind": "upsertBudget"
+   },
+   "policy": {
+    "activated": true,
+    "budgets": [
+     {
+      "minutesPerDay": 30,
+      "slot": 1
+     }
+    ],
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [
+     {
+      "counts": {
+       "applications": 2,
+       "categories": 0,
+       "webDomains": 0
+      },
+      "name": "Social",
+      "slot": 1
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false,
+   "today": 20514
+  },
+  {
+   "expect": {
+    "delaySeconds": 86400,
+    "error": null,
+    "reasons": [
+     "budgetLoosened"
+    ],
+    "removedMinutesPerWeek": 0
+   },
+   "listSupersets": [],
+   "name": "raise a daily budget",
+   "operation": {
+    "budget": {
+     "minutesPerDay": 45,
+     "slot": 1
+    },
+    "kind": "upsertBudget"
+   },
+   "policy": {
+    "activated": true,
+    "budgets": [
+     {
+      "minutesPerDay": 30,
+      "slot": 1
+     }
+    ],
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [
+     {
+      "counts": {
+       "applications": 2,
+       "categories": 0,
+       "webDomains": 0
+      },
+      "name": "Social",
+      "slot": 1
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false,
+   "today": 20514
+  },
+  {
+   "expect": {
+    "delaySeconds": 0,
+    "error": null,
+    "reasons": [],
+    "removedMinutesPerWeek": 0
+   },
+   "listSupersets": [],
+   "name": "keep a daily budget as it is",
+   "operation": {
+    "budget": {
+     "minutesPerDay": 30,
+     "slot": 1
+    },
+    "kind": "upsertBudget"
+   },
+   "policy": {
+    "activated": true,
+    "budgets": [
+     {
+      "minutesPerDay": 30,
+      "slot": 1
+     }
+    ],
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [
+     {
+      "counts": {
+       "applications": 2,
+       "categories": 0,
+       "webDomains": 0
+      },
+      "name": "Social",
+      "slot": 1
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false,
+   "today": 20514
+  },
+  {
+   "expect": {
+    "delaySeconds": 86400,
+    "error": null,
+    "reasons": [
+     "budgetLoosened"
+    ],
+    "removedMinutesPerWeek": 0
+   },
+   "listSupersets": [],
+   "name": "remove a daily budget",
+   "operation": {
+    "intValue": 1,
+    "kind": "deleteBudget"
+   },
+   "policy": {
+    "activated": true,
+    "budgets": [
+     {
+      "minutesPerDay": 30,
+      "slot": 1
+     }
+    ],
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [
+     {
+      "counts": {
+       "applications": 2,
+       "categories": 0,
+       "webDomains": 0
+      },
+      "name": "Social",
+      "slot": 1
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false,
+   "today": 20514
+  },
+  {
+   "expect": {
+    "delaySeconds": 0,
+    "error": null,
+    "reasons": [
+     "budgetLoosened"
+    ],
+    "removedMinutesPerWeek": 0
+   },
+   "listSupersets": [],
+   "name": "remove a daily budget with strict mode off",
+   "operation": {
+    "intValue": 1,
+    "kind": "deleteBudget"
+   },
+   "policy": {
+    "activated": true,
+    "budgets": [
+     {
+      "minutesPerDay": 30,
+      "slot": 1
+     }
+    ],
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [
+     {
+      "counts": {
+       "applications": 2,
+       "categories": 0,
+       "webDomains": 0
+      },
+      "name": "Social",
+      "slot": 1
+     }
+    ],
+    "strictMode": false
+   },
+   "selectionReduces": false,
+   "today": 20514
+  },
+  {
+   "expect": {
+    "delaySeconds": 0,
+    "error": "budget_not_found",
+    "reasons": [],
+    "removedMinutesPerWeek": 0
+   },
+   "listSupersets": [],
+   "name": "remove a budget that does not exist",
+   "operation": {
+    "intValue": 1,
+    "kind": "deleteBudget"
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [
+     {
+      "counts": {
+       "applications": 2,
+       "categories": 0,
+       "webDomains": 0
+      },
+      "name": "Social",
+      "slot": 1
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false,
+   "today": 20514
+  },
+  {
+   "expect": {
+    "delaySeconds": 0,
+    "error": "unknown_selection_list",
+    "reasons": [],
+    "removedMinutesPerWeek": 0
+   },
+   "listSupersets": [],
+   "name": "a budget for a list that does not exist",
+   "operation": {
+    "budget": {
+     "minutesPerDay": 30,
+     "slot": 4
+    },
+    "kind": "upsertBudget"
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true
+   },
+   "selectionReduces": false,
+   "today": 20514
+  },
+  {
+   "expect": {
+    "delaySeconds": 0,
+    "error": "invalid_budget",
+    "reasons": [],
+    "removedMinutesPerWeek": 0
+   },
+   "listSupersets": [],
+   "name": "a budget below five minutes",
+   "operation": {
+    "budget": {
+     "minutesPerDay": 4,
+     "slot": 1
+    },
+    "kind": "upsertBudget"
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [
+     {
+      "counts": {
+       "applications": 2,
+       "categories": 0,
+       "webDomains": 0
+      },
+      "name": "Social",
+      "slot": 1
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false,
+   "today": 20514
+  },
+  {
+   "expect": {
+    "delaySeconds": 0,
+    "error": "missing_payload",
+    "reasons": [],
+    "removedMinutesPerWeek": 0
+   },
+   "listSupersets": [],
+   "name": "a budget without a payload",
+   "operation": {
+    "kind": "upsertBudget"
+   },
+   "policy": {
+    "activated": true,
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true
+   },
+   "selectionReduces": false,
+   "today": 20514
+  },
+  {
+   "expect": {
+    "delaySeconds": 86400,
+    "error": null,
+    "reasons": [
+     "selectionReduced"
+    ],
+    "removedMinutesPerWeek": 0
+   },
+   "listSupersets": [],
+   "name": "removals from a list only a budget uses",
+   "operation": {
+    "intValue": 1,
+    "kind": "replaceSelection"
+   },
+   "policy": {
+    "activated": true,
+    "budgets": [
+     {
+      "minutesPerDay": 30,
+      "slot": 1
+     }
+    ],
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [
+     {
+      "counts": {
+       "applications": 2,
+       "categories": 0,
+       "webDomains": 0
+      },
+      "name": "Social",
+      "slot": 1
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": true,
+   "today": 20514
+  },
+  {
+   "expect": {
+    "delaySeconds": 0,
+    "error": "list_in_use",
+    "reasons": [],
+    "removedMinutesPerWeek": 0
+   },
+   "listSupersets": [],
+   "name": "a list with a budget cannot be deleted",
+   "operation": {
+    "intValue": 1,
+    "kind": "deleteSelectionList"
+   },
+   "policy": {
+    "activated": true,
+    "budgets": [
+     {
+      "minutesPerDay": 30,
+      "slot": 1
+     }
+    ],
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [
+     {
+      "counts": {
+       "applications": 2,
+       "categories": 0,
+       "webDomains": 0
+      },
+      "name": "Social",
+      "slot": 1
+     }
+    ],
+    "strictMode": true
+   },
+   "selectionReduces": false,
+   "today": 20514
   }
  ]
 }

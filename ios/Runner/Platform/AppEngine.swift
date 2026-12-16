@@ -43,6 +43,8 @@ struct EngineStatus {
     var evaluatedAt: Date
     var integrity: IntegrityReport
     var evidence: StatusEvidence
+    /// Lists shielded today because their daily budget was reached.
+    var budgetSlots: [Int] = []
 }
 
 /// The policy as the UI should see it, together with how it was loaded.
@@ -416,7 +418,7 @@ final class AppEngine {
                 updateRuntime { runtime, _ in runtime.voidedSlots.removeAll { $0 == slot } }
             }
         case .upsertSchedule, .deleteSchedule, .setStrictMode, .setCooldownMinutes, .setDenyAppRemoval,
-             .upsertSelectionList, .upsertVow, .commitVow, .endVow, .deleteVow:
+             .upsertSelectionList, .upsertVow, .commitVow, .endVow, .deleteVow, .upsertBudget, .deleteBudget:
             break
         }
     }
@@ -432,18 +434,28 @@ final class AppEngine {
         }
 
         let plan = ActivityPlanner.plan(for: policy)
+        let budgets = budgetRegistrations(for: policy)
+        let signature = MonitoringScheduler.signature(of: budgets)
         let current = runtime
         let upToDate = current.registeredPolicyVersion == policy.version
             && current.monitoring?.isHealthy == true
-            && monitoring.registeredActivityNames() == Set(plan.map(\.activityName))
+            && monitoring.registeredActivityNames() == Set(ActivityPlanner.activityNames(for: policy))
+            && (budgets.isEmpty || current.registeredBudgetSignature == signature)
         if upToDate && !force {
             return current.monitoring
         }
 
-        let report = monitoring.register(plan, now: Date())
+        let report = monitoring.register(
+            plan,
+            budgets: budgets,
+            registeredBudgetSignature: current.registeredBudgetSignature,
+            now: Date()
+        )
+        let budgetFailed = report.failures.contains { $0.activityName == ActivityPlanner.budgetActivityName }
         updateRuntime { runtime, journal in
             runtime.monitoring = report
             runtime.registeredPolicyVersion = policy.version
+            runtime.registeredBudgetSignature = budgets.isEmpty || budgetFailed ? nil : signature
             if !report.isHealthy {
                 journal.append(
                     ProtectionEvent(type: .monitoringFailed, at: Date(), detail: report.failures.first?.code)
@@ -456,6 +468,23 @@ final class AppEngine {
             log(.error, "monitoring", "registered \(report.registered) of \(report.requested) activities")
         }
         return report
+    }
+
+    /// The budgets with what iOS needs to watch them. A list that has been
+    /// voided or emptied keeps its budget but gets no event.
+    private func budgetRegistrations(for policy: PolicyDocument) -> [BudgetRegistration] {
+        guard let context else { return [] }
+        let voided = Set(runtime.voidedSlots)
+        return policy.budgets.map { budget in
+            let selection = voided.contains(budget.slot) ? nil : context.selectionStore.load(slot: budget.slot)
+            let usable = selection.flatMap { SelectionStore.isEmpty($0) ? nil : $0 }
+            return BudgetRegistration(
+                slot: budget.slot,
+                minutesPerDay: budget.minutesPerDay,
+                selection: usable,
+                fingerprint: usable == nil ? nil : context.selectionStore.fingerprint(slot: budget.slot)
+            )
+        }
     }
 
     // MARK: Status
@@ -582,7 +611,8 @@ final class AppEngine {
                 protectedSince: outcome.appliedSlots.isEmpty ? nil : current.protectedSince,
                 lastExtensionReconcileAt: current.lastExtensionReconcileAt,
                 missedBoundaries: current.missedBoundaries
-            )
+            ),
+            budgetSlots: outcome.budgetSlots.intersection(outcome.appliedSlots).sorted()
         )
     }
 

@@ -283,6 +283,12 @@ enum PolicyOperationKindDto {
 
   /// Delete the vow `vowId`: a draft, or a vow that has finished.
   deleteVow,
+
+  /// Set the daily budget of a list. The payload is `budget`.
+  upsertBudget,
+
+  /// Remove the daily budget of the list in slot `intValue`.
+  deleteBudget,
 }
 
 enum ReductionReasonDto {
@@ -294,6 +300,7 @@ enum ReductionReasonDto {
   accountabilityPinRemoved,
   commitmentShortened,
   modeWeakened,
+  budgetLoosened,
 }
 
 class PolicyChangeRequestDto {
@@ -306,6 +313,7 @@ class PolicyChangeRequestDto {
     this.stringValue,
     this.vow,
     this.vowId,
+    this.budget,
     this.accountabilityPin,
   });
 
@@ -317,6 +325,7 @@ class PolicyChangeRequestDto {
   String? stringValue;
   VowDto? vow;
   String? vowId;
+  BudgetDto? budget;
 
   /// Only read when a PIN is configured and the change reduces protection.
   /// Never logged, never persisted.
@@ -389,6 +398,7 @@ class PolicySnapshotDto {
     required this.selectionLists,
     required this.vows,
     required this.today,
+    required this.budgets,
     required this.applicationCount,
     required this.categoryCount,
     required this.webDomainCount,
@@ -414,6 +424,9 @@ class PolicySnapshotDto {
   /// The day number the engine took to be today when it worked out the
   /// states. The Flutter side counts a vow's days from it.
   int today;
+
+  /// Daily usage budgets, one per list at most, in slot order.
+  List<BudgetDto> budgets;
 
   /// Counts of the main list.
   int applicationCount;
@@ -492,6 +505,7 @@ class ActivationRequestDto {
     required this.denyAppRemoval,
     this.selectionLists,
     this.vows,
+    this.budgets,
   });
 
   List<ScheduleDto> schedules;
@@ -507,6 +521,18 @@ class ActivationRequestDto {
   /// made or not, so that a restore never loosens a commitment. States are
   /// ignored and worked out again.
   List<VowDto>? vows;
+
+  /// Only when a configuration is being restored: its daily budgets.
+  List<BudgetDto>? budgets;
+}
+
+/// A daily usage budget for one blocked list. iOS reports when the list's
+/// combined use reaches it; the minutes used are never known.
+class BudgetDto {
+  BudgetDto({required this.slot, required this.minutesPerDay});
+
+  int slot;
+  int minutesPerDay;
 }
 
 // ---------------------------------------------------------------------------
@@ -750,6 +776,7 @@ class ProtectionStatusDto {
     required this.categoryCount,
     required this.webDomainCount,
     required this.pendingChangeCount,
+    required this.budgetSlots,
     required this.evaluatedAtMs,
     required this.integrity,
     this.releaseAtMs,
@@ -784,6 +811,9 @@ class ProtectionStatusDto {
   int categoryCount;
   int webDomainCount;
   int pendingChangeCount;
+
+  /// Lists shielded today because their daily budget was reached.
+  List<int> budgetSlots;
   int evaluatedAtMs;
   int? releaseAtMs;
   int? nextStartAtMs;
@@ -973,6 +1003,62 @@ class GeneratedTextDto {
 }
 
 // ---------------------------------------------------------------------------
+// LifeSync: calendars, read only
+// ---------------------------------------------------------------------------
+/// What iOS allows ScrollVow to do with calendars.
+enum CalendarAccessDto {
+  /// The user has not been asked yet.
+  notDetermined,
+
+  /// Calendar access is restricted on this device, for example by device
+  /// management. The user cannot grant it.
+  restricted,
+
+  /// The user declined, or turned access off later in Settings.
+  denied,
+
+  /// ScrollVow can read events.
+  fullAccess,
+
+  /// ScrollVow could add events but not read them. LifeSync cannot use this.
+  writeOnly,
+}
+
+/// A calendar on the device.
+class CalendarDto {
+  CalendarDto({required this.id, required this.title, required this.source});
+
+  String id;
+  String title;
+
+  /// The account the calendar belongs to, such as "iCloud".
+  String source;
+}
+
+/// One occurrence of an event. Each occurrence of a repeating event is its
+/// own, with its own [key].
+class CalendarEventDto {
+  CalendarEventDto({
+    required this.key,
+    required this.calendarId,
+    required this.title,
+    required this.startMillis,
+    required this.endMillis,
+    required this.isAllDay,
+    required this.isRecurring,
+  });
+
+  /// The event identifier and the occurrence's start.
+  String key;
+  String calendarId;
+  String title;
+  int startMillis;
+  int endMillis;
+  bool isAllDay;
+  bool isRecurring;
+}
+
+// ---------------------------------------------------------------------------
 // Environment and diagnostics
 // ---------------------------------------------------------------------------
 class EnvironmentInfoDto {
@@ -1119,6 +1205,24 @@ abstract class ProtectionHostApi {
   /// or for one vow. No inference runs when a blocked app is opened.
   @async
   void setApprovedShieldMessages(List<ShieldMessageDto> messages);
+
+  // LifeSync -----------------------------------------------------------------
+  // Read only: ScrollVow never writes to a calendar, and nothing read here is
+  // kept by the native side, logged or sent anywhere.
+  @async
+  CalendarAccessDto getCalendarAccess();
+
+  @async
+  CalendarAccessDto requestCalendarAccess();
+
+  @async
+  List<CalendarDto> listCalendars();
+
+  /// Occurrences in the named calendars from `fromMillis` for `days` days
+  /// (at most 14), sorted by start, at most 300. Cancelled events are left
+  /// out. Empty without full access.
+  @async
+  List<CalendarEventDto> listCalendarEvents(List<String> calendarIds, int fromMillis, int days);
 
   // Environment and diagnostics -----------------------------------------------
   @async

@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:meta/meta.dart';
 
+import '../../budgets/domain/budget_models.dart';
 import '../../schedules/domain/schedule_models.dart';
 import '../../schedules/domain/schedule_validator.dart';
 import '../../schedules/domain/week_coverage.dart';
@@ -19,7 +20,8 @@ enum ReductionReason {
   selectionReduced,
   accountabilityPinRemoved,
   commitmentShortened,
-  modeWeakened;
+  modeWeakened,
+  budgetLoosened;
 
   static ReductionReason fromName(String name) =>
       ReductionReason.values.firstWhere((reason) => reason.name == name);
@@ -34,6 +36,7 @@ enum ReductionReason {
     ReductionReason.accountabilityPinRemoved => 'removes the accountability PIN',
     ReductionReason.commitmentShortened => 'shortens a vow',
     ReductionReason.modeWeakened => 'makes a vow gentler',
+    ReductionReason.budgetLoosened => 'raises or removes a daily limit',
   };
 }
 
@@ -52,7 +55,9 @@ enum StrictOperationKind {
   upsertVow,
   commitVow,
   endVow,
-  deleteVow;
+  deleteVow,
+  upsertBudget,
+  deleteBudget;
 
   static StrictOperationKind fromName(String name) =>
       StrictOperationKind.values.firstWhere((kind) => kind.name == name);
@@ -80,6 +85,7 @@ class StrictOperation {
     this.stringValue,
     this.vow,
     this.vowId,
+    this.budget,
   });
 
   factory StrictOperation.fromJson(Map<String, Object?> json) => StrictOperation(
@@ -97,6 +103,9 @@ class StrictOperation {
         ? null
         : Vow.fromJson((json['vow']! as Map<Object?, Object?>).cast<String, Object?>()),
     vowId: json['vowId'] as String?,
+    budget: json['budget'] == null
+        ? null
+        : UsageBudget.fromJson((json['budget']! as Map<Object?, Object?>).cast<String, Object?>()),
   );
 
   final StrictOperationKind kind;
@@ -115,6 +124,13 @@ class StrictOperation {
 
   /// For `commitVow`, `endVow` and `deleteVow`: which vow.
   final String? vowId;
+
+  /// For `upsertBudget`: the budget. `deleteBudget` names the list in
+  /// [intValue].
+  final UsageBudget? budget;
+
+  /// The list a budget operation is about.
+  int? get budgetSlot => budget?.slot ?? intValue;
 
   /// The list a selection operation is about. Meaningless for other kinds.
   int get listSlot => intValue ?? SelectionList.mainSlot;
@@ -150,6 +166,8 @@ class StrictOperation {
     StrictOperationKind.commitVow ||
     StrictOperationKind.endVow ||
     StrictOperationKind.deleteVow => 'vow:${targetVowId ?? ''}',
+    StrictOperationKind.upsertBudget ||
+    StrictOperationKind.deleteBudget => 'budget:${budgetSlot ?? ''}',
   };
 }
 
@@ -291,11 +309,14 @@ abstract final class StrictPolicy {
         final slot = operation.intValue;
         if (slot == null) throw _missingPayload;
         if (!policy.selectionLists.any((list) => list.slot == slot)) throw _unknownList;
-        // A paused schedule counts: it could be switched back on.
-        if (policy.schedules.any((schedule) => schedule.listSlot == slot)) {
+        // A paused schedule counts: it could be switched back on. So does a
+        // daily budget.
+        if (policy.schedules.any((schedule) => schedule.listSlot == slot) ||
+            policy.budgetFor(slot) != null) {
           throw const ScheduleValidationException(
             'list_in_use',
-            'A schedule still uses this list. Move the schedule to another list first.',
+            'A schedule or a daily limit still uses this list. Move the schedule, or remove the '
+                'limit, first.',
           );
         }
         next = policy.copyWith(
@@ -401,12 +422,40 @@ abstract final class StrictPolicy {
               if (schedule.vowId != vow.id) schedule,
           ],
         );
+      case StrictOperationKind.upsertBudget:
+        final budget = operation.budget;
+        if (budget == null) throw _missingPayload;
+        final exists = policy.budgetFor(budget.slot) != null;
+        next = policy.copyWith(
+          budgets: exists
+              ? [
+                  for (final existing in policy.budgets)
+                    existing.slot == budget.slot ? budget : existing,
+                ]
+              : [...policy.budgets, budget],
+        );
+      case StrictOperationKind.deleteBudget:
+        final slot = operation.intValue;
+        if (slot == null) throw _missingPayload;
+        if (policy.budgetFor(slot) == null) {
+          throw const ScheduleValidationException(
+            'budget_not_found',
+            'That list has no daily limit.',
+          );
+        }
+        next = policy.copyWith(
+          budgets: [
+            for (final budget in policy.budgets)
+              if (budget.slot != slot) budget,
+          ],
+        );
     }
     ScheduleValidator.validatePolicy(
       next.schedules,
       cooldownMinutes: next.cooldownMinutes,
       lists: next.selectionLists,
       vows: next.vows,
+      budgets: next.budgets,
     );
     return next;
   }
@@ -640,6 +689,11 @@ abstract final class StrictPolicy {
                     !(policy.vowWithId(schedule.owner)?.isFinished(today) ?? true)))
               schedule.owner,
         };
+        if (policy.budgetFor(operation.listSlot) != null) {
+          // A budget limits everything on its list; taking items off the
+          // list frees them from it.
+          users.add('');
+        }
         if (selectionReduces && users.isNotEmpty) {
           reasons.add(ReductionReason.selectionReduced);
           cooldowns.addAll(users.map((owner) => cooldownMinutesOf(owner, policy)));
@@ -652,6 +706,17 @@ abstract final class StrictPolicy {
         // Naming a list shields nothing, and a list can only be deleted when
         // no schedule uses it.
         break;
+      case StrictOperationKind.upsertBudget:
+        // A new or lower budget only adds shielding.
+        final budget = operation.budget!;
+        final before = policy.budgetFor(budget.slot);
+        if (before != null && budget.minutesPerDay > before.minutesPerDay) {
+          reasons.add(ReductionReason.budgetLoosened);
+          cooldowns.add(cooldownMinutesOf('', policy));
+        }
+      case StrictOperationKind.deleteBudget:
+        reasons.add(ReductionReason.budgetLoosened);
+        cooldowns.add(cooldownMinutesOf('', policy));
     }
 
     return ChangeAssessment(

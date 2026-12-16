@@ -41,6 +41,8 @@ enum ReconcileTrigger: Equatable, Sendable {
     case manual
     case intervalStart(String)
     case intervalEnd(String)
+    /// iOS reported the daily budget of the list in this slot as reached.
+    case budgetReached(Int)
 
     var label: String {
         switch self {
@@ -50,15 +52,26 @@ enum ReconcileTrigger: Equatable, Sendable {
         case .manual: return "manual"
         case .intervalStart: return "interval_start"
         case .intervalEnd: return "interval_end"
+        case .budgetReached: return "budget_reached"
         }
     }
 
     /// True for the callbacks iOS delivers to the monitor extension.
     var isBoundaryCallback: Bool {
         switch self {
-        case .intervalStart, .intervalEnd: return true
+        case .intervalStart, .intervalEnd, .budgetReached: return true
         default: return false
         }
+    }
+
+    /// Whether a reached budget is judged at the present instant. It is,
+    /// except at the start of the daily budget activity: that callback may
+    /// arrive a moment before midnight, and judging the present would carry
+    /// yesterday's reached budget into the new day with no callback to lift
+    /// it. At its end (23:59) the present is judged, so a budget is never
+    /// lifted before its day is over.
+    var judgesBudgetsAtPresent: Bool {
+        self != .intervalStart(ActivityPlanner.budgetActivityName)
     }
 
     /// DeviceActivity callbacks can arrive a moment before the wall clock
@@ -67,7 +80,10 @@ enum ReconcileTrigger: Equatable, Sendable {
     /// finds it closed. Windows are at least fifteen minutes long, so ninety
     /// seconds can never skip one.
     var lookaheadSeconds: TimeInterval {
-        isBoundaryCallback ? 90 : 0
+        switch self {
+        case .intervalStart, .intervalEnd: return 90
+        default: return 0
+        }
     }
 
     /// An end callback must not look at the present instant: if it arrived a
@@ -100,6 +116,8 @@ struct ReconcileOutcome: Equatable {
     var intendedSlots: Set<Int>
     /// Blocked lists whose store was asked to shield, and accepted.
     var appliedSlots: Set<Int>
+    /// Lists shielded today because their daily budget was reached.
+    var budgetSlots: Set<Int> = []
     /// The device clock's own view, used for user-facing times.
     var primaryEvaluation: ProtectionEvaluation
     /// Shields are up for a reason other than the device clock's view.
@@ -145,6 +163,19 @@ final class ProtectionReconciler {
         self.journal = journal
         self.log = log
         self.lock = FileLock(url: directory.lockURL)
+    }
+
+    /// Records that iOS reported the daily budget of the list in `slot` as
+    /// reached. Called by the monitor extension before it reconciles.
+    func recordBudgetReached(slot: Int) {
+        try? directory.prepare()
+        lock.withLock {
+            let reading = clock.read()
+            let day = LocalDay.of(EvaluationInstant(date: reading.wall, timeZone: reading.timeZone))
+            var runtime = StateFiles.load(RuntimeState.self, from: directory.runtimeURL) ?? RuntimeState()
+            runtime.budgetsReached = BudgetEvaluator.recording(runtime.budgetsReached, slot: slot, day: day)
+            StateFiles.save(runtime, to: directory.runtimeURL)
+        }
     }
 
     /// - Parameter enforcementAvailable: pass `false` when the caller knows
@@ -213,13 +244,18 @@ final class ProtectionReconciler {
         // Evaluate against every instant the clock assessment asks for.
         let lookahead = trigger.lookaheadSeconds
         var intendedSources = Set<ActiveSource>()
+        let reached = runtime.budgetsReached
         for instant in assessment.instants {
             if trigger.evaluatesPresentInstant {
                 intendedSources.formUnion(ScheduleEvaluator.activeSources(policy, at: instant))
             }
+            if trigger.judgesBudgetsAtPresent {
+                intendedSources.formUnion(BudgetEvaluator.activeSources(policy, reached: reached, at: instant))
+            }
             if lookahead > 0 {
                 let ahead = EvaluationInstant(date: instant.date.addingTimeInterval(lookahead), timeZone: instant.timeZone)
                 intendedSources.formUnion(ScheduleEvaluator.activeSources(policy, at: ahead))
+                intendedSources.formUnion(BudgetEvaluator.activeSources(policy, reached: reached, at: ahead))
             }
         }
         let intendedKinds = Set(intendedSources.map(\.kind))
@@ -235,7 +271,11 @@ final class ProtectionReconciler {
             )
         }
         let primaryEvaluation = ScheduleEvaluator.evaluate(policy, at: primaryInstant)
-        let conservativeHold = !intendedSources.isSubset(of: ScheduleEvaluator.activeSources(policy, at: primaryInstant))
+        let budgetInstant = trigger.judgesBudgetsAtPresent ? assessment.primary : primaryInstant
+        let budgetSources = BudgetEvaluator.activeSources(policy, reached: reached, at: budgetInstant)
+        let conservativeHold = !intendedSources.isSubset(
+            of: ScheduleEvaluator.activeSources(policy, at: primaryInstant).union(budgetSources)
+        )
 
         // Apply. Each blocked list owns its own store, and this loop, which
         // visits every one of them, is the only place a shield is ever raised
@@ -314,6 +354,7 @@ final class ProtectionReconciler {
             appliedKinds: appliedKinds,
             intendedSlots: intendedSlots,
             appliedSlots: appliedSlots,
+            budgetSlots: Set(budgetSources.map(\.slot)),
             primaryEvaluation: primaryEvaluation,
             conservativeHold: conservativeHold,
             issues: issues,

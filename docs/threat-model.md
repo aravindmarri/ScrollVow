@@ -64,6 +64,18 @@ It does **not** promise that blocking cannot be bypassed. On a personal iPhone, 
 | Delete a vow that is in force | Refused. Only drafts and finished vows can be deleted; a vow is ended early first, which waits | — |
 | Let the configuration be restored without a vow | Restoring from the app's own copy brings vows back as they were. Activation, the only call that takes them, is accepted only while nothing is enforced | The copy is in the app's own database; someone who can edit that file can edit anything |
 
+### Daily limits, patterns and the calendar
+
+| Attempt | What happens | Residual risk |
+| --- | --- | --- |
+| Raise a daily limit or remove it | Waits for the policy's change delay, like any weakening change | Limits follow the policy's delay; a vow's longer delay does not apply to them |
+| Take apps off a list with a limit, or delete the list | Taking apps off waits; deleting the list is refused while it has a limit | — |
+| Move the clock past midnight to lift a reached limit | While the clock disagrees with the monotonic clock, limits are judged at both times and the reached limit holds | After 24 hours of monotonic time the moved clock is believed, the same gap as for schedules. A limit reached while the clock was set back is recorded on that earlier day |
+| Restart the day's count | ScrollVow registers the limits again only when a limit or the apps on a limited list change, and asks iOS 17.4 and later to count time already spent | **Before iOS 17.4, adding an app to a limited list registers the limits again and restarts that day's count.** Once a limit has been reached that day, it stays reached |
+| Ask VowSense for a way out | Its suggestions can only lengthen the wait or open the vow editor. It has no other action and no reference to the engine | — |
+| Edit or delete a calendar event to drop protection | Nothing happens to the policy. The Calendar screen shows the difference next time; updating the day to less time or ending it is a change the engine judges | A day protected without the lock can be ended at once, as a focus session without "Hold me to it" can |
+| Turn calendar access off | Nothing already set up changes. LifeSync stops offering new protection | — |
+
 ### Around the app
 
 | Attempt | What happens | Residual risk |

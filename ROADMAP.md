@@ -51,6 +51,8 @@ _Written, compiled and passing its automated tests on 30 November 2026 (CI run #
 
 ### Phase 3: offline intelligence
 
+_Written, compiled and passing its automated tests on 1 December 2026 (CI run #40, [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md)). Not observed on an iPhone: scenarios 36 to 42 in [docs/acceptance-tests.md](docs/acceptance-tests.md) are waiting for a signed build. Pauses before opening for Mindful are deferred. VowSense's patterns are worded by plain code; reflection prompts drawn from them, and on-device wording, are not built. Conflicts and diagnostics are explained where they already were: the preview's notes and Protection health's remedies._
+
 - **VowSense**: deterministic pattern analysis first, the on-device model only for wording. Routine and commitment suggestions that the user reviews and the validator checks.
 - **LifeSync**: protection windows from selected calendars, with buffers. A calendar change never weakens an active strict commitment.
 - **Usage budgets**: daily thresholds through DeviceActivity events.

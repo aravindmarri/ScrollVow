@@ -1,3 +1,4 @@
+import '../../budgets/domain/budget_models.dart';
 import '../../vows/domain/vow_models.dart';
 import 'schedule_models.dart';
 
@@ -43,6 +44,10 @@ abstract final class PolicyLimits {
   /// No search over the calendar looks further ahead than this many days.
   /// A vow made through the operations always ends within it.
   static const int horizonDays = maxVowLeadDays + maxVowDays + 7;
+
+  /// A daily usage budget, in whole minutes.
+  static const int minBudgetMinutes = 5;
+  static const int maxBudgetMinutes = 720;
 }
 
 /// A rule the proposed schedule or policy breaks. [code] is the same stable
@@ -250,12 +255,14 @@ abstract final class ScheduleValidator {
   );
 
   /// Validates a whole set of schedules together with the blocked lists they
-  /// point at, the vows they belong to and the change delay.
+  /// point at, the vows they belong to, the daily budgets and the change
+  /// delay.
   static void validatePolicy(
     List<FocusSchedule> schedules, {
     required int cooldownMinutes,
     List<SelectionList> lists = const [],
     List<Vow> vows = const [],
+    List<UsageBudget> budgets = const [],
   }) {
     if (schedules.length > PolicyLimits.maxSchedules) {
       throw const ScheduleValidationException(
@@ -289,10 +296,35 @@ abstract final class ScheduleValidator {
         );
       }
     }
+    for (final budget in budgets) {
+      if (!known.contains(budget.slot)) {
+        throw const ScheduleValidationException(
+          'unknown_selection_list',
+          'That blocked list no longer exists.',
+        );
+      }
+      if (budget.minutesPerDay < PolicyLimits.minBudgetMinutes ||
+          budget.minutesPerDay > PolicyLimits.maxBudgetMinutes) {
+        throw const ScheduleValidationException(
+          'invalid_budget',
+          'A daily limit must be between ${PolicyLimits.minBudgetMinutes} minutes and '
+              '${PolicyLimits.maxBudgetMinutes ~/ 60} hours.',
+        );
+      }
+    }
+    if (budgets.map((budget) => budget.slot).toSet().length != budgets.length) {
+      throw const ScheduleValidationException(
+        'duplicate_budget',
+        'A list can have only one daily limit.',
+      );
+    }
     validateCooldown(cooldownMinutes);
 
     // Schedules of a draft are planned for nothing.
-    final required = ActivityPlanner.plan(Vow.liveSchedules(schedules, vows)).length;
+    final required = ActivityPlanner.activityNames(
+      Vow.liveSchedules(schedules, vows),
+      hasBudgets: budgets.isNotEmpty,
+    ).length;
     if (required > PolicyLimits.maxMonitoredActivities) {
       throw ScheduleValidationException(
         'too_many_activities',
@@ -318,6 +350,16 @@ abstract final class ScheduleValidator {
 /// distinct start/end pair, registered as a daily repeating interval.
 abstract final class ActivityPlanner {
   static const String activityPrefix = 'sv.w.';
+
+  /// The one daily activity that carries every budget, as its events.
+  static const String budgetActivity = 'sv.b.daily';
+
+  /// Every activity a policy needs, by name: the windows of [liveSchedules],
+  /// sorted, then the budget activity when there are budgets.
+  static List<String> activityNames(
+    Iterable<FocusSchedule> liveSchedules, {
+    required bool hasBudgets,
+  }) => [...plan(liveSchedules), if (hasBudgets) budgetActivity];
 
   static List<String> plan(Iterable<FocusSchedule> schedules) {
     final pairs = <(int, int)>{};

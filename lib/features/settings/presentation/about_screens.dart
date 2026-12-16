@@ -135,7 +135,15 @@ class PrivacyScreen extends StatelessWidget {
       (
         'What ScrollVow cannot see',
         'Which apps or websites you chose to block. iOS hands ScrollVow opaque tokens, not names. '
-            'It also cannot see your usage of any app.',
+            'It also cannot see your usage of any app: with a daily limit, iOS tells it only that '
+            'the limit was reached, never how long anything was used.',
+      ),
+      (
+        'Your calendar',
+        'Read only if you allow it and choose calendars under Schedule, Calendar, and only while '
+            'that screen is open. Event titles are shown there and never stored: ScrollVow keeps '
+            'only which calendars you chose and which events you left out. It never changes your '
+            'calendar, and protection it sets up names no event.',
       ),
       (
         'Apple Intelligence',

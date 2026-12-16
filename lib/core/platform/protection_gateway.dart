@@ -79,6 +79,19 @@ abstract interface class ProtectionGateway {
   Future<GeneratedText> askAssistant(String question, List<InsightFact> facts);
   Future<void> setApprovedShieldMessages(List<ShieldMessage> messages);
 
+  // LifeSync (read only: nothing here can write to a calendar)
+  Future<CalendarAccess> getCalendarAccess();
+  Future<CalendarAccess> requestCalendarAccess();
+  Future<List<DeviceCalendar>> listCalendars();
+
+  /// Occurrences in [calendarIds] from [from] for [days] days (at most 14),
+  /// sorted by start. Empty without full access.
+  Future<List<CalendarOccurrence>> listCalendarEvents({
+    required List<String> calendarIds,
+    required DateTime from,
+    required int days,
+  });
+
   // Environment and diagnostics
   Future<EnvironmentInfo> getEnvironmentInfo();
   Future<void> setDiagnosticsEnabled({required bool enabled});

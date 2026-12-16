@@ -114,9 +114,43 @@ Removing any token from a list that a schedule uses counts as a reduction, even 
 - **A vow's schedules use iOS's monitoring slots** from the moment the vow is made until two days after it ends, when they are filed away with the vow. They count towards the limit of 20 distinct start and end times even before the vow's first day.
 - **A vow in Vow mode keeps its delay when strict mode is off.** The policy's own schedules follow strict mode as before. A schedule cannot be moved from a stricter vow into a gentler one, or out of a vow into the policy's own rules while strict mode is off, without the stricter delay.
 - **Focus sessions start at the current minute** and end at their scheduled time. A session is a one-day Focus vow. With "Hold me to it", ending it early waits an hour, so a shorter session runs to its end.
-- **Mindful mode is deliberately small in this version.** It makes no change wait, and its shield adds a reflection question. It cannot let an app open after a pause, and there are no usage budgets yet: both need shield-action and DeviceActivity work planned for Phase 3.
+- **Mindful mode is deliberately small.** It makes no change wait, and its shield adds a reflection question. It cannot let an app open after a pause. The shield's buttons can close the app, redraw the shield (`defer`) or, from iOS 26.5, open ScrollVow; letting one app through for a few minutes would mean lifting a shield from the shield extension, which must never undo a stricter vow or schedule on the same list, and how `defer` behaves has not been seen on a device. Pauses are deferred to a later phase. Daily limits (below) work in every mode.
 - **The shield never shows a vow's name or reason.** It says "Day 12 of your 30-day vow." Lines written for a vow (FutureMe) are shown only while that vow's schedules are blocking, and only lines the user added are ever shown.
 - **The change history is a record, not a safeguard.** It keeps the latest 200 entries on the phone. It cannot record Screen Time access being turned off in Settings or the app being deleted, and deleting the app deletes it.
+
+### Daily limits
+
+- **A limit counts the combined time spent in everything on its list**, as iOS measures it, from midnight in the time zone the day began in. It is not a limit per app.
+- **ScrollVow is told only that a limit was reached**, never how much time was used. There is no usage figure anywhere in the app, and none in the diagnostics file.
+- **Once reached, the list is shielded until midnight.** The midnight callback lifts it. If iOS does not run the extension then, the shield lifts the next time the extension or ScrollVow runs on the new day.
+- **Before iOS 17.4, registering the limits again restarts the day's count.** ScrollVow registers them again only when a limit, or the apps on a limited list, change. On iOS 17.4 and later it asks iOS to count the time already spent that day (`includesPastActivity`), so a change does not restart the count.
+- **All limits share one of the 20 monitoring slots**, and a list with a limit cannot be deleted.
+- **A new or lower limit applies at once. Raising or removing one, or taking apps off its list, waits** for the policy's change delay, as any weakening change does. Limits follow strict mode and the policy's delay, not a vow's.
+- **A limit only ever adds shielding.** It never lifts a schedule's shield, and a schedule ending never lifts a limit's.
+- **Limits run from 5 to 720 minutes a day**; the screen offers 5 to 180.
+- **A reached limit is recorded on the device clock's day.** While the clock disagrees with the monotonic clock, limits are judged at both times, as schedules are, so moving the clock forward does not lift one early.
+- **The preview cannot show when a limit runs out.** It names each limit instead.
+- Whether iOS reports a reached limit promptly and reliably is unverified (scenarios 36 to 38).
+
+### Patterns
+
+- **Counted from what this phone recorded in the last four weeks**: taps on Go Back on the shield, the change history and protected days. Nothing is estimated, and no model is involved. A pattern appears only with enough to count: six taps, two requests to weaken protection, or two weeks of intact protection.
+- **A Go Back tap is not a launch attempt.** iOS reports the tap, not every time a shield appeared or an app was opened.
+- **The change history keeps its latest 200 entries**, so on a phone with many changes the four weeks may not all be there.
+- **Times are read in the phone's current time zone.** Travel can split a pattern across hours.
+- **Suggestions change nothing until chosen.** There are two: a longer wait for weakening changes (offered only with strict mode on and a wait under a day, never a shorter one, and applied only after a confirmation) and making steady schedules into a vow, which opens the vow editor.
+
+### Calendar
+
+- **The calendar is read only while the Calendar screen is open.** iOS gives apps no dependable way to follow a calendar in the background, so a new or moved event is noticed the next time the screen is opened, never sooner.
+- **Nothing is protected until you choose Protect for a day**, and only the next seven days are offered. Each protected day is a Focus vow for that day and uses one of the twelve vows; finished calendar vows are cleared the next time a day is protected.
+- **Each distinct start and end time uses a monitoring slot**, as any schedule does. A week of many different meetings can run out of the 20; the engine then refuses the change and says why.
+- **A calendar change never removes protection by itself.** When an event moves, gets shorter or is deleted, the screen says so. Updating the day to less time, or ending it, waits an hour if the day was locked and applies at once if it was not.
+- **Windows follow the clock on the wall**, so an event across a daylight-saving change is protected by its start and end times as shown.
+- **All-day events are not protected**, nor anything that lasts a day or more with its buffers. Events shorter than 15 minutes are lengthened to 15, the shortest interval iOS monitors. A day holds at most 8 windows; events beyond that are listed as not protected. An event already under way is protected from the current minute.
+- **Full calendar access is needed** (iOS 17). Write-only access is not enough. Turning access off in Settings leaves protection already set up in place.
+- **Event titles are shown on the Calendar screen and never stored.** The policy names no event: a day's schedule is called "Calendar events".
+- Whether shields follow calendar windows on a device is unverified (scenarios 39 to 42).
 
 ### The preview is the plan, not a report
 

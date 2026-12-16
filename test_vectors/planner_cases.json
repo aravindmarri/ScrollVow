@@ -458,6 +458,99 @@
      }
     ]
    }
+  },
+  {
+   "activityNames": [
+    "sv.w.0540.1020",
+    "sv.w.1380.0420",
+    "sv.b.daily"
+   ],
+   "name": "budgets share one daily activity, after the windows",
+   "policy": {
+    "activated": true,
+    "budgets": [
+     {
+      "minutesPerDay": 30,
+      "slot": 0
+     },
+     {
+      "minutesPerDay": 20,
+      "slot": 1
+     }
+    ],
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [
+     {
+      "id": "office",
+      "isEnabled": true,
+      "kind": "office",
+      "name": "Office hours",
+      "windows": [
+       {
+        "endMinute": 1020,
+        "startMinute": 540,
+        "weekdayMask": 31
+       }
+      ]
+     },
+     {
+      "id": "sleep",
+      "isEnabled": true,
+      "kind": "sleep",
+      "name": "Sleep",
+      "windows": [
+       {
+        "endMinute": 420,
+        "startMinute": 1380,
+        "weekdayMask": 127
+       }
+      ]
+     }
+    ],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [
+     {
+      "counts": {
+       "applications": 2,
+       "categories": 0,
+       "webDomains": 0
+      },
+      "name": "Social",
+      "slot": 1
+     }
+    ],
+    "strictMode": true
+   }
+  },
+  {
+   "activityNames": [
+    "sv.b.daily"
+   ],
+   "name": "a budget alone still needs its activity",
+   "policy": {
+    "activated": true,
+    "budgets": [
+     {
+      "minutesPerDay": 45,
+      "slot": 0
+     }
+    ],
+    "cooldownMinutes": 1440,
+    "denyAppRemoval": false,
+    "schedules": [],
+    "selectionCounts": {
+     "applications": 3,
+     "categories": 1,
+     "webDomains": 0
+    },
+    "selectionLists": [],
+    "strictMode": true
+   }
   }
  ]
 }

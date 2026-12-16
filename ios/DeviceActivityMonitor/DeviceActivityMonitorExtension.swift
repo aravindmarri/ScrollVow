@@ -32,6 +32,15 @@ final class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         reconcile(.intervalEnd(activity.rawValue))
     }
 
+    /// iOS says the time spent in a budgeted list has reached its daily
+    /// budget. That is all it says: no usage figure reaches this extension.
+    override func eventDidReachThreshold(_ event: DeviceActivityEvent.Name, activity: DeviceActivityName) {
+        super.eventDidReachThreshold(event, activity: activity)
+        guard let context, let slot = ActivityPlanner.budgetSlot(fromEvent: event.rawValue) else { return }
+        context.reconciler.recordBudgetReached(slot: slot)
+        reconcile(.budgetReached(slot))
+    }
+
     private func reconcile(_ trigger: ReconcileTrigger) {
         guard let context else {
             // The App Group container is unavailable, so there is no policy to

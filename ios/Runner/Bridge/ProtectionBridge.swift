@@ -15,6 +15,7 @@ import UIKit
 @MainActor
 final class ProtectionBridge: ProtectionHostApi {
     private let engine: AppEngine
+    private let calendars = CalendarReader()
 
     init(engine: AppEngine) {
         self.engine = engine
@@ -76,7 +77,8 @@ final class ProtectionBridge: ProtectionHostApi {
             cooldownMinutes: Int(clamping: request.cooldownMinutes),
             denyAppRemoval: request.denyAppRemoval,
             selectionLists: request.selectionLists?.map(SelectionList.init(dto:)),
-            vows: request.vows?.map(Vow.init(restoring:))
+            vows: request.vows?.map(Vow.init(restoring:)),
+            budgets: request.budgets?.map(UsageBudget.init(dto:))
         ).dto
     }
 
@@ -300,6 +302,29 @@ final class ProtectionBridge: ProtectionHostApi {
                 message: AIFailure.generationFailed.message
             )
         }
+    }
+
+    // MARK: LifeSync
+
+    // Read only. What is read goes straight back to Flutter and is not kept,
+    // logged or exported here.
+
+    func getCalendarAccess() async throws -> CalendarAccessDto {
+        calendars.access().dto
+    }
+
+    func requestCalendarAccess() async throws -> CalendarAccessDto {
+        await calendars.requestAccess().dto
+    }
+
+    func listCalendars() async throws -> [CalendarDto] {
+        calendars.calendars().map { CalendarDto(id: $0.id, title: $0.title, source: $0.source) }
+    }
+
+    func listCalendarEvents(calendarIds: [String], fromMillis: Int64, days: Int64) async throws -> [CalendarEventDto] {
+        let start = Date(timeIntervalSince1970: TimeInterval(fromMillis) / 1000)
+        let span = Int(clamping: days)
+        return calendars.occurrences(calendarIds: calendarIds, from: start, days: span).map(\.dto)
     }
 
     // MARK: Environment and diagnostics

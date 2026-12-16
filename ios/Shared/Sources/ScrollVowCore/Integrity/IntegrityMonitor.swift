@@ -388,7 +388,9 @@ extension IntegrityFacts {
             policyFact = .loaded
         }
 
-        let inUse = policy?.slotsInUse ?? []
+        // A list a budget watches is in use too: emptied or voided, the
+        // budget can never be reached.
+        let inUse = (policy?.slotsInUse ?? []).union(policy?.budgets.map(\.slot) ?? [])
         let voided = Set(runtime.voidedSlots)
         var slots: [SlotFact] = []
         for slot in SelectionList.allSlots {
@@ -409,7 +411,7 @@ extension IntegrityFacts {
         }
 
         let activated = policy?.isActivated ?? false
-        let planned = (policy.map { activated ? ActivityPlanner.plan(for: $0) : [] } ?? []).map(\.activityName)
+        let planned = policy.map { activated ? ActivityPlanner.activityNames(for: $0) : [] } ?? []
         let upToDate = planned.isEmpty || runtime.registeredPolicyVersion == policy?.version
 
         var recentErrors = 0

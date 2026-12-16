@@ -150,6 +150,12 @@ abstract final class SimulationPresentation {
         if (day == null || note.vowId == null) return null;
         return '${_vowLabel(note.vowId!, vowName)} ends ${_when(simulation, day)}. A window '
             'that starts that day still runs to its end.';
+      case SimulationNoteCode.budgetLimit:
+        if (note.minutes == null) return null;
+        final slot = note.slot ?? SelectionList.mainSlot;
+        return '${slot == SelectionList.mainSlot ? 'The main list' : '“${listName(slot)}”'} has a '
+            'daily limit of ${note.minutes} minutes. Once iOS says it has been used, the list is '
+            'blocked for the rest of that day, which these days cannot show.';
       case SimulationNoteCode.changeDropped:
         return 'A change that is waiting can no longer be applied, for example because its '
             'schedule has been deleted. It will be dropped and nothing will change.';

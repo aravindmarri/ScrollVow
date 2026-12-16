@@ -219,7 +219,7 @@ final class SharedVectorTests: XCTestCase {
         let cases = try Vectors.load("planner_cases.json", as: PlannerCase.self)
         XCTAssertFalse(cases.isEmpty)
         for vector in cases {
-            let names = ActivityPlanner.plan(for: vector.policy.document).map(\.activityName)
+            let names = ActivityPlanner.activityNames(for: vector.policy.document)
             XCTAssertEqual(names, vector.activityNames, vector.name)
         }
     }

@@ -184,6 +184,7 @@ void main() {
             cooldownMinutes: policy.cooldownMinutes,
             lists: policy.selectionLists,
             vows: policy.vows,
+            budgets: policy.budgets,
           );
         } on ScheduleValidationException catch (error) {
           errorCode = error.code;
@@ -197,7 +198,13 @@ void main() {
     for (final vector in _load('planner_cases.json')) {
       test(vector['name']! as String, () {
         final policy = PolicyRules.fromJson(_map(vector['policy']));
-        expect(ActivityPlanner.plan(policy.liveSchedules), vector['activityNames']);
+        expect(
+          ActivityPlanner.activityNames(
+            policy.liveSchedules,
+            hasBudgets: policy.budgets.isNotEmpty,
+          ),
+          vector['activityNames'],
+        );
       });
     }
   });

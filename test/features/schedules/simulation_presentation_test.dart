@@ -324,6 +324,19 @@ void main() {
       expect(_note(const SimulationNote(SimulationNoteCode.vowEnds, dayIndex: 0)), isNull);
     });
 
+    test('a daily limit is named, and the preview says it cannot show when it runs out', () {
+      expect(
+        _note(const SimulationNote(SimulationNoteCode.budgetLimit, slot: 1, minutes: 30)),
+        '“Social” has a daily limit of 30 minutes. Once iOS says it has been used, the list is '
+        'blocked for the rest of that day, which these days cannot show.',
+      );
+      expect(
+        _note(const SimulationNote(SimulationNoteCode.budgetLimit, slot: 0, minutes: 15)),
+        startsWith('The main list has a daily limit of 15 minutes.'),
+      );
+      expect(_note(const SimulationNote(SimulationNoteCode.budgetLimit, slot: 1)), isNull);
+    });
+
     test('a note this version does not know is left out, not guessed at', () {
       expect(_note(const SimulationNote('something_new')), isNull);
     });
