@@ -3,7 +3,7 @@ description: "ScrollVow - an offline, open-source digital discipline app that en
 publish_to: 'none'
 
 # build-name is used as CFBundleShortVersionString, build-number as CFBundleVersion.
-version: 0.1.0+1
+version: 1.0.0+1
 
 environment:
   sdk: ^3.14.0

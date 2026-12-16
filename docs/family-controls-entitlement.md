@@ -2,7 +2,7 @@
 
 Everything ScrollVow does to block an app goes through three Apple frameworks — FamilyControls, ManagedSettings and DeviceActivity — collectively the Screen Time API. iOS only lets an app use them if its code signature carries the entitlement `com.apple.developer.family-controls`. Without it the app installs and runs, and nothing is ever blocked.
 
-> The project has not requested or received this entitlement. This page summarises Apple's published process as read on 28 November 2026. Apple changes these pages; follow theirs where they differ.
+> As of 16 December 2026 the project has not requested or received the distribution entitlement; the owner's membership makes the development capability available. This page summarises Apple's published process as read on 28 November 2026. Apple changes these pages; follow theirs where they differ.
 
 ## Two stages
 
@@ -66,7 +66,7 @@ A barrier the owner cannot remove alone needs a second person: someone else sets
 | The shield shows iOS's default text | The shield configuration extension is not running |
 | The Insights tab's Screen Time panel is empty | The report extension is not running, or there is simply no usage data yet |
 
-`.github/workflows/ios-signed.yml` inspects the signature of all five Screen Time bundles and fails if the entitlement is absent from any of them. The widget extension (`WidgetExtension`) reads the shared policy only and needs no Family Controls entitlement, so it needs no request to Apple.
+`.github/workflows/ios-signed.yml` (through `tool/ci/verify_signed_app.sh`) inspects the signature and the embedded provisioning profile of all five Screen Time bundles and fails if the entitlement is absent from any of them; with `action = app-store-connect` it does so on the distribution export, which is where a missing approval shows up. The widget extension (`WidgetExtension`) reads the shared policy only and needs no Family Controls entitlement, so it needs no request to Apple.
 
 ## References
 
